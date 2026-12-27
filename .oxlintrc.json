@@ -98,6 +98,6 @@
       }
     }
   ],
-  "ignorePatterns": ["**/dist", "**/node_modules"],
+  "ignorePatterns": ["**/dist", "**/node_modules", "**/*.gen.ts"],
   "jsPlugins": ["./packages/lint-rules/src/index.ts"]
 }

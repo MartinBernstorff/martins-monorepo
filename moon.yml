@@ -44,6 +44,8 @@ tasks:
     command: "rev-dep config run"
     deps:
       - "repo-checks:boundaries-config"
+      # Generates the route tree the app imports.
+      - "anki-swiper:gen-routes"
     inputs:
       - "rev-dep.config.json"
       - "apps/**/*"
