@@ -144,7 +144,11 @@ export function useWaitTrend(connection: AnkiConnection, deckId: DeckId, enabled
   });
 }
 
-export function useDecksStats(connection: AnkiConnection, deckIds: readonly DeckId[]) {
+export function useDecksStats(
+  connection: AnkiConnection,
+  deckIds: readonly DeckId[],
+  enabled: boolean,
+) {
   const client = createAnkiClient(connection);
   return useQueries({
     queries: deckIds.map((deckId) => {
@@ -155,19 +159,21 @@ export function useDecksStats(connection: AnkiConnection, deckIds: readonly Deck
           loadDeckStats(client, deckId, queryClient.getQueryData<DeckStats>(queryKey) ?? null),
         refetchInterval: REFRESH_INTERVAL_MS,
         staleTime: REFRESH_INTERVAL_MS,
+        enabled,
         retry: false,
       };
     }),
   });
 }
 
-export function useDeckNames(connection: AnkiConnection) {
+export function useDeckNames(connection: AnkiConnection, enabled: boolean) {
   const client = createAnkiClient(connection);
   return useQuery({
     queryKey: ["anki", connection.address, "deckNames"],
     queryFn: async (): Promise<ReadonlyMap<DeckId, DeckName>> =>
       new Map((await client.listDecks()).map(({ id, name }) => [id, name])),
     staleTime: REFRESH_INTERVAL_MS,
+    enabled,
     retry: false,
   });
 }

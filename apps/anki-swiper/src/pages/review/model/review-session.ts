@@ -134,10 +134,19 @@ type PreparedCard = Pick<ReviewCard, "documents" | "obsidianUrl" | "predictions"
 async function loadQueue(
   client: AnkiClient,
   deckId: DeckId,
-  previous: QueueSnapshot | null,
+  previous: QueueSnapshot,
   steering: Steering,
   selection: Selection,
 ): Promise<QueueSnapshot> {
+  await selectForReading(client, deckId, selection);
+  return readQueue(client, deckId, previous, previous.steered, steering);
+}
+
+async function selectForReading(
+  client: AnkiClient,
+  deckId: DeckId,
+  selection: Selection,
+): Promise<void> {
   try {
     selection.deckId = null;
     await client.selectDeck({ id: deckId });
@@ -148,25 +157,40 @@ async function loadQueue(
     }
     throw error;
   }
-  if (previous !== null) return readQueue(client, deckId, previous, previous.steered, steering);
-  return startDeck(client, deckId, steering);
+}
+
+async function setUpPreset(
+  client: AnkiClient,
+  deckId: DeckId,
+  steering: Steering,
+  category: Category,
+): Promise<PresetId | null> {
+  const { presetId } = await client.getDeck(deckId);
+  steering.presetOf.set(deckId, presetId);
+  if (presetId === null) return null;
+  steering.first.delete(presetId);
+  await client.updatePreset(presetId, { ...SESSION_PRESET_SETTINGS, newMix: MIX_FOR[category] });
+  steering.first.set(presetId, category);
+  return presetId;
 }
 
 async function startDeck(
   client: AnkiClient,
   deckId: DeckId,
   steering: Steering,
+  selection: Selection,
+  category: Category,
+  showFirstCard: (firstRead: QueueSnapshot) => Promise<void>,
 ): Promise<QueueSnapshot> {
-  const { presetId } = await client.getDeck(deckId);
-  steering.presetOf.set(deckId, presetId);
-  if (presetId === null) return readQueue(client, deckId, null, false, steering);
-  steering.first.delete(presetId);
-  await client.updatePreset(presetId, { ...SESSION_PRESET_SETTINGS, newMix: MIX_FOR.new });
-  steering.first.set(presetId, "new");
-  const newFirst = await readQueue(client, deckId, null, true, steering);
-  await client.updatePreset(presetId, { newMix: MIX_FOR.review });
-  steering.first.set(presetId, "review");
-  return readQueue(client, deckId, newFirst, true, steering);
+  const [presetId] = await Promise.all([
+    setUpPreset(client, deckId, steering, category),
+    selectForReading(client, deckId, selection),
+  ]);
+  const firstRead = await readQueue(client, deckId, null, presetId !== null, steering);
+  if (presetId === null) return firstRead;
+  await showFirstCard(firstRead);
+  await steerTo(client, steering, deckId, otherCategory(category));
+  return readQueue(client, deckId, firstRead, true, steering);
 }
 
 async function readQueue(
@@ -223,6 +247,10 @@ async function steerTo(
   steering.first.set(presetId, category);
 }
 
+function otherCategory(category: Category): Category {
+  return category === "new" ? "review" : "new";
+}
+
 function linedUp(queued: QueuedCard, first: Category | null): LinedUpCard {
   return { ...queued, first };
 }
@@ -240,7 +268,7 @@ function lineUp(
     listed.cards.filter((queued) => isAvailable(queued, listed));
   const inAnkiOrder = available(snapshot.listed).map((queued) => inOwnCategory(queued));
   if (category === null || !snapshot.steered) return { lineup: inAnkiOrder, alternate: [] };
-  const otherCategory = category === "new" ? "review" : "new";
+  const other = otherCategory(category);
   const withFirst = (shown: Category): readonly LinedUpCard[] =>
     [...(shown === "new" ? available(snapshot.intraday) : []), ...available(snapshot[shown])].map(
       (queued) => linedUp(queued, shown),
@@ -250,9 +278,9 @@ function lineUp(
       shown === "new" ? kind === "new" : kind !== "new",
     );
   if (hasCards(category)) {
-    return { lineup: withFirst(category), alternate: withFirst(otherCategory) };
+    return { lineup: withFirst(category), alternate: withFirst(other) };
   }
-  if (hasCards(otherCategory)) return { lineup: withFirst(otherCategory), alternate: [] };
+  if (hasCards(other)) return { lineup: withFirst(other), alternate: [] };
   return { lineup: inAnkiOrder, alternate: [] };
 }
 
@@ -469,6 +497,7 @@ export function useReviewSession({
   const steering = useRef<Steering>({ presetOf: new Map(), first: new Map() });
   const selection = useRef<Selection>({ deckId: null });
   const snapshots = useRef<Map<DeckId, QueueSnapshot>>(new Map());
+  const started = useRef<Promise<unknown>>(Promise.resolve());
   const { turns } = plan;
   const deckIds = turns.map(({ deckId }) => deckId);
 
@@ -521,16 +550,43 @@ export function useReviewSession({
 
   const queueKey = ["anki", connection.address, "reviewQueue", loaded];
   const cardsKey = ["anki", connection.address, "reviewCard"];
+  const cardQuery = (cardId: CardId) => ({
+    queryKey: [...cardsKey, cardId],
+    queryFn: () => prepareCard(client, cardId),
+    staleTime: Number.POSITIVE_INFINITY,
+    retry: false,
+  });
+  const startLoaded = (): Promise<QueueSnapshot> => {
+    const { tally, category: decided } = balanceOf(loaded);
+    const ratio = ratioOf(loaded);
+    const category = decided ?? (ratio === null ? "review" : nextCategory(tally, ratio));
+    setBalances((current) => {
+      const balance = current.get(loaded) ?? NEW_BALANCE;
+      return new Map(current).set(loaded, { ...balance, category: balance.category ?? category });
+    });
+    const starting = startDeck(
+      client,
+      loaded,
+      steering.current,
+      selection.current,
+      category,
+      async (firstRead) => {
+        queryClient.setQueryData<QueueSnapshot>(queueKey, firstRead);
+        const [front] = lineUp(firstRead, category, () => true).lineup;
+        if (front !== undefined) await queryClient.prefetchQuery(cardQuery(front.cardId));
+      },
+    );
+    started.current = Promise.allSettled([starting]);
+    return starting;
+  };
   const queue = useQuery({
     queryKey: queueKey,
     queryFn: async () => {
-      const snapshot = await loadQueue(
-        client,
-        loaded,
-        snapshots.current.get(loaded) ?? null,
-        steering.current,
-        selection.current,
-      );
+      const previous = snapshots.current.get(loaded);
+      const snapshot =
+        previous === undefined
+          ? await startLoaded()
+          : await loadQueue(client, loaded, previous, steering.current, selection.current);
       snapshots.current.set(loaded, snapshot);
       return snapshot;
     },
@@ -543,13 +599,6 @@ export function useReviewSession({
   });
 
   const loadedBalance = balanceOf(loaded);
-  const loadedRatio = ratioOf(loaded);
-  if (loadedBalance.category === null && loadedRatio !== null && queue.data === undefined) {
-    const category = nextCategory(loadedBalance.tally, loadedRatio);
-    setBalances((current) =>
-      new Map(current).set(loaded, { ...(current.get(loaded) ?? NEW_BALANCE), category }),
-    );
-  }
 
   const moving = turnDeck !== loaded;
   const snapshot = queue.isError ? null : (queue.data ?? null);
@@ -578,12 +627,9 @@ export function useReviewSession({
 
   const prepared = useQueries({
     queries: upcoming.map((queued) => ({
-      queryKey: [...cardsKey, queued.cardId],
-      queryFn: () => prepareCard(client, queued.cardId),
-      staleTime: Number.POSITIVE_INFINITY,
+      ...cardQuery(queued.cardId),
       refetchOnWindowFocus: false,
       refetchOnReconnect: false,
-      retry: false,
       throwOnError: throwIfBlocking,
     })),
   });
@@ -624,7 +670,7 @@ export function useReviewSession({
 
   const action = useMutation({
     scope,
-    mutationFn: ({
+    mutationFn: async ({
       card: target,
       reviewAction,
       elapsedMs,
@@ -632,15 +678,17 @@ export function useReviewSession({
       card: ReviewCard;
       reviewAction: ReviewAction;
       elapsedMs: ElapsedMs;
-    }) =>
-      performReviewAction(
+    }) => {
+      await started.current;
+      await performReviewAction(
         client,
         steering.current,
         selection.current,
         target,
         reviewAction,
         elapsedMs,
-      ),
+      );
+    },
     throwOnError: throwIfBlocking,
     onSuccess: (_result, { card: target, reviewAction }) => {
       trace(`${reviewAction.kind} ${target.cardId} saved`);
@@ -667,6 +715,7 @@ export function useReviewSession({
     scope,
     mutationFn: async (entry: ActedEntry): Promise<UndoResult | null> => {
       if (!(await entry.saved)) return null;
+      await started.current;
       try {
         return await undoAction(client);
       } finally {

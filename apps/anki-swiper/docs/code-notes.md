@@ -145,7 +145,7 @@ Why the code is the way it is, per file. Each note is anchored to the line of co
 - `for (let since = WINDOW_DAYS; since >= 1; since -= 1) {`: `introduced:n` and `added:n`: in the last n Anki days, today included.
 - `const [stillNew, introducedNotAdded, introduced] = await Promise.all([`: New then: still new now, or introduced since, and not added since. oxlint-disable-next-line no-await-in-loop
 - ``count(`introduced:${since + WINDOW_DAYS} -introduced:${since}`),``: Introduced in the window before.
-- `export function useDecksStats(connection: AnkiConnection, deckIds: readonly DeckId[]) {`: Each deck's stats, in the order of `deckIds`.
+- `export function useDecksStats(`: Each deck's stats, in the order of `deckIds`. `enabled`: off until the first card shows, because AnkiConnect accepts one connection per poll and the searches would delay the card.
 - `export function useDeckNames(connection: AnkiConnection) {`: Every deck's full name, e.g. "Languages::Danish", by ID.
 
 ## `src/pages/review/model/review-mix.ts`
@@ -199,9 +199,9 @@ Why the code is the way it is, per file. Each note is anchored to the line of co
 - `steered: boolean;`: Whether the session steers the category (false for a filtered deck, which has no preset).
 - `type Steering = { presetOf: Map<DeckId, PresetId | null>; first: Map<PresetId, Category> };`: The presets the session steers: each started deck's preset (`null` for a filtered deck), and the category each preset's last `newMix` change put first. Keyed by preset, since decks can share one. A preset missing from `first` is unknown, e.g. after an undo, which may have set it back.
 - `type Selection = { deckId: DeckId | null };`: The deck the session last selected in Anki, or `null` when unknown.
-- `async function loadQueue(`: `getQueue` reads whichever deck is selected in Anki, and the desktop may select another one at any time, so this selects ours before every read. The first read of a deck in the session sets up its preset first. `previous`: the deck's last snapshot in the session, if any.
+- `async function loadQueue(`: `getQueue` reads whichever deck is selected in Anki, and the desktop may select another one at any time, so this selects ours before every read. `previous`: the deck's last snapshot in the session. A deck's first read is `startDeck`.
 - `if (isRpcError(error, "notFound") && readSettings().defaultDeckId === deckId) {`: The default deck was deleted in Anki: forget it, so the page sends the user to the decks.
-- `async function startDeck(`: Sets the deck's preset up for the session, then reads the queue with each category first, so both have cards ready from the start. Each preset change is a step on Anki's undo stack.
+- `async function startDeck(`: Sets the deck's preset up for the session, then reads the queue with each category first, so both have cards ready from the start. The category the first card comes from is read first, and `showFirstCard` shows that card before the other category is read. Each preset change is a step on Anki's undo stack.
 - `const firstCategory = firstFor(steering, deckId) === first ? first : null;`: The category this read put first, if `newMix` did not change while it ran.
 - `const categoryCards = (category: Category): ListedCards => {`: A category this read did not reach keeps the cards an earlier read listed.
 - `async function steerTo(`: Sets `newMix` in the deck's preset so Anki puts `category` first, unless it already does.
@@ -237,7 +237,8 @@ Why the code is the way it is, per file. Each note is anchored to the line of co
 - `const [undoable, setUndoable] = useState<readonly ActedEntry[]>([]);`: The latest answers and suspends made in the app on this visit and not undone yet, oldest first. Undo is offered only while there are some, though Anki undoes whatever is on top of its own undo stack.
 - `const [restored, setRestored] = useState<readonly RestoredCard[]>([]);`: Most recently undone first.
 - `const queue = useQuery({`: Read again after every action, and when the app regains focus: Anki's order may have changed meanwhile (e.g. the server synced). Not kept after the page unmounts, so a later visit starts fresh.
-- `if (loadedBalance.category === null && loadedRatio !== null && queue.data === undefined) {`: Decided for the deck's first card too, if the target is known before the queue. Otherwise the first card comes in Anki's order, and the first answer decides.
+- `const startLoaded = (): Promise<QueueSnapshot> => {`: Decides the deck's first category once, before the first read, so the card shown first is not replaced when the second read or the stats arrive. Reviews come first while the ratio is unknown, as it is for the session's first card: the stats load after it. Later cards make up for it.
+- `started.current = Promise.allSettled([starting]);`: Actions and undo wait for this. The first card can be answered while the deck is still being set up, and both change the preset.
 - `const moving = turnDeck !== loaded;`: The loaded deck's turn is over, and the session waits to read the next deck.
 - `const snapshot = queue.isError ? null : (queue.data ?? null);`: After a failed read (e.g. following an answer, while Anki is `busy`) the last snapshot is still in `queue.data`, but its cards may already be answered: they are not offered again.
 - `const prepared = useQueries({`: The cards that may come next are rendered and predicted ahead. A card's entry is dropped once it is acted on, since its intervals change.
@@ -383,7 +384,7 @@ Why the code is the way it is, per file. Each note is anchored to the line of co
 - `const REQUEST_TIMEOUT = DurationMsSchema.parse(20_000);`: A request that has not answered in this time counts as unreachable (e.g. a sleeping Mac on the tailnet can leave the connection hanging).
 - `const MAX_BATCH_ITEMS = 100;`: AnkiConnect rejects batches above this size.
 - `const MAX_PAGE_SIZE = PageSizeSchema.parse(1000);`: The largest page AnkiConnect returns from a paged read.
-- `const POLL_FIRST_DELAY = DurationMsSchema.parse(100);`: Operation polling, as suggested by AnkiConnect's `API_V1.md` (with a shorter first delay: navigate and undo usually finish within one Qt tick).
+- `const POLL_FIRST_DELAY = DurationMsSchema.parse(100);`: The wait after the first poll, which is sent at once: navigate, preset changes and undo run before AnkiConnect reads its next request.
 - `const SYNC_DEADLINE = DurationMsSchema.parse(600_000);`: A sync can take long, e.g. a full download of a large collection.
 - `const BUSY_FIRST_DELAY = DurationMsSchema.parse(250);`: Waiting out `busy` (e.g. while a sync runs), with backoff.
 - `throw new AnkiConnectError({ kind: "unreachable" });`: Network failure, timeout, or CORS rejection (indistinguishable in the browser).

@@ -101,12 +101,14 @@ function Review({ connection, plan }: { connection: AnkiConnection; plan: PagePl
   const [statsOpen, setStatsOpen] = useState(false);
   const debugMounted = useOpenedOnce(debugOpen);
   const statsMounted = useOpenedOnce(statsOpen);
+  const [startupDone, setStartupDone] = useState(false);
+  const statsWanted = startupDone || statsOpen;
   const [statsDeckId, setStatsDeckId] = useState<DeckId | null>(null);
   const settings = useSettings();
   const navigate = useNavigate();
   const deckIds = plan.turns.map(({ deckId }) => deckId);
-  const stats = useDecksStats(connection, deckIds);
-  const names = useDeckNames(connection);
+  const stats = useDecksStats(connection, deckIds, statsWanted);
+  const names = useDeckNames(connection, statsWanted);
   const decks = plan.turns.map((turn, index) => ({
     ...turn,
     targets: deckTargetsIn(settings, turn.deckId),
@@ -144,6 +146,7 @@ function Review({ connection, plan }: { connection: AnkiConnection; plan: PagePl
     if (result === "synced") session.retry();
   };
   const { card } = session;
+  if (!startupDone && (card !== null || session.step !== null)) setStartupDone(true);
 
   const { source } = plan;
   const changeTurn = (deckId: DeckId, cardsPerTurn: CardsPerTurn): void => {
