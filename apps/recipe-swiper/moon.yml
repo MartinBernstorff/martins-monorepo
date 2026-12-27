@@ -1,0 +1,105 @@
+language: "typescript"
+stack: "frontend"
+layer: "application"
+tags: ["app"]
+
+fileGroups:
+  sources:
+    - "src/**/*"
+    - "functions/**/*"
+    - "public/**/*"
+    - "index.html"
+  configs:
+    - "package.json"
+    - "tsconfig*.json"
+    - "tsr.config.json"
+    - "vite.config.ts"
+    - "steiger.config.ts"
+    - "/tsconfig.base.json"
+
+tasks:
+  gen-routes:
+    command: "tsr generate"
+    inputs:
+      - "src/app/routes/**/*"
+      - "tsr.config.json"
+    outputs:
+      - "src/app/routeTree.gen.ts"
+
+  typecheck:
+    script: "tsgo -p tsconfig.json && tsgo -p tsconfig.node.json && tsgo -p tsconfig.functions.json"
+    deps:
+      - "~:gen-routes"
+    inputs:
+      - "@group(sources)"
+      - "@group(configs)"
+
+  build:
+    command: "vite build"
+    deps:
+      - "~:gen-routes"
+    inputs:
+      - "@group(sources)"
+      - "@group(configs)"
+    outputs:
+      - "dist"
+
+  fsd:
+    command: "steiger ./src"
+    deps:
+      - "~:gen-routes"
+    inputs:
+      - "src/**/*"
+      - "steiger.config.ts"
+
+  # Production deployment of the Cloudflare Pages project `recipekeeper-swiper`. Pages has no dry run,
+  # so pull requests only build. A Pages wrangler.jsonc cannot hold the account id.
+  deploy:
+    script: 'if [ "$CI" = true ] && [ "$GITHUB_REF" != refs/heads/main ]; then echo "Not deploying: not on main."; else wrangler pages deploy --branch main; fi'
+    deps:
+      - "~:full"
+    env:
+      CLOUDFLARE_ACCOUNT_ID: "11ab8f29e209db7365903efc0ce00222"
+    inputs:
+      - "@group(sources)"
+      - "@group(configs)"
+      - "wrangler.jsonc"
+    options:
+      cache: false
+
+  # vite (with HMR) on :5173 forwards the Pages Functions routes to wrangler on :8788.
+  dev:
+    deps:
+      - "~:dev-vite"
+      - "~:dev-functions"
+    options:
+      runInCI: false
+
+  dev-vite:
+    command: "vite"
+    deps:
+      - "~:gen-routes"
+    preset: "server"
+
+  dev-functions:
+    command: "wrangler pages dev public --port 8788"
+    preset: "server"
+
+  # The production build, served the way Cloudflare Pages serves it, on :8788.
+  preview:
+    command: "wrangler pages dev"
+    deps:
+      - "~:build"
+    preset: "server"
+
+  phase-1:
+    deps:
+      - "~:typecheck"
+    options:
+      runInCI: false
+
+  full:
+    deps:
+      - "~:typecheck"
+      - "~:build"
+      - "~:fsd"
