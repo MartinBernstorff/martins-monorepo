@@ -116,6 +116,27 @@ parsing of every API response.
 
 [code-notes.md](code-notes.md) explains why the code is the way it is, per file.
 
+## Installed app (PWA)
+
+Add the app to the home screen from the browser's share or install menu. On iOS the installed app
+has its own storage, so enter the address and API key again there. An app added before it had an
+icon must be removed and added again to get one.
+
+`vite-plugin-pwa` (in `vite.config.ts`) generates the manifest and a service worker that precaches
+the app's own files, so launches do not wait for the network. Requests to Anki are never cached.
+
+- **Updates:** a launch runs the installed version and downloads a new one in the background. The
+  new version takes over once every window of the app is closed, never in the middle of a review.
+- **Launch:** `index.html` holds a static outline of the review page, styled with the same Tailwind
+  classes as `ReviewPage`. Keep the two aligned. The review page is in the main bundle; the decks,
+  settings, stats and debug views and Sentry load separately.
+- **Caching:** `public/_headers` lets browsers keep the hashed files in `/assets/` forever.
+  `public/assets/404.html` makes a missing asset a real 404. Without it Pages answers with
+  `index.html`, which the service worker would store as the asset.
+- **Icon:** `public/favicon.svg` is the source. The PNGs in `public/icons/` are rendered from it;
+  `icon-maskable-512.png` and `apple-touch-icon.png` without the corner radius, because the phone
+  cuts the shape itself.
+
 ## Deployment (Cloudflare Pages)
 
 The app is a static SPA plus one Pages Function, `/health`. It is deployed to the Cloudflare

@@ -1,6 +1,6 @@
 import { Navigate, useNavigate } from "@tanstack/react-router";
 import { Bug, ChartColumn, RefreshCw, RotateCw, Settings } from "lucide-react";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { toast } from "sonner";
 import { requestSync, useSyncStatus, useSyncWhenSessionEnds } from "@/features/collection-sync";
 import {
@@ -35,10 +35,11 @@ import {
 import { AnswerBar } from "./AnswerBar";
 import { CardActions } from "./CardActions";
 import { CardView } from "./CardView";
-import { DebugPane } from "./DebugPane";
 import type { SheetDeck } from "./MixOverview";
-import { StatsSheet } from "./StatsSheet";
 import { SwipeCard } from "./SwipeCard";
+
+const DebugPane = lazy(async () => ({ default: (await import("./DebugPane")).DebugPane }));
+const StatsSheet = lazy(async () => ({ default: (await import("./StatsSheet")).StatsSheet }));
 
 export type ReviewRequest = {
   deck?: DeckId | undefined;
@@ -98,6 +99,8 @@ export function ReviewPage({ request }: { request: ReviewRequest }) {
 function Review({ connection, plan }: { connection: AnkiConnection; plan: PagePlan }) {
   const [debugOpen, setDebugOpen] = useState(false);
   const [statsOpen, setStatsOpen] = useState(false);
+  const debugMounted = useOpenedOnce(debugOpen);
+  const statsMounted = useOpenedOnce(statsOpen);
   const [statsDeckId, setStatsDeckId] = useState<DeckId | null>(null);
   const settings = useSettings();
   const navigate = useNavigate();
@@ -240,20 +243,34 @@ function Review({ connection, plan }: { connection: AnkiConnection; plan: PagePl
           <CardSession card={card} session={session} />
         )}
       </main>
-      <DebugPane open={debugOpen} onOpenChange={setDebugOpen} session={session} />
-      <StatsSheet
-        open={statsOpen}
-        onOpenChange={setStatsOpen}
-        decks={sheetDecks}
-        currentDeckId={session.deckId}
-        detailDeckId={detailDeckId}
-        onDetailDeckChange={setStatsDeckId}
-        onTurnChange={several ? changeTurn : null}
-        savedTo={source.kind === "mix" ? source.mix.name : null}
-        waitTrend={waitTrend.data ?? null}
-      />
+      <Suspense fallback={null}>
+        {debugMounted && (
+          <DebugPane open={debugOpen} onOpenChange={setDebugOpen} session={session} />
+        )}
+      </Suspense>
+      <Suspense fallback={null}>
+        {statsMounted && (
+          <StatsSheet
+            open={statsOpen}
+            onOpenChange={setStatsOpen}
+            decks={sheetDecks}
+            currentDeckId={session.deckId}
+            detailDeckId={detailDeckId}
+            onDetailDeckChange={setStatsDeckId}
+            onTurnChange={several ? changeTurn : null}
+            savedTo={source.kind === "mix" ? source.mix.name : null}
+            waitTrend={waitTrend.data ?? null}
+          />
+        )}
+      </Suspense>
     </div>
   );
+}
+
+function useOpenedOnce(open: boolean): boolean {
+  const [opened, setOpened] = useState(open);
+  if (open && !opened) setOpened(true);
+  return opened;
 }
 
 function showFailure(failure: FailureNotice, openLog: () => void): void {
