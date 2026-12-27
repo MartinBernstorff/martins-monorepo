@@ -30,7 +30,7 @@ export function AnswerBar({
   );
 
   return (
-    <div className="grid h-16 grid-cols-[1fr_1.5fr_1fr] gap-2">
+    <div className="grid h-26 grid-cols-[1fr_1.5fr_1fr] gap-2">
       <RatingButton
         rating="again"
         name="More"
