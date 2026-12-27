@@ -3,6 +3,21 @@
   "failOnEmptyWorkspace": true,
   "workspaces": [
     {
+      "path": "apps/anki-swiper",
+      "followMonorepoPackages": false,
+      "moduleBoundaries": [
+        {
+          "name": "apps/anki-swiper imports only itself and the exports of its workspace dependencies",
+          "pattern": "**/*",
+          "allow": ["**/*"]
+        }
+      ],
+      "circularImportsDetection": {},
+      "unresolvedImportsDetection": {},
+      "missingNodeModulesDetection": {},
+      "devDepsUsageOnProdDetection": {}
+    },
+    {
       "path": "apps/budget",
       "followMonorepoPackages": false,
       "moduleBoundaries": [
