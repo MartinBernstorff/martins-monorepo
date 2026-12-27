@@ -135,7 +135,10 @@ the app's own files, so launches do not wait for the network. Requests to Anki a
   `index.html`, which the service worker would store as the asset.
 - **Icon:** `public/favicon.svg` is the source. The PNGs in `public/icons/` are rendered from it;
   `icon-maskable-512.png` and `apple-touch-icon.png` without the corner radius, because the phone
-  cuts the shape itself.
+  cuts the shape itself. `public/_redirects` also serves the touch icon at the root paths iOS tries
+  by default. When the icon changes, raise the `?v=` in `index.html`, because Safari keeps old icons.
+- **First card:** requests to Anki are what takes time, so the session shows the first card after one
+  queue read. The other category's cards, the stats and the deck names load after it.
 
 ## Deployment (Cloudflare Pages)
 
@@ -171,7 +174,7 @@ Check a deployment: `https://<deployment>.ankiswipe.pages.dev/health` returns `o
 Functions are running, and any other path serves the SPA.
 
 SPA fallback: Pages serves `index.html` for unknown paths whenever the build has no
-top-level `404.html`, so there is no `_redirects` file. Do not add a `404.html`.
+top-level `404.html`, so `_redirects` only holds the icon paths. Do not add a `404.html`.
 
 ## Error reporting (Sentry)
 

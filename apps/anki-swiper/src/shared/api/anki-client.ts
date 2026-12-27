@@ -339,8 +339,6 @@ async function waitForOperation<T>(
   let wait: DurationMs = POLL_FIRST_DELAY;
   for (;;) {
     // oxlint-disable-next-line no-await-in-loop
-    await delay(wait);
-    // oxlint-disable-next-line no-await-in-loop
     const operation = await getOperation(connection, handle.operationId);
     switch (operation.state) {
       case "succeeded": {
@@ -359,6 +357,8 @@ async function waitForOperation<T>(
       }
     }
     if (durationSince(started) >= deadline) throw new AnkiConnectError({ kind: "timeout" });
+    // oxlint-disable-next-line no-await-in-loop
+    await delay(wait);
     wait = DurationMsSchema.parse(Math.min(Math.round(wait * POLL_BACKOFF), POLL_MAX_DELAY));
   }
 }
