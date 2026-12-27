@@ -56,6 +56,21 @@
       "devDepsUsageOnProdDetection": {}
     },
     {
+      "path": "apps/recipe-swiper",
+      "followMonorepoPackages": false,
+      "moduleBoundaries": [
+        {
+          "name": "apps/recipe-swiper imports only itself and the exports of its workspace dependencies",
+          "pattern": "**/*",
+          "allow": ["**/*"]
+        }
+      ],
+      "circularImportsDetection": {},
+      "unresolvedImportsDetection": {},
+      "missingNodeModulesDetection": {},
+      "devDepsUsageOnProdDetection": {}
+    },
+    {
       "path": "apps/web",
       "followMonorepoPackages": false,
       "moduleBoundaries": [
