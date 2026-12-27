@@ -7,15 +7,20 @@ import "./index.css";
 import { queryClient } from "@/shared/api";
 import { router } from "./router";
 
-const rootElement = document.querySelector("#root");
-if (!rootElement) throw new Error("Root element not found");
+async function start(): Promise<void> {
+  const rootElement = document.querySelector("#root");
+  if (!rootElement) throw new Error("Root element not found");
+  await router.load();
+  createRoot(rootElement).render(
+    <StrictMode>
+      <QueryClientProvider client={queryClient}>
+        <HotkeysProvider>
+          <RouterProvider router={router} />
+        </HotkeysProvider>
+      </QueryClientProvider>
+    </StrictMode>,
+  );
+}
 
-createRoot(rootElement).render(
-  <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <HotkeysProvider>
-        <RouterProvider router={router} />
-      </HotkeysProvider>
-    </QueryClientProvider>
-  </StrictMode>,
-);
+// oxlint-disable-next-line unicorn/prefer-top-level-await
+void start();

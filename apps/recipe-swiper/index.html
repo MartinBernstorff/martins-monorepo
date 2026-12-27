@@ -3,19 +3,26 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <meta name="color-scheme" content="light dark" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0a0a0a" />
-    <link rel="manifest" href="/manifest.webmanifest" />
-    <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Swiper" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>Recipe Swiper</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="fixed inset-0 overflow-hidden" aria-hidden="true">
+        <div
+          class="mx-auto flex h-full max-w-md flex-col gap-4 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))]"
+        >
+          <div class="h-12 shrink-0"></div>
+          <div class="min-h-0 flex-1 animate-pulse rounded-3xl bg-muted"></div>
+          <div class="h-16 shrink-0"></div>
+        </div>
+      </div>
+    </div>
     <script type="module" src="/src/app/main.tsx"></script>
   </body>
 </html>
