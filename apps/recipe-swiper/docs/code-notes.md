@@ -29,6 +29,11 @@ References to `notes/` are to reverse-engineering notes on Recipe Keeper that we
 - `const headers = new Headers(upstream.headers);`: Keep status and headers (WWW-Authenticate on 401) intact; drop the ARRAffinity cookie.
 - `return new Response(upstream.body, {`: Stream the body: recipe pages are 10+ MB of JSON.
 
+## `src/app/main.tsx`
+
+- `await router.load();`: Match the route before the first render, so the outline in `index.html` is replaced by the page, not by a blank frame.
+- `void start();`: Not a top-level `await`: that makes the bundler split the main bundle into many chunks.
+
 ## `src/app/routes/__root.tsx`
 
 - `useEffect(`: Re-run the route guards when the session changes (sign-in, 401, another tab), so a cleared session lands on sign-in.
@@ -36,6 +41,10 @@ References to `notes/` are to reverse-engineering notes on Recipe Keeper that we
 ## `src/app/routes/_authed.tsx`
 
 - `export const Route = createFileRoute("/_authed")({`: Routes that need a Recipe Keeper session. Without one (never signed in, expired, or cleared after a 401) they redirect to sign-in.
+
+## `src/app/routes/_authed/index.tsx`
+
+- `codeSplitGroupings: [],`: The page the app opens on: in the main bundle, so it does not wait for a second download.
 
 ## `src/entities/course/model/courses-collection.ts`
 
@@ -727,18 +736,31 @@ References to `notes/` are to reverse-engineering notes on Recipe Keeper that we
 - `export function readAnthropicApiKey(userName: UserName): AnthropicApiKey | null {`: The account's key, or `null` if none is set. For use outside React.
 - `export function useAnthropicApiKey(userName: UserName): AnthropicApiKey | null {`: The account's key, or `null` if none is set. Re-renders when it changes.
 
-## `src/shared/api/claude.ts`
+## `src/shared/api/claude-abort-error.ts`
 
-- `import Anthropic, {`: A small client for calling Claude from the browser with the user's own API key. Every answer is structured output, parsed with a zod schema.
-- `export const ClaudeModelSchema = z.enum(["claude-sonnet-5-5", "claude-haiku-5-5"]);`: Sonnet for rewriting recipes; Haiku for small lookups where speed and price matter more.
-- `export class ClaudeError extends Error {`: Why a Claude call failed, in words for the user.
+- `export class ClaudeAbortError extends Error {`: The caller's `signal` aborted the call. Ours rather than the SDK's `APIUserAbortError`, so checking for it does not load the SDK.
+
+## `src/shared/api/claude-client.ts`
+
+- `import Anthropic, {`: The only module that imports the Anthropic SDK's code. Load it through `askClaude`, never statically: the SDK is large and only the AI features need it.
 - `const MAX_RESUMES = 4;`: How often a turn paused by a server tool (e.g. `web_fetch`) is resumed before giving up.
 - `function answerText(content: BetaContentBlock[]): string | null {`: The answer's JSON: the last text block. With server tools, earlier text blocks can be remarks between tool calls, so the SDK's `parse` (which reads the first) does not fit.
-- `export async function askClaude<Output extends z.ZodType>({`: Asks Claude and returns its answer parsed with `schema`. `system` holds the instructions, `user` the material to work on. `tools` are server tools Claude may use on the way (e.g. `web_fetch`); a turn they pause is resumed. Throws `ClaudeError`, or the SDK's abort error when `signal` aborts.
+- `export async function requestClaude<Output extends z.ZodType>({`: What `askClaude` runs.
 - `const client = new Anthropic({ apiKey, dangerouslyAllowBrowser: true });`: The key is the user's own, used from their own browser; nothing is proxied.
 - `response = await client.beta.messages.create(`: Each request resumes the previous one's paused turn.
 - `...(model === "claude-sonnet-5-5"`: On a safety decline, let the API retry on a fallback model. Haiku has no server-side fallback.
 - `messages.push({ role: "assistant", content: response.content });`: Sending the paused turn back resumes it where it stopped.
+
+## `src/shared/api/claude-request.ts`
+
+- `export const ClaudeModelSchema = z.enum(["claude-sonnet-5-5", "claude-haiku-5-5"]);`: Sonnet for rewriting recipes; Haiku for small lookups where speed and price matter more.
+- `export class ClaudeError extends Error {`: Why a Claude call failed, in words for the user.
+
+## `src/shared/api/claude.ts`
+
+- `import type { z } from "zod";`: A small client for calling Claude from the browser with the user's own API key. Every answer is structured output, parsed with a zod schema.
+- `async function loadClient() {`: The SDK is a separate chunk. It can be missing only when the app is not installed yet and the connection drops.
+- `export async function askClaude<Output extends z.ZodType>(`: Asks Claude and returns its answer parsed with `schema`. `system` holds the instructions, `user` the material to work on. `tools` are server tools Claude may use on the way (e.g. `web_fetch`); a turn they pause is resumed. Throws `ClaudeError`, or `ClaudeAbortError` when `signal` aborts.
 
 ## `src/shared/api/client.ts`
 
@@ -984,3 +1006,7 @@ References to `notes/` are to reverse-engineering notes on Recipe Keeper that we
 
 - `const FUNCTIONS_ORIGIN = "http://localhost:8788";`: `moon run swiper:dev` serves the Pages Functions here (wrangler pages dev).
 - `const FUNCTIONS_ROUTES = ["/health", "/image", "/rk"];`: Paths handled by a Pages Function (files in `functions/`), forwarded in dev.
+
+## `vite.config.ts`
+
+- `navigateFallbackDenylist: FUNCTIONS_ROUTES.map(`: Opening a Pages Functions address must reach the Function, not the precached `index.html`. Covers paths below it (`/rk/token`) and queries (`/image?url=`).
