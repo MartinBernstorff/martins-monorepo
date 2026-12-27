@@ -17,6 +17,7 @@ const ReviewSearchSchema = z.object({
 
 export const Route = createFileRoute("/")({
   validateSearch: ReviewSearchSchema,
+  codeSplitGroupings: [],
   component: ReviewRoute,
 });
 

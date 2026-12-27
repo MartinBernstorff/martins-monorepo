@@ -1,6 +1,6 @@
-import { addBreadcrumb } from "@sentry/react";
 import { useSyncExternalStore } from "react";
 import { z } from "zod";
+import { reportBreadcrumb } from "./error-reporting";
 import { epochNow, type EpochMs } from "./time";
 
 const DebugTopicSchema = z.enum(["rpc", "review", "card", "sync"]);
@@ -20,7 +20,7 @@ let notifyScheduled = false;
 
 export function debugLog(topic: DebugTopic, message: DebugMessage): void {
   const entry = { at: epochNow(), topic, message };
-  addBreadcrumb({ category: topic, message, level: "info" });
+  reportBreadcrumb({ category: topic, message, level: "info", timestamp: entry.at / 1000 });
   entries = [...entries.slice(-(MAX_ENTRIES - 1)), entry];
   if (notifyScheduled) return;
   notifyScheduled = true;

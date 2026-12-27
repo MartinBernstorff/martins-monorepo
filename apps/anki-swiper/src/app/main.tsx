@@ -8,21 +8,25 @@ import { queryClient } from "@/shared/api";
 import { initErrorReporting, reportRenderError } from "@/shared/lib/error-reporting";
 import { router } from "./router";
 
-const rootElement = document.querySelector("#root");
-if (!rootElement) throw new Error("Root element not found");
+async function start(): Promise<void> {
+  const rootElement = document.querySelector("#root");
+  if (!rootElement) throw new Error("Root element not found");
+  await router.load();
+  createRoot(rootElement, {
+    onUncaughtError: reportRenderError,
+    onCaughtError: reportRenderError,
+    onRecoverableError: reportRenderError,
+  }).render(
+    <StrictMode>
+      <QueryClientProvider client={queryClient}>
+        <HotkeysProvider>
+          <RouterProvider router={router} />
+        </HotkeysProvider>
+      </QueryClientProvider>
+    </StrictMode>,
+  );
+}
 
 initErrorReporting();
-
-createRoot(rootElement, {
-  onUncaughtError: reportRenderError,
-  onCaughtError: reportRenderError,
-  onRecoverableError: reportRenderError,
-}).render(
-  <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <HotkeysProvider>
-        <RouterProvider router={router} />
-      </HotkeysProvider>
-    </QueryClientProvider>
-  </StrictMode>,
-);
+// oxlint-disable-next-line unicorn/prefer-top-level-await
+void start();

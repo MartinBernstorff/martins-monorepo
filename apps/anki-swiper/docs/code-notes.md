@@ -6,6 +6,11 @@ Why the code is the way it is, per file. Each note is anchored to the line of co
 
 - `export const onRequestGet: PagesFunction = () => new Response("ok");`: `GET /health`: confirms that Pages Functions are deployed and running.
 
+## `src/app/main.tsx`
+
+- `await router.load();`: Match the route before the first render, so the outline in `index.html` is replaced by the page, not by a blank frame.
+- `void start();`: Not a top-level `await`: that makes the bundler split the main bundle into many chunks.
+
 ## `src/app/model/blocking-failure.ts`
 
 - `import { useRouter, useRouterState } from "@tanstack/react-router";`: The root shows the full-screen state (`AnkiFailurePage`) for blocking failures (`isBlockingFailure`).
@@ -21,6 +26,7 @@ Why the code is the way it is, per file. Each note is anchored to the line of co
 
 ## `src/app/routes/index.tsx`
 
+- `codeSplitGroupings: [],`: The page the app opens on: in the main bundle, so it does not wait for a second download.
 - `const DeckIdParamSchema = z.preprocess(`: The router parses a numeric value as a number.
 - `const ReviewSearchSchema = z.object({`: What to review instead of the default deck or mix: one deck, a saved mix, or a one-off set of decks taking turns, each of `turns` cards (in the order of `decks`).
 - `function ReviewRoute() {`: The page sends the user to the deck switcher while nothing is picked and nothing is default.
@@ -512,7 +518,7 @@ Why the code is the way it is, per file. Each note is anchored to the line of co
 
 ## `src/shared/lib/debug-log.ts`
 
-- `import { addBreadcrumb } from "@sentry/react";`: An in-memory log of what the app did (requests to Anki, review steps, card rendering), for the debug pane. Kept for the life of the page; a reload starts it empty.
+- `import { reportBreadcrumb } from "./error-reporting";`: An in-memory log of what the app did (requests to Anki, review steps, card rendering), for the debug pane. Kept for the life of the page; a reload starts it empty.
 - `const DebugTopicSchema = z.enum(["rpc", "review", "card", "sync"]);`: Where an entry comes from: a request to Anki, the review loop, a card's rendering, or a collection sync.
 - `const MAX_ENTRIES = 500;`: Older entries are dropped.
 - `export function debugLog(topic: DebugTopic, message: DebugMessage): void {`: Safe to call while rendering: subscribers hear about it after the current task. Also kept as a breadcrumb for error reports (`error-reporting.ts`).
@@ -520,11 +526,16 @@ Why the code is the way it is, per file. Each note is anchored to the line of co
 
 ## `src/shared/lib/error-reporting.ts`
 
-- `import * as Sentry from "@sentry/react";`: Error reports to Sentry (project `anki-swiper` in org `martin-bernstorff`). Only production builds report. Reports carry the debug log as breadcrumbs (requests to Anki with card IDs, review steps), never card content, the address or the API key.
-- `const DSN =`: Public by design: a DSN only lets a client send events to the project.
-- `defaultIntegrations: false,`: Only the debug log's breadcrumbs: the default ones record the UI's text (clicks) and request URLs (Anki's address).
+- `import type { SentryClient } from "./sentry-client";`: Error reports to Sentry (project `anki-swiper` in org `martin-bernstorff`). Only production builds report. Reports carry the debug log as breadcrumbs (requests to Anki with card IDs, review steps), never card content, the address or the API key.
+- `let reporting: Reporting = import.meta.env.PROD`: Sentry loads after the page, so it does not delay the first card. Reports made before that are queued and sent once it is ready. If it cannot be loaded, reporting is off until the next launch.
+- `function onEarlyError(event: ErrorEvent): void {`: Uncaught errors before Sentry is ready; its own handlers take over after that.
 - `export function reportRenderError(`: React render errors, for `createRoot`'s `onUncaughtError`, `onCaughtError` and `onRecoverableError`.
 - `export function reportError(error: unknown): void {`: A failure the app showed the user (e.g. an answer Anki rejected), sent with the debug log.
+
+## `src/shared/lib/sentry-client.ts`
+
+- `const DSN =`: Public by design: a DSN only lets a client send events to the project.
+- `defaultIntegrations: false,`: Only the debug log's breadcrumbs: the default ones record the UI's text (clicks) and request URLs (Anki's address).
 
 ## `src/shared/lib/stored-value.ts`
 
