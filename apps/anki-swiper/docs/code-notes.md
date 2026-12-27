@@ -279,12 +279,12 @@ Why the code is the way it is, per file. Each note is anchored to the line of co
 
 ## `src/pages/review/ui/AnswerBar.tsx`
 
-- `export function AnswerBar({`: The bottom bar: More (Again), the middle button, Less (Easy). The middle button shows the answer, then answers Good in the same place, so tapping it twice rates the card Good. More and Less are greyed out until the answer shows. Keys: D More, F show answer / Good, G Less; Anki's number keys also work. Hard has no button: `2` answers Hard. Whether the ratings show their intervals is a per-device setting. Always the same height, so the card does not jump. Without `predictions` (loading, nothing due) every button is disabled.
+- `export function AnswerBar({`: The bottom bar: More (Again), the middle button, Less (Easy). The buttons show only icons, with their names for screen readers: a bean (More), a sprout (Good) and a tree (Less) for how far the card has grown, and an eye for show answer. The middle button shows the answer, then answers Good in the same place, so tapping it twice rates the card Good. More and Less are greyed out until the answer shows. Keys: D More, F show answer / Good, G Less; Anki's number keys also work. Hard has no button: `2` answers Hard. Whether the ratings show their intervals is a per-device setting. Always the same height, so the card does not jump. Without `predictions` (loading, nothing due) every button is disabled.
 - `alternativeHotkeys={["3", "Space", "Enter"]}`: Like Anki: the key that showed the answer also answers Good.
 
 ## `src/pages/review/ui/CardActions.tsx`
 
-- `export function CardActions({`: The row below the answer bar, filling the space down to the bottom of the screen: Undo on the left, Edit (opens the card's Obsidian note) in the middle, Suspend on the right. All are always there, so the card does not jump; Edit is disabled when the question has no Obsidian link. Without a card (loading, nothing due) Suspend and Edit are disabled; Undo still undoes the last action.
+- `export function CardActions({`: The row below the answer bar, filling the space down to the bottom of the screen: Undo on the left, Edit (opens the card's Obsidian note) in the middle, Suspend on the right. They show only icons, with their names for screen readers. All are always there, so the card does not jump; Edit is disabled when the question has no Obsidian link. Without a card (loading, nothing due) Suspend and Edit are disabled; Undo still undoes the last action.
 
 ## `src/pages/review/ui/CardView.tsx`
 
