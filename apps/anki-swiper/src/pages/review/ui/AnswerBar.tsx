@@ -1,4 +1,5 @@
 import { useHotkey, type Hotkey } from "@tanstack/react-hotkeys";
+import { Bean, Eye, Sprout, TreeDeciduous, type LucideIcon } from "lucide-react";
 import { HotkeyButton } from "@/shared/ui/hotkey-button";
 import { useSettings, type Predictions, type Rating, type ShowDurations } from "@/shared/api";
 import { cn } from "@/shared/lib/utils";
@@ -34,6 +35,7 @@ export function AnswerBar({
       <RatingButton
         rating="again"
         name="More"
+        icon={Bean}
         hotkey="D"
         alternativeHotkeys={["1"]}
         predictions={predictions}
@@ -45,6 +47,7 @@ export function AnswerBar({
         <RatingButton
           rating="good"
           name="Good"
+          icon={Sprout}
           hotkey="F"
           alternativeHotkeys={["3", "Space", "Enter"]}
           className="text-emerald-600 dark:text-emerald-400"
@@ -58,16 +61,18 @@ export function AnswerBar({
           hotkey="F"
           alternativeHotkeys={["Space", "Enter"]}
           variant="outline"
-          className={cn(BUTTON_CLASS, "text-base")}
+          className={BUTTON_CLASS}
           disabled={disabled || predictions === null}
           onClick={onReveal}
         >
-          Show answer
+          <Eye aria-hidden className="size-6.5" />
+          <span className="sr-only">Show answer</span>
         </HotkeyButton>
       )}
       <RatingButton
         rating="easy"
         name="Less"
+        icon={TreeDeciduous}
         hotkey="G"
         alternativeHotkeys={["4"]}
         predictions={predictions}
@@ -82,6 +87,7 @@ export function AnswerBar({
 function RatingButton({
   rating,
   name,
+  icon: Icon,
   hotkey,
   alternativeHotkeys,
   className,
@@ -92,6 +98,7 @@ function RatingButton({
 }: {
   rating: Rating;
   name: string;
+  icon: LucideIcon;
   hotkey: Hotkey;
   alternativeHotkeys: readonly Hotkey[];
   className?: string;
@@ -111,8 +118,9 @@ function RatingButton({
         onAnswer(rating);
       }}
     >
-      <span className="flex min-w-0 flex-col items-center">
-        <span className={cn("text-sm font-semibold", !disabled && className)}>{name}</span>
+      <span className="flex min-w-0 flex-col items-center gap-1">
+        <Icon aria-hidden className={cn("size-6.5", !disabled && className)} />
+        <span className="sr-only">{name}</span>
         {showDuration && (
           <span className="truncate text-xs text-muted-foreground tabular-nums">
             {disabled

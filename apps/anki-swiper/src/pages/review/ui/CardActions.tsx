@@ -1,4 +1,4 @@
-import { CircleStop, SquarePen, Undo2 } from "lucide-react";
+import { Archive, FilePenLine, Undo2 } from "lucide-react";
 import { HotkeyButton } from "@/shared/ui/hotkey-button";
 import type { ObsidianUrl } from "../lib/obsidian-link";
 
@@ -28,8 +28,8 @@ export function CardActions({
         disabled={!canUndo}
         onClick={onUndo}
       >
-        <Undo2 aria-hidden />
-        Undo
+        <Undo2 aria-hidden className="size-6.5" />
+        <span className="sr-only">Undo</span>
       </HotkeyButton>
       <HotkeyButton
         hotkey="E"
@@ -40,8 +40,8 @@ export function CardActions({
           if (obsidianUrl !== null) window.location.assign(obsidianUrl);
         }}
       >
-        <SquarePen aria-hidden />
-        Edit
+        <FilePenLine aria-hidden className="size-6.5" />
+        <span className="sr-only">Edit</span>
       </HotkeyButton>
       <HotkeyButton
         hotkey="S"
@@ -50,8 +50,8 @@ export function CardActions({
         disabled={disabled || !hasCard}
         onClick={onSuspend}
       >
-        <CircleStop aria-hidden />
-        Suspend
+        <Archive aria-hidden className="size-6.5" />
+        <span className="sr-only">Suspend</span>
       </HotkeyButton>
     </div>
   );
