@@ -33,6 +33,28 @@ of every API response.
 - `/image?url=`: fetches a recipe photo from another site, for the same reason.
 - `/health`: returns `ok`.
 
+## Installed app (PWA)
+
+Add the app to the home screen from the browser's share or install menu. On iOS the installed app has
+its own storage, so sign in again there. An app added before it had this icon must be removed and
+added again to get it.
+
+`vite-plugin-pwa` (in `vite.config.ts`) generates the manifest and a service worker that precaches the
+app's own files, so launches do not wait for the network. Requests to Recipe Keeper, photos and Claude
+are never cached by it; recipes are kept in IndexedDB by the app itself.
+
+- **Updates:** a launch runs the installed version and downloads a new one in the background. The new
+  version takes over once every window of the app is closed, never in the middle of a session.
+- **Launch:** `index.html` holds a static outline of the deck page, styled with the same Tailwind
+  classes as `DeckPage`. Keep the two aligned. The deck page is in the main bundle; the ingest,
+  shopping list and sign-in pages and the Anthropic SDK load separately.
+- **Caching:** `public/_headers` lets browsers keep the hashed files in `/assets/` forever.
+  `public/assets/404.html` makes a missing asset a real 404. Without it Pages answers with
+  `index.html`, which the service worker would store as the asset.
+- **Icon:** `public/favicon.svg` is the source. The PNGs in `public/icons/` are rendered from it;
+  `icon-maskable-512.png` and `apple-touch-icon.png` without the corner radius, because the phone cuts
+  the shape itself.
+
 ## Deployment (Cloudflare Pages)
 
 The app is a static SPA plus the Pages Functions, deployed to the Cloudflare Pages project
@@ -45,12 +67,11 @@ production. `moon ci` runs it when the app's sources or configs changed; in CI i
 permission **Cloudflare Pages: Edit**. The account id is set in the task (`moon.yml`). Locally,
 wrangler uses your `wrangler login` session.
 
-The Pages project was created with Cloudflare's GitHub integration, connected to the archived
-`recipekeeper-swiper` repository. An archived repository gets no pushes, so the integration no longer
-deploys anything; wrangler uploads to the same project.
+The Pages project was created with Cloudflare's GitHub integration, connected to the app's
+former repository, `recipekeeper-swiper`. Do not push there: it would deploy the old app over this one.
 
 Check a deployment: https://recipekeeper-swiper.pages.dev/health returns `ok` when the Functions are
 running, and any other path serves the SPA.
 
 SPA fallback: Pages serves `index.html` for unknown paths whenever the build has no top-level
-`404.html`, so there is no `_redirects` file. Do not add a `404.html`.
+`404.html`, so there is no `_redirects` file. Do not add a top-level `404.html`.
