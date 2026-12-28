@@ -22,13 +22,6 @@ Click a session in the dashboard's Sessions table. The dashboard zooms to that s
 
 The command tables below the trace also show only that session. Clear the Session field to see everything again.
 
-## See what a command costs
-
-Type part of its name, such as `pytest`, in "Commands containing". Regular expressions work too, such as `pytest|vitest`. The panels show the time in matching calls, and its share of all command time and of working time. The trace and the command tables show only matching commands.
-
-- A call that chains several commands counts as a whole.
-- A command counts only until it moves to the background. Waiting for it is the `background` state, which has no command name.
-
 ## Look up a command
 
 The dashboard shows a tool call ID. The full command is only in SQLite:
