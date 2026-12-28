@@ -1,4 +1,4 @@
-import { HotkeyButton } from "@web-monorepo/ui-lib";
+import { HotkeyButton } from "@martins-monorepo/ui-lib";
 import { useState } from "react";
 
 export function HomePage() {

@@ -6,7 +6,7 @@ import {
   DialogPopup,
   DialogTitle,
   HotkeyButton,
-} from "@web-monorepo/ui-lib";
+} from "@martins-monorepo/ui-lib";
 
 import {
   isDerived,

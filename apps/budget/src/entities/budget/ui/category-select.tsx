@@ -1,5 +1,5 @@
-import { SelectCombobox } from "@web-monorepo/ui-lib";
-import type { SelectComboboxOption, SelectComboboxProps } from "@web-monorepo/ui-lib";
+import { SelectCombobox } from "@martins-monorepo/ui-lib";
+import type { SelectComboboxOption, SelectComboboxProps } from "@martins-monorepo/ui-lib";
 
 import { groupByParent } from "../model/category.ts";
 import type { Category, CategoryId } from "../model/schemas.ts";

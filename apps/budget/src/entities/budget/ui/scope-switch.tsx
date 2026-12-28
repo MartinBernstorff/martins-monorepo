@@ -1,4 +1,4 @@
-import { SegmentedControl } from "@web-monorepo/ui-lib";
+import { SegmentedControl } from "@martins-monorepo/ui-lib";
 
 import { SCOPE_LABELS, SCOPES } from "../model/scope.ts";
 import type { Scope } from "../model/schemas.ts";

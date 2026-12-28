@@ -1,6 +1,6 @@
 # web
 
-Minimal React (Vite) app consuming `@web-monorepo/ui-lib`. Start it with `moon run web:dev`.
+Minimal React (Vite) app consuming `@martins-monorepo/ui-lib`. Start it with `moon run web:dev`.
 
 ## Devtools (dev only)
 

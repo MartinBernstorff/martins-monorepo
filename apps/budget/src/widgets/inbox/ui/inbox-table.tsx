@@ -1,4 +1,4 @@
-import { Badge, Button, HotkeyButton } from "@web-monorepo/ui-lib";
+import { Badge, Button, HotkeyButton } from "@martins-monorepo/ui-lib";
 
 import {
   recategorizeTransactions,

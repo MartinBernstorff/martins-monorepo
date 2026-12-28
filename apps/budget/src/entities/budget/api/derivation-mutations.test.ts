@@ -1,4 +1,4 @@
-import type { UndoableChange } from "@web-monorepo/ui-lib";
+import type { UndoableChange } from "@martins-monorepo/ui-lib";
 import { expect, test, vi } from "vitest";
 
 import { ScenarioNameSchema } from "../model/scenario.ts";
@@ -25,7 +25,7 @@ import { createSampleData } from "./sample-data.ts";
 
 const undoables = vi.hoisted((): UndoableChange[] => []);
 
-vi.mock(import("@web-monorepo/ui-lib"), async (importOriginal) => ({
+vi.mock(import("@martins-monorepo/ui-lib"), async (importOriginal) => ({
   ...(await importOriginal()),
   runUndoable: (change: UndoableChange) => {
     undoables.push(change);

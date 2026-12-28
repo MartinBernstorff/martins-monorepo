@@ -1,5 +1,5 @@
 {
-  "name": "@web-monorepo/moon-ci-retrospect",
+  "name": "@martins-monorepo/moon-ci-retrospect",
   "version": "0.0.0",
   "private": true,
   "type": "module",

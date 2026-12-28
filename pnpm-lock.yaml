@@ -299,6 +299,9 @@ importers:
 
   apps/budget:
     dependencies:
+      '@martins-monorepo/ui-lib':
+        specifier: workspace:*
+        version: link:../../packages/ui-lib
       '@tanstack/react-db':
         specifier: 1.0.0-rc.1.7
         version: 1.0.0-rc.1.7(react@19.3.1)(typescript@5.9.3)
@@ -311,9 +314,6 @@ importers:
       '@tanstack/react-table':
         specifier: ^9.3.1
         version: 9.3.1(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@web-monorepo/ui-lib':
-        specifier: workspace:*
-        version: link:../../packages/ui-lib
       lucide-react:
         specifier: ^1.88.0
         version: 1.88.0(@types/react@19.3.3)(react@19.3.1)
@@ -390,6 +390,9 @@ importers:
 
   apps/linear-plan:
     dependencies:
+      '@martins-monorepo/ui-lib':
+        specifier: workspace:*
+        version: link:../../packages/ui-lib
       '@tanstack/db':
         specifier: 1.0.0-rc.1.7
         version: 1.0.0-rc.1.7(typescript@5.9.3)
@@ -405,9 +408,6 @@ importers:
       '@tanstack/react-hotkeys':
         specifier: ^0.33.0
         version: 0.33.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@web-monorepo/ui-lib':
-        specifier: workspace:*
-        version: link:../../packages/ui-lib
       '@xyflow/react':
         specifier: ^13.1.0
         version: 13.1.0(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(immer@10.2.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))
@@ -596,12 +596,12 @@ importers:
 
   apps/web:
     dependencies:
+      '@martins-monorepo/ui-lib':
+        specifier: workspace:*
+        version: link:../../packages/ui-lib
       '@tanstack/react-db':
         specifier: 1.0.0-rc.1.7
         version: 1.0.0-rc.1.7(react@19.3.1)(typescript@5.9.3)
-      '@web-monorepo/ui-lib':
-        specifier: workspace:*
-        version: link:../../packages/ui-lib
       react:
         specifier: ^19.3.1
         version: 19.3.1

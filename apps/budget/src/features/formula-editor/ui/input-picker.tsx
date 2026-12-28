@@ -1,4 +1,4 @@
-import { Kbd, useIsMobile } from "@web-monorepo/ui-lib";
+import { Kbd, useIsMobile } from "@martins-monorepo/ui-lib";
 
 import { evaluateInput, quantityAmount } from "../../../entities/budget/index.ts";
 import type { Evaluation, Input, InputsById } from "../../../entities/budget/index.ts";

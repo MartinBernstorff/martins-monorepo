@@ -1,4 +1,4 @@
-import { ActionToastProvider } from "@web-monorepo/ui-lib";
+import { ActionToastProvider } from "@martins-monorepo/ui-lib";
 import { useState } from "react";
 
 import { PlanPage, createPlanCollections } from "../pages/plan/index.ts";

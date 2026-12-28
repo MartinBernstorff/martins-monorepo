@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { ActionToastProvider } from "@web-monorepo/ui-lib";
+import { ActionToastProvider } from "@martins-monorepo/ui-lib";
 import { useState } from "react";
 import { expect, test } from "vitest";
 
