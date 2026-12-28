@@ -5,7 +5,7 @@ use crate::timeline::Piece;
 use crate::transcript::CommandCall;
 use crate::{Interval, Ms, overlap_with_all};
 use anyhow::{Context, Result};
-use rusqlite::{Connection, OptionalExtension, Row, params};
+use rusqlite::{Connection, Row, params};
 use std::collections::HashMap;
 use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
 use std::path::Path;
@@ -174,21 +174,23 @@ impl Store {
 
     /// Replaces the session's states. Time that Loki already has is never sent again.
     pub fn save_states(&self, session: &Session, pieces: &[Piece], sleep: &Sleep) -> Result<()> {
-        let handled: Option<(Ms, String)> = self
+        // Both only ever grow, and what is too old comes before what was sent.
+        let (too_old_until, sent_until): (Ms, Ms) = self
             .connection
             .prepare_cached(
-                "SELECT end_ms, loki FROM states WHERE session_id = ? AND loki != 'pending' ORDER BY end_ms DESC LIMIT 1",
+                "SELECT coalesce(max(end_ms) FILTER (WHERE loki = 'too_old'), 0),
+                        coalesce(max(end_ms) FILTER (WHERE loki = 'sent'), 0)
+                 FROM states WHERE session_id = ?",
             )?
-            .query_row([session.id], |row| Ok((row.get(0)?, row.get(1)?)))
-            .optional()?;
-        let (handled_until, handled_as) = handled.unwrap_or((Ms::MIN, String::new()));
+            .query_row([session.id], |row| Ok((row.get(0)?, row.get(1)?)))?;
         self.connection.prepare_cached("DELETE FROM states WHERE session_id = ?")?.execute([session.id])?;
         let mut insert =
             self.connection.prepare_cached("INSERT INTO states VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")?;
         for piece in pieces {
             let Interval { start, end } = piece.time;
-            let split = handled_until.clamp(start, end);
-            for (start, end, loki) in [(start, split, handled_as.as_str()), (split, end, PENDING)] {
+            let old = too_old_until.clamp(start, end);
+            let sent = sent_until.clamp(old, end);
+            for (start, end, loki) in [(start, old, TOO_OLD), (old, sent, SENT), (sent, end, PENDING)] {
                 if end > start {
                     insert.execute(params![
                         session.id,
@@ -391,11 +393,16 @@ mod tests {
 
     #[test]
     fn gives_up_on_rows_that_loki_rejects() {
-        let (_folder, store) = store();
+        let (_folder, mut store) = store();
         let pieces = [piece(0, 10, State::Model), piece(10, 20, State::Tool)];
         store.save_states(&SESSION, &pieces, &Sleep::default()).unwrap();
         assert_eq!(store.skip_older_than(10).unwrap(), 1);
         store.save_states(&SESSION, &pieces, &Sleep::default()).unwrap();
         assert_eq!(pending(&store), [(10, 20)]);
+
+        store.mark_states_sent(&store.pending_states().unwrap()).unwrap();
+        store.save_states(&SESSION, &pieces, &Sleep::default()).unwrap();
+        assert_eq!(store.states("loki = 'too_old'", []).unwrap().len(), 1);
+        assert_eq!(store.states("loki = 'sent'", []).unwrap().len(), 1);
     }
 }
