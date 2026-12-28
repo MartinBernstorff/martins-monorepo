@@ -1,0 +1,39 @@
+[package]
+name = "documator"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+description = "Renders a tree of Markdown templates: links, embeds, variables and command output."
+keywords = ["markdown", "documentation", "cli", "templates"]
+categories = ["development-tools"]
+readme = "docs/README.md"
+
+[dependencies]
+clap = { version = "4.6.10", features = ["derive"] }
+ctrlc = "3.5.4"
+derive_more = { version = "2.1.1", features = [
+  "as_ref",
+  "display",
+  "from",
+  "into",
+  "into_iterator",
+] }
+jiff = "1.1.1"
+notify = "9.0.1"
+process-wrap = { version = "11.1.0", default-features = false, features = [
+  "std",
+  "process-session",
+] }
+rustix = { version = "1.1.7", features = ["process"] }
+serde_json = "1.0.157"
+thiserror = "2.0.27"
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+serde = { version = "1.0.230", features = ["derive"] }
+tempfile = "3.27.0"

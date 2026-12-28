@@ -3,7 +3,7 @@ import {
   NewTopicSchema,
   TopicChangeSchema,
   TopicIdSchema,
-} from "@web-monorepo/course-format";
+} from "@martins-monorepo/course-format";
 import { Effect } from "effect";
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 import type { z } from "zod";

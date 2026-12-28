@@ -1,6 +1,6 @@
 import { NodeServices } from "@effect/platform-node";
 import { describe, expect, it } from "@effect/vitest";
-import { CourseIdSchema, TopicIdSchema, TopicSchema } from "@web-monorepo/course-format";
+import { CourseIdSchema, TopicIdSchema, TopicSchema } from "@martins-monorepo/course-format";
 import { Context, Deferred, Effect, Fiber, FileSystem, Layer, Logger, Path } from "effect";
 import { HttpRouter } from "effect/http";
 import { z } from "zod";

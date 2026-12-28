@@ -1,5 +1,5 @@
-import type { Exercise } from "@web-monorepo/course-format";
-import { Button, HotkeyButton, Input, Textarea } from "@web-monorepo/ui-lib";
+import type { Exercise } from "@martins-monorepo/course-format";
+import { Button, HotkeyButton, Input, Textarea } from "@martins-monorepo/ui-lib";
 import { useState } from "react";
 
 import { digitHotkey } from "../../../shared/lib/index.ts";

@@ -1,6 +1,6 @@
-import { ChapterIndexSchema } from "@web-monorepo/course-format";
-import type { Chapter, ChapterIndex } from "@web-monorepo/course-format";
-import { HotkeyButton, cn } from "@web-monorepo/ui-lib";
+import { ChapterIndexSchema } from "@martins-monorepo/course-format";
+import type { Chapter, ChapterIndex } from "@martins-monorepo/course-format";
+import { HotkeyButton, cn } from "@martins-monorepo/ui-lib";
 import { Activity, useState } from "react";
 
 import { keyed } from "../../../shared/lib/index.ts";

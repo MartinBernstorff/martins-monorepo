@@ -1,0 +1,77 @@
+language: "rust"
+layer: "tool"
+tags: ["package"]
+
+# Not in the Cargo workspace yet, so it runs its own tasks instead of those in .moon/tasks/rust.yml.
+workspace:
+  inheritedTasks:
+    include: []
+
+fileGroups:
+  sources:
+    - "src/**/*"
+    - "tests/**/*"
+    - "dashboard/**/*"
+    - "Cargo.toml"
+    - "Cargo.lock"
+    - "rust-toolchain.toml"
+    - "rustfmt.toml"
+    - "clippy.toml"
+
+# cargo comes from rustup, which installs the version in rust-toolchain.toml.
+toolchains:
+  default: "system"
+
+tasks:
+  # Installs the pinned toolchain once. Parallel cargo commands would each install it, and fail.
+  toolchain:
+    command: "rustup toolchain install"
+    options:
+      cache: false
+
+  lint:
+    command: "cargo clippy --locked --all-targets -- --deny warnings"
+    deps:
+      - "~:toolchain"
+    inputs:
+      - "@group(sources)"
+
+  format:
+    command: "cargo fmt --check"
+    deps:
+      - "~:toolchain"
+    inputs:
+      - "@group(sources)"
+
+  test:
+    command: "cargo test --locked"
+    deps:
+      - "~:toolchain"
+    inputs:
+      - "@group(sources)"
+
+  format-fix:
+    command: "cargo fmt"
+    options:
+      cache: false
+      runInCI: false
+
+  # Puts agent-time in ~/.cargo/bin, where the scheduled job runs it from.
+  install:
+    command: "cargo install --locked --path ."
+    options:
+      cache: false
+      runInCI: false
+
+  phase-1:
+    deps:
+      - "~:format-fix"
+      - "~:lint"
+    options:
+      runInCI: false
+
+  full:
+    deps:
+      - "~:lint"
+      - "~:format"
+      - "~:test"

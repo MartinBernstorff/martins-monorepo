@@ -1,6 +1,6 @@
-import type { CourseId, TopicId } from "@web-monorepo/course-format";
+import type { CourseId, TopicId } from "@martins-monorepo/course-format";
 
-import { cn } from "@web-monorepo/ui-lib";
+import { cn } from "@martins-monorepo/ui-lib";
 
 import { LoadProblem, useCourse, useCourses } from "../../../entities/course/index.ts";
 import { WhatNext, nextSteps } from "../../../widgets/what-next/index.ts";

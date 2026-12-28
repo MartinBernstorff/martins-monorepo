@@ -74,20 +74,25 @@ describe("deriveRevDepConfig", () => {
     ]);
   });
 
-  it("rejects workspace dependencies that are not projects, and projects without package.json", () => {
-    const orphan = project("apps/orphan", null);
+  it("rejects workspace dependencies that are not projects", () => {
     const broken = project("apps/broken", {
       name: "@repo/broken",
       dependencies: { "@repo/missing": "workspace:*" },
     });
 
-    expect(deriveRevDepConfig([orphan, broken]).problems).toStrictEqual([
+    expect(deriveRevDepConfig([broken]).problems).toStrictEqual([
       Problem.UnknownDependency({
         dir: dir("apps/broken"),
         dependency: PackageName.make("@repo/missing"),
       }),
-      Problem.MissingManifest({ dir: dir("apps/orphan") }),
     ]);
+  });
+
+  it("gives projects without package.json no workspace", () => {
+    const { config, problems } = deriveRevDepConfig([...projects, project("packages/crate", null)]);
+
+    expect(problems).toStrictEqual([]);
+    expect(config).toStrictEqual(validConfig);
   });
 });
 
@@ -100,6 +105,26 @@ describe("checkBoundaries", () => {
     });
 
     expect(result.problems).toStrictEqual([]);
+  });
+
+  it("accepts a project without package.json when it has no JavaScript or TypeScript", () => {
+    const { problems } = checkBoundaries({
+      projects: [...projects, project("packages/crate", null)],
+      actualConfig: validConfig,
+      files: files("packages/crate/Cargo.toml", "packages/crate/src/main.rs"),
+    });
+
+    expect(problems).toStrictEqual([]);
+  });
+
+  it("fails when a project without package.json has JavaScript or TypeScript", () => {
+    const { problems } = checkBoundaries({
+      projects: [...projects, project("packages/crate", null)],
+      actualConfig: validConfig,
+      files: files("packages/crate/src/main.rs", "packages/crate/build.ts"),
+    });
+
+    expect(problems).toStrictEqual([Problem.MissingManifest({ dir: dir("packages/crate") })]);
   });
 
   it("fails when a project has no workspace in the config", () => {

@@ -1,4 +1,4 @@
-import { Button, HotkeyButton, cn } from "@web-monorepo/ui-lib";
+import { Button, HotkeyButton, cn } from "@martins-monorepo/ui-lib";
 import type { ReactNode } from "react";
 
 import { digitHotkey } from "../../../shared/lib/index.ts";

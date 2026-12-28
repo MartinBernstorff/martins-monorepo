@@ -1,4 +1,4 @@
-import { TopicIdSchema } from "@web-monorepo/course-format";
+import { TopicIdSchema } from "@martins-monorepo/course-format";
 import { describe, expect, it } from "vitest";
 
 import { layoutMap, neighbour } from "./layout.ts";

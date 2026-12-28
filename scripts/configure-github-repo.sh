@@ -2,7 +2,7 @@
 # Applies the repo's merge settings and main-branch protection on GitHub.
 # Run by a human (or with their approval); CI never runs this.
 #
-#   scripts/configure-github-repo.sh [owner/repo]
+#   scripts/configure-github-repo.sh [owner/repo]   # defaults to this checkout's repo
 #
 # - Squash merges only (PR title + body become the commit).
 # - Delete head branches on merge.
@@ -10,7 +10,7 @@
 # - main requires the CI job "checks" (.github/workflows/ci.yml) to pass, branch up to date.
 set -euo pipefail
 
-repo="${1:-MartinBernstorff/web-monorepo}"
+repo="${1:-$(gh repo view --json nameWithOwner --jq .nameWithOwner)}"
 
 gh api --method PATCH "repos/${repo}" \
   -F allow_squash_merge=true \

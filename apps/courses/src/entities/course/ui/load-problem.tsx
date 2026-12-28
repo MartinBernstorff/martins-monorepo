@@ -1,4 +1,4 @@
-import { HotkeyButton } from "@web-monorepo/ui-lib";
+import { HotkeyButton } from "@martins-monorepo/ui-lib";
 
 export function LoadProblem({ what, onRetry }: { what: string; onRetry: () => void }) {
   return (

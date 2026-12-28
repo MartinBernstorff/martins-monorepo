@@ -1,5 +1,5 @@
 {
-  "name": "@web-monorepo/courses",
+  "name": "@martins-monorepo/courses",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -11,8 +11,8 @@
     "@tanstack/react-db": "1.0.0-rc.1.7",
     "@tanstack/react-hotkeys": "^0.33.0",
     "@tanstack/react-router": "^1.171.0",
-    "@web-monorepo/course-format": "workspace:*",
-    "@web-monorepo/ui-lib": "workspace:*",
+    "@martins-monorepo/course-format": "workspace:*",
+    "@martins-monorepo/ui-lib": "workspace:*",
     "@xyflow/react": "^13.1.0",
     "effect": "4.2.0",
     "react": "^19.3.1",

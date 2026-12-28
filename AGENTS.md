@@ -1,11 +1,14 @@
 # Agent instructions
 
-TypeScript-only monorepo of web apps and shared packages. moon + pnpm.
+Martin's monorepo: web apps, shared packages and tools, in any language. moon runs the tasks; pnpm manages the TypeScript projects, cargo the Rust crates.
+
+Sections marked with a scope (such as "TypeScript projects") apply only to those projects. Everything else applies to the whole repo.
 
 ## Layout
 
-- `apps/<app>`: deployable web apps (React + Vite). An app that needs a backend keeps it in `apps/<app>/server`.
-- `packages/<pkg>`: shared packages (e.g. `packages/ui-lib`). Source-only: apps import package TypeScript source directly via the package's `exports`; there is no build step.
+- `apps/<app>`: deployable apps. All are web apps (React + Vite) so far. An app that needs a backend keeps it in `apps/<app>/server`.
+- `packages/<pkg>`: shared packages (e.g. `packages/ui-lib`) and tools (e.g. `packages/repo-checks`, or `packages/agent-time`, a Rust tool that will move to `crates/`). TypeScript packages are source-only: apps import their source directly via the package's `exports`; there is no build step.
+- `crates/<crate>`: Rust crates, one Cargo workspace. See [Rust conventions](#rust-conventions-crates).
 - `docs/`: repo-wide docs. Each project also has its own `docs/` folder.
 
 ## Tasks
@@ -25,23 +28,29 @@ TypeScript-only monorepo of web apps and shared packages. moon + pnpm.
 
 ## Adding a project
 
-1. Create `apps/<name>` or `packages/<name>` with a `package.json`, `tsconfig.json` extending `../../tsconfig.base.json`, a `moon.yml`, and a `docs/` folder.
-2. moon discovers it automatically (`.moon/workspace.yml` globs `apps/*` and `packages/*`); its project id is the directory name.
-3. If an app consumes a package, add it as a `workspace:*` dependency, list it under `dependsOn` in the app's `moon.yml`, and add the package's `src/**/*` to the app's `sources` file group.
-4. Run `moon run repo-checks:boundaries-write` to regenerate `rev-dep.config.json`, and review the diff. Do the same whenever a project's workspace dependencies change.
-5. For a new app, copy `apps/web`'s `steiger.config.ts` and `fsd` task.
+For a Rust crate, follow `docs/rust.md` instead.
 
-## Module boundaries
+1. Create `apps/<name>` or `packages/<name>` with a `moon.yml` and a `docs/` folder. Give it `phase-1` and `full` tasks, so the repo-wide commands and `moon ci` cover it.
+2. moon discovers it automatically (`.moon/workspace.yml` globs `apps/*` and `packages/*`); its project id is the directory name.
+
+For a TypeScript project, also:
+
+1. Add a `package.json` and a `tsconfig.json` extending `../../tsconfig.base.json`.
+2. If an app consumes a package, add it as a `workspace:*` dependency, list it under `dependsOn` in the app's `moon.yml`, and add the package's `src/**/*` to the app's `sources` file group.
+3. Run `moon run repo-checks:boundaries-write` to regenerate `rev-dep.config.json`, and review the diff. Do the same whenever a project's workspace dependencies change.
+4. For a new React app, copy `apps/web`'s `steiger.config.ts` and `fsd` task.
+
+## Module boundaries (TypeScript projects)
 
 Enforced by `moon run root:boundaries`, part of `full`/`moon ci`. It first runs `repo-checks:boundaries-config`, then rev-dep.
 
 - Each project imports only its own files and the `exports` entry files of the workspace packages declared in its `package.json`. Deep imports into another project's internals fail.
 - Apps are never dependencies. Share code by moving it into a package.
-- Every source file (`.ts`, `.tsx`, `.js`, …) must live inside a project in `apps/` or `packages/`. A source file anywhere else fails the check.
+- Every JavaScript or TypeScript file (`.ts`, `.tsx`, `.js`, …) must live inside a project with a `package.json` in `apps/` or `packages/`. One anywhere else fails the check. Projects without such files need no `package.json`.
 - No circular imports, unresolved imports, or imports of packages missing from the project's `package.json`.
-- `rev-dep.config.json` is generated, never hand-edited: it must exactly match the config derived from the workspace (one rev-dep workspace per project). Adding a project without regenerating it, or loosening a rule by hand, fails the check.
+- `rev-dep.config.json` is generated, never hand-edited: it must exactly match the config derived from the workspace (one rev-dep workspace per TypeScript project). Adding a TypeScript project without regenerating it, or loosening a rule by hand, fails the check.
 
-## TypeScript conventions
+## TypeScript conventions (TypeScript projects)
 
 - No comments in code (`repo/no-comments`, from `packages/lint-rules`). Say it with names, types and tests; put explanations in the project's `docs/`. Allowed: tool directives (`oxlint-disable…`, `eslint-disable…`, `@ts-expect-error`, triple-slash references) and comments a human approved by including `Approved by: @<github-username>`. Never add an approval yourself; ask the human. `moon run :phase-1` removes other comments.
 - No `as` casts, except `as const`. Prefer inference, fixing the source type, or narrowing with a type guard. Enforced by oxlint.
@@ -56,14 +65,22 @@ Enforced by `moon run root:boundaries`, part of `full`/`moon ci`. It first runs 
   function getUser(id: UserId) {} // Good
   ```
 
-## React conventions
+## Rust conventions (crates)
+
+Read `docs/rust.md` before writing Rust. Enforced by `<crate>:lint` and `root:rust-policy`.
+
+- No primitives in declarations (parameters, returns, fields, variants, constants, bounds): use a newtype with one private field. Primitives enter through `From`/`TryFrom`/`FromStr` and leave through `AsRef`/`Display`. Function bodies may use them, and a predicate may return `bool`.
+- No comments, doc comments included, and no `#[allow]`/`#[expect]`. The exception is the same as for TypeScript: a human's `Approved by: @<github-username>`. Never add an approval yourself; ask the human.
+- Every rustc and clippy lint is denied, `restriction` included: no `unwrap`, no `as`, no panics, no unchecked arithmetic outside tests. Fix the code; do not loosen `Cargo.toml`, `clippy.toml` or `deny.toml` without asking.
+
+## React conventions (React apps and `packages/ui-lib`)
 
 - React Compiler is enabled (via `@rolldown/plugin-babel` in each app's `vite.config.ts`). Never use `memo`, `useMemo` or `useCallback`; the compiler memoizes. Enforced by oxlint.
 - Use TanStack DB (`@tanstack/react-db`) for data fetching, caching and optimistic updates.
 
-## Feature-Sliced Design (apps)
+## Feature-Sliced Design (React apps)
 
-Each app's `src/` follows [Feature-Sliced Design](https://feature-sliced.design), enforced by Steiger (`moon run <app>:fsd`, part of `full`/`moon ci`).
+Each React app's `src/` follows [Feature-Sliced Design](https://feature-sliced.design), enforced by Steiger (`moon run <app>:fsd`, part of `full`/`moon ci`).
 
 Place code in `pages/` first. Duplication across pages is acceptable and does not automatically require extraction to a lower layer. Extract only when the same code is currently used in multiple places (not hypothetically), the usages do not always change together, and the boundary has a focused responsibility.
 
@@ -104,9 +121,9 @@ Segments group code within a slice by technical purpose:
 
 - Use conventional commits.
 
-## UI conventions
+## UI conventions (React apps and `packages/ui-lib`)
 
-UI components come from `@web-monorepo/ui-lib` (shadcn Base UI + kibo-ui, styled with Tailwind). See `packages/ui-lib/docs/README.md` for adding components and wiring an app's styles.
+UI components come from `@martins-monorepo/ui-lib` (shadcn Base UI + kibo-ui, styled with Tailwind). See `packages/ui-lib/docs/README.md` for adding components and wiring an app's styles.
 
 - Every action has a hotkey, including buttons. Use `HotkeyButton` for it; register other shortcuts with `useHotkey` from `@tanstack/react-hotkeys`, never a hand-rolled `keydown` listener.
   - The hotkey _presses_ the button (click on keydown, pressed state until keyup) rather than calling the action directly, so the user sees what happened. `HotkeyButton` does this.

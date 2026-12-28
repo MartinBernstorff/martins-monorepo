@@ -1,6 +1,6 @@
-import { parseLesson } from "@web-monorepo/course-format";
-import type { CourseId, TopicId } from "@web-monorepo/course-format";
-import { HotkeyButton } from "@web-monorepo/ui-lib";
+import { parseLesson } from "@martins-monorepo/course-format";
+import type { CourseId, TopicId } from "@martins-monorepo/course-format";
+import { HotkeyButton } from "@martins-monorepo/ui-lib";
 
 import { LoadProblem, useCourse, useLesson } from "../../../entities/course/index.ts";
 import { DeleteLessonButton } from "../../../features/delete-lesson/index.ts";

@@ -1,5 +1,5 @@
-import { LessonSourceSchema, parseLesson } from "@web-monorepo/course-format";
-import type { CourseId, LessonState, Problem, TopicId } from "@web-monorepo/course-format";
+import { LessonSourceSchema, parseLesson } from "@martins-monorepo/course-format";
+import type { CourseId, LessonState, Problem, TopicId } from "@martins-monorepo/course-format";
 import { Context, Effect, FiberMap, Layer, Ref } from "effect";
 import type { Fiber } from "effect";
 

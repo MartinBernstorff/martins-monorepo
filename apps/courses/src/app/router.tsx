@@ -1,7 +1,7 @@
 import { Outlet, createRootRoute, createRoute, createRouter } from "@tanstack/react-router";
 import type { RouterHistory } from "@tanstack/react-router";
-import { CourseIdSchema, TopicIdSchema } from "@web-monorepo/course-format";
-import { HotkeyButton } from "@web-monorepo/ui-lib";
+import { CourseIdSchema, TopicIdSchema } from "@martins-monorepo/course-format";
+import { HotkeyButton } from "@martins-monorepo/ui-lib";
 import { z } from "zod";
 
 import { CoursesPage } from "../pages/courses/index.ts";

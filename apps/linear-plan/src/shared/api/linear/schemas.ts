@@ -1,4 +1,4 @@
-import { IsoDateSchema } from "@web-monorepo/ui-lib";
+import { IsoDateSchema } from "@martins-monorepo/ui-lib";
 import { z } from "zod";
 
 export const LinearApiKeySchema = z.string().trim().startsWith("lin_api_").brand<"LinearApiKey">();

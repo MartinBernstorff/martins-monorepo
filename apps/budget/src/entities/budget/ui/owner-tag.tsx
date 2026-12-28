@@ -1,4 +1,4 @@
-import { cn } from "@web-monorepo/ui-lib";
+import { cn } from "@martins-monorepo/ui-lib";
 
 import { OWNER_LABELS } from "../model/scope.ts";
 import type { Owner } from "../model/schemas.ts";

@@ -2,7 +2,7 @@ import path from "node:path";
 
 import { NodeServices } from "@effect/platform-node";
 import { expect, it } from "@effect/vitest";
-import { parseLesson } from "@web-monorepo/course-format";
+import { parseLesson } from "@martins-monorepo/course-format";
 import { Effect, Layer } from "effect";
 
 import { CourseStore } from "./store.ts";

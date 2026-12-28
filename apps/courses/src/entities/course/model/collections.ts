@@ -1,7 +1,7 @@
 import { QueryClient } from "@tanstack/query-core";
 import { queryCollectionOptions } from "@tanstack/query-db-collection";
 import { createCollection } from "@tanstack/react-db";
-import type { CourseId, Topic, TopicChange, TopicId } from "@web-monorepo/course-format";
+import type { CourseId, Topic, TopicChange, TopicId } from "@martins-monorepo/course-format";
 
 import type { CoursesApi } from "../../../shared/api/index.ts";
 

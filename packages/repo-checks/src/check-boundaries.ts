@@ -39,7 +39,7 @@ export const run = ({ write }: { readonly write: boolean }) =>
     }
     yield* report(problems);
     yield* Console.log(
-      `✔ rev-dep.config.json covers all ${projects.length} projects and every source file.`,
+      `✔ rev-dep.config.json covers all ${config.workspaces.length} JavaScript and TypeScript projects and every source file.`,
     );
   });
 

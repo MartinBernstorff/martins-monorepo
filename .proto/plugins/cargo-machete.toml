@@ -1,0 +1,25 @@
+# proto plugin for cargo-machete (https://github.com/bnjbvr/cargo-machete).
+# Downloads the official release binary; the version is pinned in `.prototools`.
+name = "cargo-machete"
+type = "cli"
+
+[platform.linux]
+archive-prefix = "cargo-machete-v{version}-{arch}-unknown-linux-musl"
+download-file = "cargo-machete-v{version}-{arch}-unknown-linux-musl.tar.gz"
+checksum-file = "cargo-machete-v{version}-{arch}-unknown-linux-musl.tar.gz.sha256"
+
+[platform.macos]
+archive-prefix = "cargo-machete-v{version}-{arch}-apple-darwin"
+download-file = "cargo-machete-v{version}-{arch}-apple-darwin.tar.gz"
+checksum-file = "cargo-machete-v{version}-{arch}-apple-darwin.tar.gz.sha256"
+
+[install]
+download-url = "https://github.com/bnjbvr/cargo-machete/releases/download/v{version}/{download_file}"
+checksum-url = "https://github.com/bnjbvr/cargo-machete/releases/download/v{version}/{checksum_file}"
+
+[install.exes.cargo-machete]
+exe-path = "cargo-machete"
+primary = true
+
+[resolve]
+git-url = "https://github.com/bnjbvr/cargo-machete"

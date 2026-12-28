@@ -3,7 +3,7 @@ import {
   TopicIdSchema,
   TopicSchema,
   wouldCreateCycle,
-} from "@web-monorepo/course-format";
+} from "@martins-monorepo/course-format";
 import type {
   Idea,
   LessonSource,
@@ -12,7 +12,7 @@ import type {
   TopicChange,
   TopicId,
   TopicTitle,
-} from "@web-monorepo/course-format";
+} from "@martins-monorepo/course-format";
 import { z } from "zod";
 
 export const CourseContentSchema = z.strictObject({

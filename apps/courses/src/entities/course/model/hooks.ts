@@ -5,9 +5,9 @@ import type {
   Topic,
   TopicId,
   TopicTitle,
-} from "@web-monorepo/course-format";
-import { ChapterIndexSchema } from "@web-monorepo/course-format";
-import { showActionToast } from "@web-monorepo/ui-lib";
+} from "@martins-monorepo/course-format";
+import { ChapterIndexSchema } from "@martins-monorepo/course-format";
+import { showActionToast } from "@martins-monorepo/ui-lib";
 import { createContext, useContext } from "react";
 
 import type { CourseCollections } from "./collections.ts";

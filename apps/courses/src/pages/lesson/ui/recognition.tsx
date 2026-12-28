@@ -1,4 +1,4 @@
-import type { Exercise, Option } from "@web-monorepo/course-format";
+import type { Exercise, Option } from "@martins-monorepo/course-format";
 import { useState } from "react";
 
 import { keyed } from "../../../shared/lib/index.ts";

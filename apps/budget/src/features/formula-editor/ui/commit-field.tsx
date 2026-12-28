@@ -1,5 +1,5 @@
-import { Input } from "@web-monorepo/ui-lib";
-import type { InputProps } from "@web-monorepo/ui-lib";
+import { Input } from "@martins-monorepo/ui-lib";
+import type { InputProps } from "@martins-monorepo/ui-lib";
 import { useRef, useState } from "react";
 
 export function CommitField({

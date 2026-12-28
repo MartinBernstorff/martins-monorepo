@@ -1,4 +1,4 @@
-import { CourseIdSchema, LessonSourceSchema, parseLesson } from "@web-monorepo/course-format";
+import { CourseIdSchema, LessonSourceSchema, parseLesson } from "@martins-monorepo/course-format";
 import type {
   CourseId,
   CourseSummary,
@@ -8,7 +8,7 @@ import type {
   TopicChange,
   TopicId,
   TopicTitle,
-} from "@web-monorepo/course-format";
+} from "@martins-monorepo/course-format";
 import { Context, Effect, FileSystem, Layer, PartitionedSemaphore, Path } from "effect";
 import type { PlatformError } from "effect";
 

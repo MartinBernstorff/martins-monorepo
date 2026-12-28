@@ -1,6 +1,6 @@
-import { TopicTitleSchema } from "@web-monorepo/course-format";
-import type { CourseId, Topic, TopicId, TopicTitle } from "@web-monorepo/course-format";
-import { Button, HotkeyButton, Input, cn } from "@web-monorepo/ui-lib";
+import { TopicTitleSchema } from "@martins-monorepo/course-format";
+import type { CourseId, Topic, TopicId, TopicTitle } from "@martins-monorepo/course-format";
+import { Button, HotkeyButton, Input, cn } from "@martins-monorepo/ui-lib";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { useRef, useState } from "react";
 

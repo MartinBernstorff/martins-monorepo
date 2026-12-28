@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 
-import { IsoDateSchema } from "@web-monorepo/ui-lib";
+import { IsoDateSchema } from "@martins-monorepo/ui-lib";
 import {
   CycleIdSchema,
   EstimateSchema,

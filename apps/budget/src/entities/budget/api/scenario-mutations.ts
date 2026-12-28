@@ -1,4 +1,4 @@
-import { formatDkk, runUndoable } from "@web-monorepo/ui-lib";
+import { formatDkk, runUndoable } from "@martins-monorepo/ui-lib";
 
 import { categoryNameProblem } from "../model/category.ts";
 import { invertRowChanges } from "../model/row-change.ts";

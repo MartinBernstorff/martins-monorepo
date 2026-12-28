@@ -6,7 +6,7 @@ import {
   SegmentedControl,
   formatDkkInput,
   parseDkkInput,
-} from "@web-monorepo/ui-lib";
+} from "@martins-monorepo/ui-lib";
 
 import { DkkSchema } from "../../../entities/budget/index.ts";
 import type { IsoDate } from "../../../entities/budget/index.ts";

@@ -1,5 +1,5 @@
-import { isUnlocked, pathTo } from "@web-monorepo/course-format";
-import type { Topic, TopicId } from "@web-monorepo/course-format";
+import { isUnlocked, pathTo } from "@martins-monorepo/course-format";
+import type { Topic, TopicId } from "@martins-monorepo/course-format";
 
 function opensUp(topicId: TopicId, topics: readonly Topic[]): number {
   const reached = new Set<TopicId>();

@@ -1,6 +1,6 @@
-import { parseInline } from "@web-monorepo/course-format";
-import type { Inline, ProseNode } from "@web-monorepo/course-format";
-import { cn } from "@web-monorepo/ui-lib";
+import { parseInline } from "@martins-monorepo/course-format";
+import type { Inline, ProseNode } from "@martins-monorepo/course-format";
+import { cn } from "@martins-monorepo/ui-lib";
 
 import { keyed } from "../../../shared/lib/index.ts";
 

@@ -1,6 +1,6 @@
 /*
  * Shared Tailwind config for every app. Tailwind v4 is configured in CSS, so this
- * file is the preset: apps import it once (`@web-monorepo/ui-lib/styles.css`) and
+ * file is the preset: apps import it once (`@martins-monorepo/ui-lib/styles.css`) and
  * get the theme tokens, plugins and ui-lib's class names.
  */
 @layer reset, theme, base, astryx-base, astryx-theme, components, utilities;

@@ -1,4 +1,4 @@
-import type { Topic, TopicId } from "@web-monorepo/course-format";
+import type { Topic, TopicId } from "@martins-monorepo/course-format";
 
 const PASSING_LINE_WIDTH = 0.3;
 const SWEEPS = 6;

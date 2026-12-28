@@ -1,7 +1,7 @@
 import { useHotkey } from "@tanstack/react-hotkeys";
-import { pathTo, standing } from "@web-monorepo/course-format";
-import type { Topic, TopicId, TopicStanding } from "@web-monorepo/course-format";
-import { HotkeyButton, cn } from "@web-monorepo/ui-lib";
+import { pathTo, standing } from "@martins-monorepo/course-format";
+import type { Topic, TopicId, TopicStanding } from "@martins-monorepo/course-format";
+import { HotkeyButton, cn } from "@martins-monorepo/ui-lib";
 import { ReactFlow, ReactFlowProvider, useReactFlow } from "@xyflow/react";
 import type { Node, NodeProps } from "@xyflow/react";
 import { useEffect, useRef } from "react";

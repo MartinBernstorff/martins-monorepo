@@ -43,7 +43,7 @@ version() { sed -n "s/^$1 = \"\(.*\)\"$/\1/p" .prototools; }
 mise=~/.local/bin/mise
 tools=("node@$(version node)" "pnpm@$(version pnpm)")
 "$mise" install --quiet "${tools[@]}"
-CI=true "$mise" exec "${tools[@]}" -- pnpm install --frozen-lockfile --prod --filter '@web-monorepo/courses...' --reporter=silent
+CI=true "$mise" exec "${tools[@]}" -- pnpm install --frozen-lockfile --prod --filter '@martins-monorepo/courses...' --reporter=silent
 rsync --archive --delete .git/courses-dist/ apps/courses/dist/
 
 mkdir -p "$(dirname "$unit")"

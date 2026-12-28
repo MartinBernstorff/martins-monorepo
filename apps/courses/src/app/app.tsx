@@ -1,6 +1,6 @@
 import { RouterProvider, createBrowserHistory } from "@tanstack/react-router";
 import type { RouterHistory } from "@tanstack/react-router";
-import { ActionToastProvider } from "@web-monorepo/ui-lib";
+import { ActionToastProvider } from "@martins-monorepo/ui-lib";
 import { useState } from "react";
 
 import { CourseCollectionsProvider, createCourseCollections } from "../entities/course/index.ts";

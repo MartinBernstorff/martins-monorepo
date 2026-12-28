@@ -1,5 +1,5 @@
-import { pathTo } from "@web-monorepo/course-format";
-import type { Topic } from "@web-monorepo/course-format";
+import { pathTo } from "@martins-monorepo/course-format";
+import type { Topic } from "@martins-monorepo/course-format";
 
 function lessons(count: number) {
   return `${count} ${count === 1 ? "lesson" : "lessons"}`;

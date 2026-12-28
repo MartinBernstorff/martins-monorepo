@@ -1,5 +1,5 @@
-import type { CourseId } from "@web-monorepo/course-format";
-import { Button, HotkeyButton } from "@web-monorepo/ui-lib";
+import type { CourseId } from "@martins-monorepo/course-format";
+import { Button, HotkeyButton } from "@martins-monorepo/ui-lib";
 
 import { LoadProblem, useCourses } from "../../../entities/course/index.ts";
 import { digitHotkey } from "../../../shared/lib/index.ts";

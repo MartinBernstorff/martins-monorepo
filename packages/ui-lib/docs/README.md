@@ -7,7 +7,7 @@ Shared React UI components. Source-only: consumers import `src/index.ts` directl
 Tailwind v4 is configured in CSS. `src/styles.css` is the shared config: theme tokens, plugins, and an `@source` for ui-lib's own files. To use it in an app:
 
 1. Add `tailwindcss` and `@tailwindcss/vite` as devDependencies and `tailwindcss()` to the Vite `plugins`.
-2. `import "@web-monorepo/ui-lib/styles.css";` in the app entry (`src/app/main.tsx`).
+2. `import "@martins-monorepo/ui-lib/styles.css";` in the app entry (`src/app/main.tsx`).
 3. Add `"types": ["vite/client"]` to the app's `tsconfig.json` so the CSS import typechecks.
 
 ### Themes
@@ -15,8 +15,8 @@ Tailwind v4 is configured in CSS. `src/styles.css` is the shared config: theme t
 Components take every colour, font, radius and card shadow from the variables in `src/styles.css`. A theme is a CSS file in `src/themes/` that overrides those variables, for light (`:root`) and dark (`.dark`). An app opts in by importing it after the shared styles:
 
 ```ts
-import "@web-monorepo/ui-lib/styles.css";
-import "@web-monorepo/ui-lib/themes/honey.css";
+import "@martins-monorepo/ui-lib/styles.css";
+import "@martins-monorepo/ui-lib/themes/honey.css";
 ```
 
 Without a theme, an app keeps the default look. To add one, copy `honey.css`, change the values and add the file to `exports` in `package.json`. Set every variable in both blocks: a value missing from `.dark` falls back to the theme's light one.

@@ -1,4 +1,4 @@
-import { Button, HotkeyButton, showActionToast } from "@web-monorepo/ui-lib";
+import { Button, HotkeyButton, showActionToast } from "@martins-monorepo/ui-lib";
 import { Fragment, use } from "react";
 
 import {

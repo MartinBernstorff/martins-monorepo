@@ -3,8 +3,8 @@ import {
   LessonSourceSchema,
   TopicIdSchema,
   TopicSchema,
-} from "@web-monorepo/course-format";
-import type { CourseId, TopicChange, TopicId, TopicTitle } from "@web-monorepo/course-format";
+} from "@martins-monorepo/course-format";
+import type { CourseId, TopicChange, TopicId, TopicTitle } from "@martins-monorepo/course-format";
 import { z } from "zod";
 
 const FailureSchema = z.object({ message: z.string() });

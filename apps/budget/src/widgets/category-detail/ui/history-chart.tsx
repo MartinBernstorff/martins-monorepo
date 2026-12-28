@@ -1,4 +1,4 @@
-import { formatDkk } from "@web-monorepo/ui-lib";
+import { formatDkk } from "@martins-monorepo/ui-lib";
 import { useState } from "react";
 import type { PointerEvent } from "react";
 

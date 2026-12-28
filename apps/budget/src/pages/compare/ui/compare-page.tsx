@@ -6,7 +6,7 @@ import {
   cn,
   formatDkk,
   useIsMobile,
-} from "@web-monorepo/ui-lib";
+} from "@martins-monorepo/ui-lib";
 
 import {
   OWNER_LABELS,

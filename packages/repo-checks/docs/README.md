@@ -2,7 +2,7 @@
 
 Repo-wide checks that rev-dep and moon cannot express on their own. Built with [Effect](https://effect.website) 4.
 
-- `moon run repo-checks:boundaries-config`: fails unless `rev-dep.config.json` is exactly the config derived from the workspace, and every source file in the repo is inside a project. Runs before `root:boundaries`.
+- `moon run repo-checks:boundaries-config`: fails unless `rev-dep.config.json` is exactly the config derived from the workspace, and every JavaScript or TypeScript file in the repo is inside a project with a `package.json`. Projects in other languages need no `package.json` and get no rev-dep workspace. Runs before `root:boundaries`.
 - `moon run repo-checks:boundaries-write`: regenerates (and formats) `rev-dep.config.json`. Run it after adding, removing or re-wiring a project.
 
 ## Layout

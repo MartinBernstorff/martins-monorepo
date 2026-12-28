@@ -1,4 +1,4 @@
-import { cn } from "@web-monorepo/ui-lib";
+import { cn } from "@martins-monorepo/ui-lib";
 
 import type { Priority } from "../../../shared/api/index.ts";
 

@@ -1,5 +1,5 @@
 import { useLiveQuery } from "@tanstack/react-db";
-import { Button, HotkeyButton, PickerPopover } from "@web-monorepo/ui-lib";
+import { Button, HotkeyButton, PickerPopover } from "@martins-monorepo/ui-lib";
 import { ChevronsUpDownIcon } from "lucide-react";
 import { useState } from "react";
 

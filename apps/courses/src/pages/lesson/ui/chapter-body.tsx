@@ -1,4 +1,4 @@
-import type { Block, Chapter } from "@web-monorepo/course-format";
+import type { Block, Chapter } from "@martins-monorepo/course-format";
 import { useState } from "react";
 
 import { keyed } from "../../../shared/lib/index.ts";

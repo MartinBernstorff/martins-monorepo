@@ -1,6 +1,6 @@
-import { isUnlocked, pathTo } from "@web-monorepo/course-format";
-import type { CourseId, Topic, TopicId } from "@web-monorepo/course-format";
-import { HotkeyButton } from "@web-monorepo/ui-lib";
+import { isUnlocked, pathTo } from "@martins-monorepo/course-format";
+import type { CourseId, Topic, TopicId } from "@martins-monorepo/course-format";
+import { HotkeyButton } from "@martins-monorepo/ui-lib";
 
 import { DeleteLessonButton } from "../../../features/delete-lesson/index.ts";
 

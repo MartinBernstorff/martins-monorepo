@@ -1,6 +1,6 @@
 import { useHotkey } from "@tanstack/react-hotkeys";
-import type { Exercise, Option, Stage } from "@web-monorepo/course-format";
-import { HotkeyButton, Input } from "@web-monorepo/ui-lib";
+import type { Exercise, Option, Stage } from "@martins-monorepo/course-format";
+import { HotkeyButton, Input } from "@martins-monorepo/ui-lib";
 import { useRef, useState } from "react";
 
 import { keyed } from "../../../shared/lib/index.ts";

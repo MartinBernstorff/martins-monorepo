@@ -1,5 +1,5 @@
-import type { CourseId, Topic } from "@web-monorepo/course-format";
-import { DestructiveActionButton } from "@web-monorepo/ui-lib";
+import type { CourseId, Topic } from "@martins-monorepo/course-format";
+import { DestructiveActionButton } from "@martins-monorepo/ui-lib";
 
 import { useCourse } from "../../../entities/course/index.ts";
 

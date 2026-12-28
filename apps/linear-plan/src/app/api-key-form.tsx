@@ -1,4 +1,4 @@
-import { HotkeyButton, Input } from "@web-monorepo/ui-lib";
+import { HotkeyButton, Input } from "@martins-monorepo/ui-lib";
 import { useState } from "react";
 
 import { LinearApiKeySchema, createLinearClient } from "../shared/api/index.ts";
