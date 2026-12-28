@@ -11,8 +11,8 @@ cargo install --locked --path crates/documator
 ## Usage
 
 ```
-documator [--quiet] render INPUT_DIR OUTPUT_DIR [--watch] [--check] [--timeout SECONDS]
-documator [--quiet] skills INPUT_DIR OUTPUT_DIR [--watch] [--timeout SECONDS]
+documator [--quiet] render INPUT_DIR OUTPUT_DIR [--watch | --check] [--adopt] [--timeout SECONDS]
+documator [--quiet] skills INPUT_DIR OUTPUT_DIR [--watch | --check] [--adopt] [--timeout SECONDS]
 ```
 
 `render` mirrors the input tree.
@@ -100,7 +100,7 @@ A plain `[[wikilink]]` is resolved and replaced; only an embed — the same brac
 
 The `@` and `_` prefixes are input-side vocabulary and never reach the reader. `[[Target|display]]` sets the wording for a term or an attachment; a skill ignores it, because `/grill` is a call rather than prose, and the call is emitted in a code span so it reads as one. A `#fragment` rides along on whatever the link emits.
 
-Renaming a note is therefore a rename everywhere it is mentioned, and a link that resolves to nothing — or to two notes at once — is reported and fails the run with exit 1, leaving the source `[[link]]` in place so the author can see what they wrote. A link inside a fence or a code span is quoted rather than resolved, which is how this table is written; so is anything a command prints.
+Renaming a note is therefore a rename everywhere it is mentioned, and a link that matches two notes at once, or names a file that is not there (`[[missing.png]]`), is reported and fails the run with exit 1, leaving the source `[[link]]` in place so the author can see what they wrote. A link to a note that does not exist is not an error: it emits its name, as a term would, and `[[@missing]]` emits `` `/missing` ``. A link inside a fence or a code span is quoted rather than resolved, which is how this table is written; so is anything a command prints.
 
 ### Output
 
@@ -126,11 +126,17 @@ Two layouts over one tree. `render` mirrors it into `out/`, so `guides/@review.m
 
 ## Parity with the Python version
 
-`tests/scenarios/*.json` holds 388 runs recorded from the Python CLI: the input tree, the arguments, and the exit code, log and output tree they produced. `tests/integration/golden.rs` replays every one against the Rust binary and compares all of it. Edit a scenario by hand only when the behaviour is meant to differ from Python, and list the difference here:
+`tests/scenarios/*.json` holds 388 runs recorded from the Python CLI: the input tree, the arguments, and the exit code, log and output tree they produced. `tests/integration/golden.rs` replays every file in that folder against the Rust binary and compares all of it. Edit a scenario by hand only when the behaviour is meant to differ from Python, and list the difference here:
 
 - A file that is not UTF-8 is reported as `<path> is not UTF-8`, where Python printed a traceback or a codec error.
 - Commands run with an empty stdin, so one that reads it cannot hang the run.
 - A manifest holding a path that leaves the output directory (`..` or absolute) counts as unreadable, so pruning can never delete a file outside it.
 - Ctrl-C also stops the command that is running. The run exits 130, or 0 under `--watch`.
+- A timeout or Ctrl-C ends the run even if the command left a daemon behind that still holds its output open.
+- A read-only attachment can be rendered again. Python failed on the second run, unable to overwrite its own copy.
+- A dangling symlink in the output directory counts as a file documator did not write, so nothing is written through it.
+- An unreadable or unwritable file ends the run with a message and exit 2, where Python printed a traceback and exited 1.
+- `--timeout` rejects `inf`, `nan`, `1_0` and values too large to represent.
+- An empty `INPUT_DIR` or `OUTPUT_DIR` is a usage error, where Python read it as the current directory.
 - Lines end at `\n` only. Python also split on characters such as form feed and U+2028.
 - Help and usage errors are worded by clap rather than Typer. The exit codes are the same.

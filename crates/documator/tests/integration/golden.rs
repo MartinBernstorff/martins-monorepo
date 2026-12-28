@@ -1,76 +1,20 @@
-use crate::scenario::Suite;
+use std::thread::scope;
 
-fn assert_suite(suite: &Suite) {
-    let failures = suite
-        .scenarios()
-        .into_iter()
-        .filter_map(|scenario| scenario.mismatch())
-        .map(|mismatch| mismatch.to_string())
-        .collect::<Vec<_>>();
-    assert!(failures.is_empty(), "{}", failures.join("\n\n"));
-}
+use crate::scenario::Suites;
 
 #[test]
-fn adopt() {
-    assert_suite(&Suite::from("adopt"));
-}
-
-#[test]
-fn cli() {
-    assert_suite(&Suite::from("cli"));
-}
-
-#[test]
-fn edge() {
-    assert_suite(&Suite::from("edge"));
-}
-
-#[test]
-fn execution() {
-    assert_suite(&Suite::from("execution"));
-}
-
-#[test]
-fn frontmatter() {
-    assert_suite(&Suite::from("frontmatter"));
-}
-
-#[test]
-fn links() {
-    assert_suite(&Suite::from("links"));
-}
-
-#[test]
-fn manifest() {
-    assert_suite(&Suite::from("manifest"));
-}
-
-#[test]
-fn parsing() {
-    assert_suite(&Suite::from("parsing"));
-}
-
-#[test]
-fn render() {
-    assert_suite(&Suite::from("render"));
-}
-
-#[test]
-fn sections() {
-    assert_suite(&Suite::from("sections"));
-}
-
-#[test]
-fn skills() {
-    assert_suite(&Suite::from("skills"));
-}
-
-#[test]
-fn transclusion() {
-    assert_suite(&Suite::from("transclusion"));
-}
-
-#[test]
-fn watch() {
-    assert_suite(&Suite::from("watch"));
+fn every_recorded_run_is_reproduced() {
+    let suites = Suites::recorded().into_iter().collect::<Vec<_>>();
+    assert!(!suites.is_empty(), "no scenarios were found");
+    let mismatches = scope(|threads| {
+        suites
+            .iter()
+            .map(|suite| threads.spawn(|| suite.mismatches()))
+            .collect::<Vec<_>>()
+            .into_iter()
+            .flat_map(|running| running.join().unwrap())
+            .map(|mismatch| mismatch.to_string())
+            .collect::<Vec<_>>()
+    });
+    assert!(mismatches.is_empty(), "{}", mismatches.join("\n\n"));
 }

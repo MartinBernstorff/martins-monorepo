@@ -55,6 +55,7 @@ disallowed-macros = [
   { path = "std::todo", reason = "no unfinished code" },
   { path = "std::unimplemented", reason = "no unfinished code" },
   { path = "std::dbg", reason = "debug leftovers" },
+  { path = "std::include", reason = "hides Rust code from rust-policy" },
 ]
 
 # Trait impls may rename parameters only for these traits (e.g. `f` -> `formatter`,

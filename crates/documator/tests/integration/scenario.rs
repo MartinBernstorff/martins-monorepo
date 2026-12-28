@@ -1,15 +1,14 @@
 use core::fmt::Debug;
-use std::fs::read_to_string;
+use std::fs::{read_dir, read_to_string};
 use std::process::{Command, Stdio};
 
-use derive_more::{Display, From, IntoIterator};
+use derive_more::{Display, IntoIterator};
 use serde::Deserialize;
 use serde_json::from_str;
 
 use crate::tree::{Content, EntryPath, Sandbox, Tree};
 
-#[derive(Clone, Debug, Deserialize, Display, From)]
-#[from(String, &str)]
+#[derive(Clone, Debug, Deserialize, Display)]
 #[serde(transparent)]
 struct Argument(String);
 
@@ -35,7 +34,7 @@ struct Name(String);
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub(crate) struct Scenario {
+struct Scenario {
     name: Name,
     args: Arguments,
     before: Tree,
@@ -54,21 +53,32 @@ struct Run {
 #[derive(Debug, Display)]
 pub(crate) struct Mismatch(String);
 
-#[derive(Debug, From)]
-pub(crate) struct Suite(&'static str);
+#[derive(Debug, IntoIterator)]
+pub(crate) struct Mismatches(Vec<Mismatch>);
 
-#[derive(Debug, Deserialize, IntoIterator)]
+#[derive(Debug, Deserialize)]
 #[serde(transparent)]
-pub(crate) struct Scenarios(Vec<Scenario>);
+pub(crate) struct Suite(Vec<Scenario>);
+
+#[derive(Debug, IntoIterator)]
+pub(crate) struct Suites(Vec<Suite>);
+
+impl Suites {
+    pub(crate) fn recorded() -> Self {
+        let folder = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/scenarios");
+        Self(
+            read_dir(folder)
+                .unwrap()
+                .map(|file| read_to_string(file.unwrap().path()).unwrap())
+                .map(|json| from_str(&json).unwrap())
+                .collect(),
+        )
+    }
+}
 
 impl Suite {
-    pub(crate) fn scenarios(&self) -> Scenarios {
-        let path = format!(
-            "{}/tests/scenarios/{}.json",
-            env!("CARGO_MANIFEST_DIR"),
-            self.0
-        );
-        from_str(&read_to_string(path).unwrap()).unwrap()
+    pub(crate) fn mismatches(&self) -> Mismatches {
+        Mismatches(self.0.iter().filter_map(Scenario::mismatch).collect())
     }
 }
 
@@ -98,7 +108,7 @@ impl Scenario {
         }
     }
 
-    pub(crate) fn mismatch(&self) -> Option<Mismatch> {
+    fn mismatch(&self) -> Option<Mismatch> {
         let actual = self.run();
         (actual != self.expected).then(|| {
             Mismatch(format!(

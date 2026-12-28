@@ -1,9 +1,9 @@
 mod approval;
+mod attributes;
 mod comments;
 mod hidden_items;
 mod primitives;
 mod source;
-mod suppressions;
 #[cfg(test)]
 mod tests;
 mod violation;

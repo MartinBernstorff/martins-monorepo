@@ -35,6 +35,10 @@ pub(crate) enum Problem {
     )]
     ItemMacro,
     #[display(
+        "[no-hidden-items] `#[path]` can load a file no check reads: put the module where Rust looks for it"
+    )]
+    ModulePath,
+    #[display(
         "[inherit-lints] the crate must inherit the workspace lints: add `[lints]` with `workspace = true`"
     )]
     LintsNotInherited,
@@ -75,15 +79,6 @@ impl Extend<Finding> for Findings {
         Found: IntoIterator<Item = Finding>,
     {
         self.0.extend(iter);
-    }
-}
-
-impl FromIterator<Finding> for Findings {
-    fn from_iter<Found>(iter: Found) -> Self
-    where
-        Found: IntoIterator<Item = Finding>,
-    {
-        Self(iter.into_iter().collect())
     }
 }
 

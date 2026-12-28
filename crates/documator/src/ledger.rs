@@ -139,6 +139,10 @@ impl Artifact {
 
     fn write_to(&self, site: &Site) -> IoResult<()> {
         create_dir_all(site.parent())?;
+        let replaces_a_copy = self.mode.is_some() && site.is_file();
+        if replaces_a_copy {
+            remove_file(site)?;
+        }
         write(site, self.content.as_ref())?;
         if let Some(modified) = self.modified {
             File::options()
@@ -346,7 +350,7 @@ impl<'run> Ledger<'run> {
         if Bookkeeping::reserves(target) {
             return Some(Problem::Reserved);
         }
-        if self.site(target).exists() && !self.owned.contains(target) {
+        if self.site(target).is_occupied() && !self.owned.contains(target) {
             return Some(Problem::Untracked);
         }
         let mut ancestor = RelativePath::default();
@@ -354,7 +358,7 @@ impl<'run> Ledger<'run> {
         for segment in parent.segments() {
             ancestor = ancestor.join(segment);
             let occupied = self.output_dir.at(&ancestor);
-            if occupied.exists() && !occupied.is_dir() {
+            if occupied.is_occupied() && !occupied.is_dir() {
                 return Some(Problem::Obstructed(ancestor));
             }
         }

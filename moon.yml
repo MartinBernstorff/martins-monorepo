@@ -3,6 +3,11 @@
 language: "typescript"
 tags: ["root"]
 
+# The root Cargo.toml is the workspace, not a crate: skip the crate tasks in .moon/tasks/rust.yml.
+workspace:
+  inheritedTasks:
+    include: []
+
 fileGroups:
   lintable:
     - "**/*.{ts,tsx,js,mjs}"

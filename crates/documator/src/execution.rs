@@ -1,10 +1,10 @@
 use core::fmt::{Display, Formatter, Result as FormatResult};
 use core::str::FromStr;
 use core::time::Duration;
-use std::io::{Read as _, Result as IoResult, pipe};
+use std::io::{ErrorKind, PipeReader, Read as _, Result as IoResult, pipe};
 use std::os::unix::process::ExitStatusExt as _;
 use std::process::{Command as Process, ExitStatus, Stdio};
-use std::sync::mpsc::{Receiver, RecvTimeoutError, channel};
+use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::thread::spawn;
 use std::time::Instant;
 
@@ -166,14 +166,50 @@ enum Waited {
     Interrupted,
 }
 
+struct Chunk(Vec<u8>);
+
+enum Progress {
+    Printed(Chunk),
+    Ended(IoResult<ExitStatus>),
+}
+
+#[derive(Default)]
+struct Printed(Vec<u8>);
+
+impl Printed {
+    fn absorb(&mut self, chunk: Chunk) {
+        self.0.extend(chunk.0);
+    }
+
+    fn into_markdown(self) -> Markdown {
+        with_unix_newlines(Markdown::from(
+            String::from_utf8_lossy(&self.0).into_owned(),
+        ))
+    }
+}
+
+fn forward(mut reader: PipeReader, progress: &Sender<Progress>) -> IoResult<()> {
+    let mut buffer = [0_u8; 8192];
+    loop {
+        let length = match reader.read(&mut buffer) {
+            Err(error) if error.kind() == ErrorKind::Interrupted => continue,
+            read => read?,
+        };
+        let chunk = Chunk(buffer.iter().copied().take(length).collect());
+        if length == 0 || progress.send(Progress::Printed(chunk)).is_err() {
+            return Ok(());
+        }
+    }
+}
+
 struct Running {
     session: Option<Pid>,
-    finished: Receiver<Finished>,
+    progress: Receiver<Progress>,
 }
 
 impl Running {
     fn start(command: &Command, folder: &Site) -> IoResult<Self> {
-        let (mut reader, writer) = pipe()?;
+        let (reader, writer) = pipe()?;
         let mut shell = Process::new("/bin/sh");
         let _: &mut Process = shell
             .arg("-c")
@@ -193,49 +229,67 @@ impl Running {
         let mut child: Box<dyn ChildWrapper> = session.spawn()?.into_inner();
         drop(session);
         let leader = i32::try_from(child.id()).ok().and_then(Pid::from_raw);
-        let (sender, finished) = channel();
+        let (sender, progress) = channel();
         drop(spawn(move || {
-            let mut bytes = Vec::new();
-            let read = reader.read_to_end(&mut bytes);
+            let read = forward(reader, &sender);
             let status = child.wait();
-            let text = Markdown::from(String::from_utf8_lossy(&bytes).into_owned());
-            sender.send(Finished {
-                output: with_unix_newlines(text),
-                status: read.and(status),
-            })
+            sender.send(Progress::Ended(read.and(status)))
         }));
         Ok(Self {
             session: leader,
-            finished,
+            progress,
         })
     }
 
     fn wait(self, timeout: Timeout, interrupt: &Interrupt) -> Waited {
         let started = Instant::now();
+        let mut printed = Printed::default();
         loop {
             let remaining = timeout.0.saturating_sub(started.elapsed());
             let slice = remaining.min(Duration::from_millis(50));
-            match self.finished.recv_timeout(slice) {
-                Ok(finished) => return Waited::Finished(finished),
-                Err(RecvTimeoutError::Timeout) if interrupt.is_raised() => {
-                    drop(self.killed());
-                    return Waited::Interrupted;
+            match self.progress.recv_timeout(slice) {
+                Ok(Progress::Printed(chunk)) => printed.absorb(chunk),
+                Ok(Progress::Ended(status)) => {
+                    return Waited::Finished(Finished {
+                        output: printed.into_markdown(),
+                        status,
+                    });
                 }
-                Err(RecvTimeoutError::Timeout) if !remaining.is_zero() => {}
-                Err(RecvTimeoutError::Timeout | RecvTimeoutError::Disconnected) => {
-                    return Waited::TimedOut(self.killed());
+                Err(RecvTimeoutError::Timeout) => {}
+                Err(RecvTimeoutError::Disconnected) => {
+                    return Waited::TimedOut(printed.into_markdown());
                 }
+            }
+            if interrupt.is_raised() {
+                self.kill();
+                return Waited::Interrupted;
+            }
+            if remaining.is_zero() {
+                self.kill();
+                self.drain_into(&mut printed);
+                return Waited::TimedOut(printed.into_markdown());
             }
         }
     }
 
-    fn killed(&self) -> Markdown {
+    fn kill(&self) {
         if let Some(session) = self.session {
             let _already_gone: Result<(), Errno> = kill_process_group(session, Signal::KILL);
         }
-        self.finished
-            .recv()
-            .map_or_default(|finished| finished.output)
+    }
+
+    fn drain_into(&self, printed: &mut Printed) {
+        let started = Instant::now();
+        let grace = Duration::from_millis(500);
+        while let Ok(Progress::Printed(chunk)) = self
+            .progress
+            .recv_timeout(grace.saturating_sub(started.elapsed()))
+        {
+            printed.absorb(chunk);
+            if started.elapsed() > grace {
+                break;
+            }
+        }
     }
 }
 

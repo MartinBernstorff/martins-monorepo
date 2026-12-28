@@ -71,6 +71,10 @@ impl Tree {
         )
     }
 
+    pub(crate) fn take(mut self, path: &EntryPath) -> Option<Entry> {
+        self.0.remove(path)
+    }
+
     pub(crate) fn has(&self, path: &EntryPath) -> bool {
         self.0.contains_key(path)
     }
@@ -83,6 +87,12 @@ impl Tree {
 #[derive(AsRef, Debug)]
 #[as_ref(forward)]
 pub(crate) struct Site(PathBuf);
+
+impl Site {
+    pub(crate) fn join(&self, path: EntryPath) -> Self {
+        Self(self.0.join(path.0))
+    }
+}
 
 #[derive(Debug)]
 pub(crate) struct Sandbox(TempDir);

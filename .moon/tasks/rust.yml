@@ -1,15 +1,12 @@
-# Tasks every Rust crate inherits (`language: "rust"` in its moon.yml).
+# Tasks every Rust crate inherits: any project with a Cargo.toml, so none can be forgotten.
 # Format, policy and dependency checks span the workspace and live in the root moon.yml.
 inheritedBy:
-  languages: ["rust"]
+  files: ["Cargo.toml"]
 
 fileGroups:
   crate:
-    - "src/**/*"
-    - "tests/**/*"
-    # documator runs the example in its readme as a test.
-    - "docs/**/*"
-    - "Cargo.toml"
+    # Everything, since cargo also reads build.rs, examples/ and benches/, and tests read docs/.
+    - "**/*"
     - "/Cargo.toml"
     - "/Cargo.lock"
     - "/clippy.toml"

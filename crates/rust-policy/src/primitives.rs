@@ -12,7 +12,7 @@ struct Declarations(Findings);
 
 impl Declarations {
     fn visit_newtype_field(&mut self, field: &Field) {
-        if !matches!(field.vis, Visibility::Inherited) && primitive(&field.ty).is_some() {
+        if !matches!(field.vis, Visibility::Inherited) && primitive(wrapped(&field.ty)).is_some() {
             self.0
                 .report(Position::of(&field.ty), Problem::ExposedNewtype);
         }

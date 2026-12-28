@@ -74,11 +74,13 @@ A comment stays if a human approved it, in the comment itself: `Approved by: @<g
 #[expect(clippy::as_conversions, reason = "FFI needs it. Approved by: @<github-username>")]
 ```
 
+`#[clippy::…]` (which can raise a limit such as `cognitive_complexity`) and `#[rustfmt::…]` are rejected too, and cannot be approved.
+
 Change the code first. If a lint is wrong everywhere, change the policy in the root `Cargo.toml`, with the reason next to it.
 
 ## No hidden items
 
-`macro_rules!`, macros that expand to items (`thread_local! { … }`) and macros in type position are rejected, because the checker cannot see the declarations they produce. Macros in function bodies (`format!`) are fine, and so are derives.
+`macro_rules!`, macros that expand to items (`thread_local! { … }`) and macros in type position are rejected, because the checker cannot see the declarations they produce. Macros in function bodies (`format!`) are fine, and so are derives. `#[path]` and `include!` are rejected too: they load files the checker does not read.
 
 ## Lints
 
@@ -98,7 +100,7 @@ The root `Cargo.toml` denies every rustc and clippy group, including `clippy::re
 ## Adding a crate
 
 1. Create `crates/<name>` with `Cargo.toml` (copy `crates/documator`'s, keep `[lints] workspace = true`), `src/` and `docs/README.md`.
-2. Add a `moon.yml` with `language: "rust"`. The crate inherits `lint`, `test`, `phase-1` and `full` from `.moon/tasks/rust.yml`.
+2. Add a `moon.yml` with its `language`, `layer` and `tags`. Any project with a `Cargo.toml` inherits `lint`, `test`, `phase-1` and `full` from `.moon/tasks/rust.yml`.
 3. Run `cargo check` once to update `Cargo.lock`, then `moon run :full`.
 
 A dependency with a new license, or a second version of a crate, fails `root:rust-deny`. Extend `deny.toml` with a `reason`.

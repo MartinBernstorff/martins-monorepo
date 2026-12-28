@@ -127,8 +127,8 @@ impl OutputDir {
 }
 
 impl Site {
-    pub(crate) fn exists(&self) -> bool {
-        self.0.exists()
+    pub(crate) fn is_occupied(&self) -> bool {
+        self.0.exists() || self.0.is_symlink()
     }
 
     pub(crate) fn is_file(&self) -> bool {

@@ -5,15 +5,17 @@ use std::process::Command;
 use std::string::FromUtf8Error;
 
 use derive_more::{Display, IntoIterator};
+use proc_macro2::TokenStream;
+use syn::{Error as SyntaxError, File, parse2};
 use thiserror::Error;
 use toml::de::Error as TomlError;
 use toml::{Table, Value};
 
+use crate::attributes::attributes;
 use crate::comments::{comments, doc_attributes};
 use crate::hidden_items::hidden_items;
 use crate::primitives::primitives;
 use crate::source::{FileText, Position, RepoPath};
-use crate::suppressions::suppressions;
 use crate::violation::{Finding, Findings, Problem, Reason, Violations};
 
 #[derive(Debug, Error)]
@@ -136,12 +138,19 @@ fn check_manifest(file: &RepoPath) -> Result<Findings, PolicyError> {
 
 pub(crate) fn check_source(source: &FileText) -> Findings {
     let mut findings = comments(source);
-    match syn::parse_file(source.as_ref()) {
+    let parsed = source
+        .as_ref()
+        .parse::<TokenStream>()
+        .map_err(SyntaxError::from)
+        .and_then(|tokens| {
+            findings.extend(attributes(tokens.clone()));
+            parse2::<File>(tokens)
+        });
+    match parsed {
         Ok(file) => {
             findings.extend(doc_attributes(&file));
             findings.extend(hidden_items(&file));
             findings.extend(primitives(&file));
-            findings.extend(suppressions(&file));
         }
         Err(error) => findings.report(
             Position::from(error.span()),

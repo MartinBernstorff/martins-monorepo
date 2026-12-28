@@ -42,11 +42,13 @@ deref_into_dyn_supertrait = "deny"
 explicit_outlives_requirements = "deny"
 ffi_unwind_calls = "deny"
 impl_trait_redundant_captures = "deny"
+linker_info = "deny"
 macro_use_extern_crate = "deny"
 meta_variable_misuse = "deny"
 missing_copy_implementations = "deny"
 missing_debug_implementations = "deny"
 missing_unsafe_on_extern = "deny"
+raw_borrows_via_references = "deny"
 redundant_imports = "deny"
 redundant_lifetimes = "deny"
 single_use_lifetimes = "deny"
@@ -114,7 +116,7 @@ exhaustive_enums = "allow" # enable both for published libraries (forces #[non_e
 exhaustive_structs = "allow"
 
 # --- Comments are banned in Rust code (crates/rust-policy), so docs are too
-missing_docs_in_private_items = "allow"
+missing_docs_in_private_items = "allow" # rustc's `missing_docs` is off by default
 missing_errors_doc = "allow"
 missing_panics_doc = "allow"
 
