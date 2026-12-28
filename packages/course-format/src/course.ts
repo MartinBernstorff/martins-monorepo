@@ -23,6 +23,9 @@ export type ChapterIndex = z.infer<typeof ChapterIndexSchema>;
 export const LessonStateSchema = z.enum(["unwritten", "writing", "failed", "written"]);
 export type LessonState = z.infer<typeof LessonStateSchema>;
 
+export const IllustrationStateSchema = z.enum(["missing", "drawing", "drawn"]);
+export type IllustrationState = z.infer<typeof IllustrationStateSchema>;
+
 export const TopicSchema = z.object({
   id: TopicIdSchema,
   title: TopicTitleSchema,
@@ -31,6 +34,7 @@ export const TopicSchema = z.object({
   completed: z.boolean(),
   chapter: ChapterIndexSchema,
   lesson: LessonStateSchema,
+  illustration: IllustrationStateSchema,
   goal: z.boolean(),
   setAside: z.boolean(),
 });
@@ -40,6 +44,7 @@ export const CourseSummarySchema = z.object({
   id: CourseIdSchema,
   title: z.string(),
   mission: MissionSchema,
+  illustrated: z.boolean(),
 });
 export type CourseSummary = z.infer<typeof CourseSummarySchema>;
 

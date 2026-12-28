@@ -2,6 +2,7 @@ import { ChapterIndexSchema } from "@martins-monorepo/course-format";
 import type { Chapter, ChapterIndex } from "@martins-monorepo/course-format";
 import { HotkeyButton, cn } from "@martins-monorepo/ui-lib";
 import { Activity, useState } from "react";
+import type { ReactNode } from "react";
 
 import { keyed } from "../../../shared/lib/index.ts";
 import { ChapterBody } from "./chapter-body.tsx";
@@ -9,12 +10,14 @@ import { InlineText } from "./prose.tsx";
 
 export function Chapters({
   title,
+  illustration,
   chapters,
   startAt,
   onChapterChange,
   onFinish,
 }: {
   title: string;
+  illustration: ReactNode;
   chapters: readonly Chapter[];
   startAt: ChapterIndex;
   onChapterChange: (chapter: ChapterIndex) => void;
@@ -61,6 +64,7 @@ export function Chapters({
           ))}
         </nav>
       </div>
+      {current === 0 ? illustration : undefined}
       {keyed(chapters, (chapter) => chapter.title).map(({ key, item: chapter, index }) => (
         <Activity key={key} mode={index === current ? "visible" : "hidden"}>
           <ChapterBody chapter={chapter} />

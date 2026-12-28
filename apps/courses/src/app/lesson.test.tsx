@@ -48,6 +48,22 @@ describe("a lesson", () => {
     expect(screen.getByText("Plenty of room.")).toBeDefined();
   });
 
+  it("draws an illustration and shows it on the first chapter only", async () => {
+    const { user } = openApp("/flow/kinds");
+    await screen.findByText("What do you do?");
+    expect(screen.queryByRole("img", { name: "Illustration of Kinds" })).toBeNull();
+    await user.keyboard("i");
+    const illustration = await screen.findByRole(
+      "img",
+      { name: "Illustration of Kinds" },
+      { timeout: 8000 },
+    );
+    expect(illustration.getAttribute("src")).toBe("/api/courses/flow/topics/kinds/illustration");
+    await user.keyboard("{ArrowRight}");
+    await screen.findByRole("heading", { name: "Numbers" });
+    expect(screen.queryByRole("img", { name: "Illustration of Kinds" })).toBeNull();
+  }, 10_000);
+
   it("resumes at the saved chapter, finishes, and offers what it unlocked", async () => {
     const { user, store } = openApp("/flow/kinds");
     await screen.findByText("What do you do?");

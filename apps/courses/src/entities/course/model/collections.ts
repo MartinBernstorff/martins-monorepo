@@ -5,7 +5,7 @@ import type { CourseId, Topic, TopicChange, TopicId } from "@martins-monorepo/co
 
 import type { CoursesApi } from "../../../shared/api/index.ts";
 
-const WRITING_REFRESH_INTERVAL_MS = 3000;
+const PROGRESS_REFRESH_INTERVAL_MS = 3000;
 
 function changeBetween(before: Topic, after: Topic): TopicChange {
   return {
@@ -27,6 +27,9 @@ async function persistTopic(api: CoursesApi, courseId: CourseId, before: Topic, 
   if (after.lesson === "writing" && before.lesson !== "writing") {
     await api.writeLesson(courseId, after.id);
   }
+  if (after.illustration === "drawing" && before.illustration !== "drawing") {
+    await api.drawIllustration(courseId, after.id);
+  }
   if (after.lesson === "unwritten" && before.lesson === "written") {
     await api.deleteLesson(courseId, after.id);
   }
@@ -41,8 +44,10 @@ function createTopics(api: CoursesApi, queryClient: QueryClient, courseId: Cours
       queryClient,
       getKey: (topic) => topic.id,
       refetchInterval: ({ state }) =>
-        state.data?.some((topic) => topic.lesson === "writing") === true
-          ? WRITING_REFRESH_INTERVAL_MS
+        state.data?.some(
+          ({ lesson, illustration }) => lesson === "writing" || illustration === "drawing",
+        ) === true
+          ? PROGRESS_REFRESH_INTERVAL_MS
           : false,
       onUpdate: async ({ transaction, collection }) => {
         await Promise.all(

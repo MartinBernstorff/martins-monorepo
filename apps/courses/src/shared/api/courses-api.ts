@@ -33,6 +33,14 @@ function topicPath(courseId: CourseId, topicId: TopicId) {
   return `/${courseId}/topics/${topicId}`;
 }
 
+export function coverUrl(courseId: CourseId) {
+  return `/api/courses/${courseId}/cover`;
+}
+
+export function illustrationUrl(courseId: CourseId, topicId: TopicId) {
+  return `/api/courses${topicPath(courseId, topicId)}/illustration`;
+}
+
 export function createCoursesApi() {
   return {
     async courses() {
@@ -62,6 +70,9 @@ export function createCoursesApi() {
     },
     async writeLesson(courseId: CourseId, topicId: TopicId) {
       await send("POST", `${topicPath(courseId, topicId)}/lesson`);
+    },
+    async drawIllustration(courseId: CourseId, topicId: TopicId) {
+      await send("POST", `${topicPath(courseId, topicId)}/illustration`);
     },
   };
 }

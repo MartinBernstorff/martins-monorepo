@@ -18,6 +18,8 @@ import { decode, decodeJson } from "./decode.ts";
 import { NotFoundError } from "./errors.ts";
 import type { InvalidDataError } from "./errors.ts";
 import { CourseHistory } from "./history.ts";
+import { IllustrationSchema, StyleGuideSchema } from "./illustration.ts";
+import type { Illustration, StyleGuide } from "./illustration.ts";
 import {
   CourseContentSchema,
   NO_PROGRESS,
@@ -36,9 +38,11 @@ import type { StoredCourse, StoredTopic, WrittenLesson } from "./stored-course.t
 
 type StorageError = InvalidDataError | PlatformError.PlatformError;
 export type StoreError = NotFoundError | StorageError;
+export type Art = { readonly guide: StyleGuide; readonly cover: Illustration };
 type Source = { readonly name: string; readonly content: string };
 
 const MARKDOWN = ".md";
+const SVG = ".svg";
 
 const toJson = (value: unknown) => `${JSON.stringify(value, null, 2)}\n`;
 
@@ -68,6 +72,7 @@ export class CourseStore extends Context.Service<
     readonly topics: (
       courseId: CourseId,
       activity: ReadonlyMap<TopicId, LessonState>,
+      drawing?: ReadonlySet<TopicId>,
     ) => Effect.Effect<readonly Topic[], StoreError>;
     readonly mission: (courseId: CourseId) => Effect.Effect<Mission, StoreError>;
     readonly changeCourse: (
@@ -101,6 +106,18 @@ export class CourseStore extends Context.Service<
       topicId: TopicId,
       lesson: WrittenLesson,
     ) => Effect.Effect<void, StoreError>;
+    readonly art: (courseId: CourseId) => Effect.Effect<Art | null, StorageError>;
+    readonly styleGuides: Effect.Effect<readonly StyleGuide[], StorageError>;
+    readonly saveArt: (courseId: CourseId, art: Art) => Effect.Effect<void, StorageError>;
+    readonly illustration: (
+      courseId: CourseId,
+      topicId: TopicId,
+    ) => Effect.Effect<Illustration, StoreError>;
+    readonly saveIllustration: (
+      courseId: CourseId,
+      topicId: TopicId,
+      illustration: Illustration,
+    ) => Effect.Effect<void, StoreError>;
   }
 >()("courses/CourseStore") {
   static readonly layer = (root: string) =>
@@ -116,12 +133,19 @@ export class CourseStore extends Context.Service<
         const lessonFile = (courseId: CourseId, topicId: TopicId) =>
           paths.join(root, courseId, "lessons", `${topicId}${MARKDOWN}`);
 
+        const styleFile = (courseId: CourseId) =>
+          paths.join(root, courseId, "illustrations", `STYLE${MARKDOWN}`);
+        const coverFile = (courseId: CourseId) =>
+          paths.join(root, courseId, "illustrations", `cover${SVG}`);
+        const illustrationFile = (courseId: CourseId, topicId: TopicId) =>
+          paths.join(root, courseId, "illustrations", "lessons", `${topicId}${SVG}`);
+
         const readIfPresent = (file: string) => fs.readFileString(file).pipe(orIfMissing(null));
 
-        const markdownIn = (directory: string) =>
+        const filesIn = (directory: string, extension: string) =>
           fs.readDirectory(directory).pipe(
             orIfMissing<string[]>([]),
-            Effect.map((names) => names.filter((name) => name.endsWith(MARKDOWN)).toSorted()),
+            Effect.map((names) => names.filter((name) => name.endsWith(extension)).toSorted()),
           );
 
         const writeAtomically = Effect.fnUntraced(function* (file: string, content: string) {
@@ -166,9 +190,33 @@ export class CourseStore extends Context.Service<
           }).pipe(Effect.uninterruptible, history.record(`${message} in ${courseId}`));
 
         const writtenLessons = (courseId: CourseId) =>
-          markdownIn(paths.join(root, courseId, "lessons")).pipe(
+          filesIn(paths.join(root, courseId, "lessons"), MARKDOWN).pipe(
             Effect.map((names) => new Set(names.map((name) => name.slice(0, -MARKDOWN.length)))),
           );
+
+        const drawnIllustrations = (courseId: CourseId) =>
+          filesIn(paths.join(root, courseId, "illustrations", "lessons"), SVG).pipe(
+            Effect.map((names) => new Set(names.map((name) => name.slice(0, -SVG.length)))),
+          );
+
+        const art = Effect.fnUntraced(function* (courseId: CourseId) {
+          const [guide, cover] = yield* Effect.all(
+            [readIfPresent(styleFile(courseId)), readIfPresent(coverFile(courseId))],
+            { concurrency: "unbounded" },
+          );
+          return guide === null || cover === null
+            ? null
+            : {
+                guide: yield* decode(StyleGuideSchema, guide),
+                cover: yield* decode(IllustrationSchema, cover),
+              };
+        });
+
+        const styleGuide = Effect.fnUntraced(function* (name: string) {
+          const id = CourseIdSchema.safeParse(name);
+          const guide = id.success ? yield* readIfPresent(styleFile(id.data)) : null;
+          return guide === null ? [] : [yield* decode(StyleGuideSchema, guide)];
+        });
 
         const lesson = Effect.fnUntraced(function* (courseId: CourseId, topicId: TopicId) {
           const source = yield* readIfPresent(lessonFile(courseId, topicId));
@@ -184,8 +232,8 @@ export class CourseStore extends Context.Service<
             return [];
           }
           return yield* read(id.data).pipe(
-            Effect.map((course) => [
-              { id: id.data, title: course.title, mission: missionOf(course) },
+            Effect.zipWith(fs.exists(coverFile(id.data)), (course, illustrated) => [
+              { id: id.data, title: course.title, mission: missionOf(course), illustrated },
             ]),
             Effect.catchTag("NotFoundError", () => Effect.succeed([])),
           );
@@ -200,13 +248,20 @@ export class CourseStore extends Context.Service<
             return summaries.flat();
           }),
 
-          topics: Effect.fn("CourseStore.topics")(function* (courseId, activity) {
+          topics: Effect.fn("CourseStore.topics")(function* (courseId, activity, drawing) {
             const course = yield* read(courseId);
             const written = yield* writtenLessons(courseId);
-            return toTopics(
-              course,
-              (id) => activity.get(id) ?? (written.has(id) ? "written" : "unwritten"),
-            );
+            const drawn = yield* drawnIllustrations(courseId);
+            const illustrationState = (id: TopicId) => {
+              if (drawing?.has(id) === true) {
+                return "drawing";
+              }
+              return drawn.has(id) ? "drawn" : "missing";
+            };
+            return toTopics(course, (id) => ({
+              lesson: activity.get(id) ?? (written.has(id) ? "written" : "unwritten"),
+              illustration: illustrationState(id),
+            }));
           }),
 
           mission: (courseId) => read(courseId).pipe(Effect.map(missionOf)),
@@ -221,7 +276,7 @@ export class CourseStore extends Context.Service<
 
           sources: Effect.fn("CourseStore.sources")(function* (courseId) {
             const directory = paths.join(root, courseId, "sources");
-            const names = yield* markdownIn(directory);
+            const names = yield* filesIn(directory, MARKDOWN);
             return yield* Effect.forEach(
               names,
               (name) =>
@@ -243,6 +298,7 @@ export class CourseStore extends Context.Service<
                 const topic = yield* findTopic(course, topicId);
                 const written = yield* writtenLessons(courseId);
                 yield* fs.remove(lessonFile(courseId, topicId));
+                yield* fs.remove(illustrationFile(courseId, topicId), { force: true });
                 return { course: removeLesson(course, topic, ideas, written), result: undefined };
               }),
             );
@@ -273,6 +329,37 @@ export class CourseStore extends Context.Service<
                 yield* writeAtomically(lessonFile(courseId, topicId), written.source);
                 return { course: addLesson(course, topic, written), result: undefined };
               }),
+            ),
+
+          art,
+
+          styleGuides: Effect.gen(function* () {
+            const guides = yield* Effect.forEach(yield* fs.readDirectory(root), styleGuide);
+            return guides.flat();
+          }),
+
+          saveArt: (courseId, { guide, cover }) =>
+            writeAtomically(coverFile(courseId), `${cover}\n`).pipe(
+              Effect.andThen(writeAtomically(styleFile(courseId), `${guide}\n`)),
+              history.record(`Draw the cover of ${courseId}`),
+            ),
+
+          illustration: Effect.fn("CourseStore.illustration")(function* (courseId, topicId) {
+            const source = yield* readIfPresent(illustrationFile(courseId, topicId));
+            if (source === null) {
+              return yield* new NotFoundError({
+                message: `There is no illustration for ${topicId}`,
+              });
+            }
+            return yield* decode(IllustrationSchema, source);
+          }),
+
+          saveIllustration: (courseId, topicId, illustration) =>
+            lesson(courseId, topicId).pipe(
+              Effect.andThen(
+                writeAtomically(illustrationFile(courseId, topicId), `${illustration}\n`),
+              ),
+              history.record(`Illustrate ${topicId} in ${courseId}`),
             ),
         });
       }),

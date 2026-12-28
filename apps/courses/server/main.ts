@@ -7,6 +7,7 @@ import { HttpRouter } from "effect/http";
 import { apiRoutes } from "./api.ts";
 import { ClaudeCode } from "./claude-code.ts";
 import { CourseHistory } from "./history.ts";
+import { Illustrator } from "./illustrator.ts";
 import { LessonWriter } from "./lesson-writer.ts";
 import { staticFiles } from "./static-files.ts";
 import { CourseStore } from "./store.ts";
@@ -24,9 +25,11 @@ const app = Layer.unwrap(
       sync: Config.Boolean("COURSES_SYNC").pipe(Config.withDefault(false)),
     });
     const system = yield* fs.readFileString(inApp("server", "writer-prompt.md"));
+    const drawing = yield* fs.readFileString(inApp("server", "illustrator-prompt.md"));
 
     return Layer.mergeAll(apiRoutes, staticFiles(inApp("dist"))).pipe(
       Layer.provide(LessonWriter.layer(system)),
+      Layer.provide(Illustrator.layer(drawing)),
       Layer.provide(ClaudeCode.layer(settings)),
       Layer.provide(CourseStore.layer(settings.courses)),
       Layer.provide(settings.sync ? CourseHistory.git(settings.courses) : CourseHistory.none),

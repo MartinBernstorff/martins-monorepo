@@ -31,6 +31,8 @@ Clone the courses first: `git clone git@github.com:MartinBernstorff/courses-data
 - `history.ts`: `CourseHistory`, which commits changes and keeps them in sync with GitHub.
 - `claude-code.ts`: `ClaudeCode`, which runs the Claude Code executable.
 - `lesson-writer.ts`: `LessonWriter`, which writes lessons in the background and knows which are in progress.
+- `illustrator.ts`: `Illustrator`, which draws covers and lesson illustrations. `illustration.ts` decides which SVG is safe
+  and renders it.
 - `api.ts` and `static-files.ts`: the routes. `errors.ts` lists every way a request can fail.
 
 The schemas in `course-format` stay zod, because the web app uses them too. `decode.ts` turns their failures into
@@ -49,6 +51,7 @@ Courses are in the private repository [courses-data](https://github.com/MartinBe
   sources/*.md     what Claude teaches from: scope, notes and references
   lessons/*.md     one lesson per topic
   progress.json    your progress, goals, set aside topics and own mission
+  illustrations/   STYLE.md, cover.svg and lessons/*.svg
 ```
 
 This repository is public, so never commit a course here.
@@ -91,6 +94,26 @@ ideas the learner has already met, in this lesson or in mastered topics.
 
 It takes about two minutes. At most two lessons are written at once. A restart forgets lessons in progress.
 
+## Illustrations
+
+Each course has its own art style. Claude chooses it together with the cover, before the first illustration of the course,
+and sees the styles of the other courses so that it picks something different. The cover is the course's thumbnail in the
+gallery. `STYLE.md` records the technique, the palette and a small world that the pictures share.
+
+When a lesson is saved, the server draws one picture of its central idea in that style, in the background. It shows at the top
+of the first chapter. A lesson without one, because it is older or the drawing failed, has a "Draw an illustration" button
+there instead. At most four are drawn at once.
+
+1. Claude gets `server/illustrator-prompt.md`, the style guide, the cover and the lesson, and answers with SVG.
+2. `illustrationProblems` checks it against a list of allowed elements: no scripts, text, images or links to other files.
+   Claude gets one chance to repair it.
+3. The server renders the SVG and shows Claude the result, so that it can correct what looks wrong.
+
+To change a course's style, edit or delete `illustrations/STYLE.md` and `cover.svg`. Existing pictures stay as they are; to
+redraw one, delete its file and use the button.
+
+The API sends illustrations with a `sandbox` content security policy, so opening one directly can't run anything either.
+
 ## Shaping the map
 
 The mission under the course title tells Claude what you want to be able to do. Your edits go to `progress.json` and
@@ -107,7 +130,7 @@ replace the one in `course.json`. They affect new lessons only.
 
 ## Deleting a lesson
 
-"Delete lesson" sits next to the topic on the map and at the bottom of the lesson. It removes the text, plus the ideas
+"Delete lesson" sits next to the topic on the map and at the bottom of the lesson. It removes the text and the illustration, plus the ideas
 that only this lesson suggested, unless you have a lesson for them or another topic needs them. A topic you typed
 yourself goes too. Your progress on the topic is kept. There is no undo.
 
@@ -121,7 +144,7 @@ what happened after a decision.
 
 Number keys answer the first unanswered exercise in the chapter, or pick from "What next?". `Ctrl/Cmd+Enter` commits or
 checks, `B` moves to "Because…", and the arrow keys change chapter or move around the map. `Shift+D` deletes
-a lesson after you confirm.
+a lesson after you confirm, and `I` draws a missing illustration.
 
 On the map, drag to pan and pinch or `Ctrl/Cmd`+scroll to zoom. `-` and `=` zoom too, and `0` shows the whole
 map. `G` makes the topic a goal, `X` sets it aside, `P` puts one back, `R` renames it, `E` opens or folds what follows it

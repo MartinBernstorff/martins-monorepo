@@ -27,7 +27,7 @@ const coursesRoute = createRoute({
   component: function Courses() {
     const navigate = coursesRoute.useNavigate();
     return (
-      <div className={COLUMN}>
+      <div className="mx-auto w-full max-w-6xl px-4">
         <CoursesPage
           onOpen={(courseId) => {
             void navigate({ to: "/$courseId", params: { courseId } });

@@ -8,7 +8,6 @@ import {
 import type {
   Idea,
   LessonSource,
-  LessonState,
   Mission,
   Topic,
   TopicChange,
@@ -115,7 +114,7 @@ export const progressOf = ({ ownMission, topics }: StoredCourse): Progress => ({
 
 export const toTopics = (
   course: StoredCourse,
-  lessonState: (topicId: TopicId) => LessonState,
+  stateOf: (topicId: TopicId) => Pick<Topic, "lesson" | "illustration">,
 ): Topic[] =>
   course.topics.map(({ id, title, question, requires, completed, chapter, goal, setAside }) => ({
     id,
@@ -126,7 +125,7 @@ export const toTopics = (
     chapter,
     goal,
     setAside,
-    lesson: lessonState(id),
+    ...stateOf(id),
   }));
 
 const replaceTopic = (course: StoredCourse, changed: StoredTopic): StoredCourse => ({

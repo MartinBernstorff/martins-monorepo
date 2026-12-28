@@ -16,6 +16,7 @@ import { apiRoutes } from "../../server/api.ts";
 import { ClaudeCode } from "../../server/claude-code.ts";
 import type { AskClaude } from "../../server/claude-code.ts";
 import { CourseHistory } from "../../server/history.ts";
+import { Illustrator } from "../../server/illustrator.ts";
 import { LessonWriter } from "../../server/lesson-writer.ts";
 import { CourseStore } from "../../server/store.ts";
 import { App } from "./app.tsx";
@@ -94,8 +95,14 @@ afterEach(async () => {
   await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 });
 });
 
-export function openApp(url: string, ask: AskClaude = () => Effect.succeed(LESSON)) {
+const DRAWING = `<guide># Linocut</guide>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400"><rect width="640" height="400"/></svg>`;
+
+const answer: AskClaude = ({ system }) => Effect.succeed(system === "Draw." ? DRAWING : LESSON);
+
+export function openApp(url: string, ask: AskClaude = answer) {
   const services = LessonWriter.layer("Teach.").pipe(
+    Layer.provideMerge(Illustrator.layer("Draw.")),
     Layer.provide(Layer.succeed(ClaudeCode, { ask })),
     Layer.provideMerge(CourseStore.layer(root).pipe(Layer.provide(CourseHistory.none))),
     Layer.provide(NodeServices.layer),

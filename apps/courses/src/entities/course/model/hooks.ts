@@ -80,9 +80,15 @@ export function useCourse(courseId: CourseId) {
     failed: isLoadingError,
     retry: () => void reportFailure("Couldn’t load the course", topics.utils.refetch()),
     writeLesson,
+    drawIllustration(topicId: TopicId) {
+      change("Couldn’t draw the illustration", topicId, (topic) => {
+        topic.illustration = "drawing";
+      });
+    },
     deleteLesson(topicId: TopicId) {
       change("Couldn’t delete the lesson", topicId, (topic) => {
         topic.lesson = "unwritten";
+        topic.illustration = "missing";
         topic.chapter = ChapterIndexSchema.parse(0);
       });
       collections.forgetLesson(courseId, topicId);

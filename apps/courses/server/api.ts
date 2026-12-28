@@ -12,6 +12,8 @@ import type { z } from "zod";
 import { decode } from "./decode.ts";
 import { ForeignRequestError, InvalidRequestError } from "./errors.ts";
 import type { BusyError } from "./errors.ts";
+import type { Illustration } from "./illustration.ts";
+import { Illustrator } from "./illustrator.ts";
 import { LessonWriter } from "./lesson-writer.ts";
 import { CourseStore } from "./store.ts";
 import type { StoreError } from "./store.ts";
@@ -77,12 +79,23 @@ const respond = <R>(handler: Effect.Effect<HttpServerResponse.HttpServerResponse
     ),
   );
 
+const svg = (illustration: Illustration) =>
+  HttpServerResponse.text(illustration, {
+    contentType: "image/svg+xml",
+    headers: {
+      "cache-control": "no-cache",
+      "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+      "x-content-type-options": "nosniff",
+    },
+  });
+
 const noContent = HttpServerResponse.empty({ status: HTTP.noContent });
 
 export const apiRoutes = HttpRouter.addAll(
   Effect.gen(function* () {
     const store = yield* CourseStore;
     const writer = yield* LessonWriter;
+    const illustrator = yield* Illustrator;
 
     const courses = store.courses.pipe(Effect.map((all) => HttpServerResponse.jsonUnsafe(all)));
 
@@ -94,7 +107,8 @@ export const apiRoutes = HttpRouter.addAll(
     const topics = Effect.gen(function* () {
       const courseId = yield* courseParam;
       const activity = yield* writer.activity(courseId);
-      return HttpServerResponse.jsonUnsafe(yield* store.topics(courseId, activity));
+      const drawing = yield* illustrator.drawing(courseId);
+      return HttpServerResponse.jsonUnsafe(yield* store.topics(courseId, activity, drawing));
     });
 
     const addTopic = Effect.gen(function* () {
@@ -126,8 +140,33 @@ export const apiRoutes = HttpRouter.addAll(
       return noContent;
     });
 
+    const cover = Effect.gen(function* () {
+      const art = yield* store.art(yield* courseParam);
+      return art === null ? failure(HTTP.notFound, "This course has no cover") : svg(art.cover);
+    });
+
+    const illustration = Effect.gen(function* () {
+      return svg(yield* store.illustration(yield* courseParam, yield* topicParam));
+    });
+
+    const drawIllustration = Effect.gen(function* () {
+      yield* illustrator.start(yield* courseParam, yield* topicParam);
+      return HttpServerResponse.empty({ status: HTTP.accepted });
+    });
+
     return [
       HttpRouter.route("GET", "/api/courses", respond(courses)),
+      HttpRouter.route("GET", "/api/courses/:course/cover", respond(cover)),
+      HttpRouter.route(
+        "GET",
+        "/api/courses/:course/topics/:topic/illustration",
+        respond(illustration),
+      ),
+      HttpRouter.route(
+        "POST",
+        "/api/courses/:course/topics/:topic/illustration",
+        respond(drawIllustration),
+      ),
       HttpRouter.route("PATCH", "/api/courses/:course", respond(changeCourse)),
       HttpRouter.route("GET", "/api/courses/:course/topics", respond(topics)),
       HttpRouter.route("POST", "/api/courses/:course/topics", respond(addTopic)),
