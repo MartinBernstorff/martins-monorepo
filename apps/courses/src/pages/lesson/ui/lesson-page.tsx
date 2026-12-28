@@ -6,6 +6,7 @@ import { LoadProblem, useCourse, useLesson } from "../../../entities/course/inde
 import { DeleteLessonButton } from "../../../features/delete-lesson/index.ts";
 import { WhatNext } from "../../../widgets/what-next/index.ts";
 import { Chapters } from "./chapters.tsx";
+import { LessonIllustration } from "./lesson-illustration.tsx";
 
 export function LessonPage({
   courseId,
@@ -63,6 +64,15 @@ export function LessonPage({
     <>
       <Chapters
         title={topic.title}
+        illustration={
+          <LessonIllustration
+            courseId={courseId}
+            topic={topic}
+            onDraw={() => {
+              course.drawIllustration(topicId);
+            }}
+          />
+        }
         chapters={lesson.chapters}
         startAt={topic.chapter}
         onChapterChange={(chapter) => {

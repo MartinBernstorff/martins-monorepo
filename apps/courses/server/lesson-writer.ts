@@ -13,6 +13,7 @@ import type { Fiber } from "effect";
 import { ClaudeCode } from "./claude-code.ts";
 import { decode } from "./decode.ts";
 import { BusyError, LessonFormatError } from "./errors.ts";
+import { Illustrator } from "./illustrator.ts";
 import { CourseStore } from "./store.ts";
 import type { StoreError } from "./store.ts";
 import type { StoredTopic } from "./stored-course.ts";
@@ -105,6 +106,7 @@ export class LessonWriter extends Context.Service<
       Effect.gen(function* () {
         const store = yield* CourseStore;
         const claude = yield* ClaudeCode;
+        const illustrator = yield* Illustrator;
         const activities = yield* Ref.make<readonly Activity[]>([]);
         const writing = yield* FiberMap.make<string, void, never>();
 
@@ -148,6 +150,7 @@ export class LessonWriter extends Context.Service<
             requires: lesson.requires,
             ideas: lesson.ideas,
           });
+          yield* illustrator.start(courseId, topicId);
         });
 
         const claim = (courseId: CourseId, topicId: TopicId) =>

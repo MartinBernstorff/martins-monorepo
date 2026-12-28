@@ -6,6 +6,7 @@ import { z } from "zod";
 import { decodeJson } from "./decode.ts";
 import { ClaudeCodeError } from "./errors.ts";
 import type { InvalidDataError } from "./errors.ts";
+import type { Png } from "./illustration.ts";
 
 const TIMEOUT = "10 minutes";
 const ERROR_TAIL = 500;
@@ -15,9 +16,31 @@ const ResultSchema = z.object({ is_error: z.boolean(), result: z.string() });
 export type AskClaude = (request: {
   readonly system: string;
   readonly prompt: string;
+  readonly image?: Png;
 }) => Effect.Effect<string, ClaudeCodeError | InvalidDataError | PlatformError.PlatformError>;
 
-const argumentsFor = (model: string, system: string) => [
+const formatFor = (image: Png | undefined) =>
+  image === undefined
+    ? ["--output-format", "json"]
+    : ["--input-format", "stream-json", "--output-format", "stream-json", "--verbose"];
+
+const inputFor = (prompt: string, image: Png | undefined) =>
+  image === undefined
+    ? prompt
+    : `${JSON.stringify({
+        type: "user",
+        message: {
+          role: "user",
+          content: [
+            { type: "image", source: { type: "base64", media_type: "image/png", data: image } },
+            { type: "text", text: prompt },
+          ],
+        },
+      })}\n`;
+
+const lastLine = (output: string) => output.trimEnd().split("\n").at(-1) ?? "";
+
+const argumentsFor = (model: string, system: string, image: Png | undefined) => [
   "--print",
   "--restricted",
   "--strict-mcp-config",
@@ -25,8 +48,7 @@ const argumentsFor = (model: string, system: string) => [
   "--no-session-persistence",
   "--tools",
   "",
-  "--output-format",
-  "json",
+  ...formatFor(image),
   "--model",
   model,
   "--effort",
@@ -51,14 +73,14 @@ export class ClaudeCode extends Context.Service<ClaudeCode, { readonly ask: AskC
         const fs = yield* FileSystem.FileSystem;
         const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
 
-        const run = Effect.fnUntraced(function* (system: string, prompt: string) {
+        const run = Effect.fnUntraced(function* (system: string, prompt: string, image?: Png) {
           const cwd = yield* fs.makeTempDirectoryScoped({ prefix: "courses-" });
           const child = yield* spawner.spawn(
-            ChildProcess.make(command, argumentsFor(model, system), {
+            ChildProcess.make(command, argumentsFor(model, system, image), {
               cwd,
               env: { ANTHROPIC_API_KEY: undefined, ANTHROPIC_AUTH_TOKEN: undefined },
               extendEnv: true,
-              stdin: Stream.make(prompt).pipe(Stream.encodeText),
+              stdin: Stream.make(inputFor(prompt, image)).pipe(Stream.encodeText),
               forceKillAfter: "5 seconds",
             }),
           );
@@ -80,8 +102,8 @@ export class ClaudeCode extends Context.Service<ClaudeCode, { readonly ask: AskC
         }, Effect.scoped);
 
         return ClaudeCode.of({
-          ask: Effect.fn("ClaudeCode.ask")(function* ({ system, prompt }) {
-            const output = yield* run(system, prompt).pipe(
+          ask: Effect.fn("ClaudeCode.ask")(function* ({ system, prompt, image }) {
+            const output = yield* run(system, prompt, image).pipe(
               Effect.timeoutOrElse({
                 duration: TIMEOUT,
                 orElse: () =>
@@ -90,7 +112,7 @@ export class ClaudeCode extends Context.Service<ClaudeCode, { readonly ask: AskC
                   ),
               }),
             );
-            const { is_error: isError, result } = yield* decodeJson(ResultSchema, output);
+            const { is_error: isError, result } = yield* decodeJson(ResultSchema, lastLine(output));
             if (isError) {
               return yield* new ClaudeCodeError({
                 message: `Claude Code reported an error: ${result.slice(0, ERROR_TAIL)}`,

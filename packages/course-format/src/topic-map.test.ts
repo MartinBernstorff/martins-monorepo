@@ -24,6 +24,7 @@ function topic(
     requires: requires.map((required) => id(required)),
     completed: false,
     lesson: "unwritten" as const,
+    illustration: "missing" as const,
     goal: false,
     setAside: false,
     ...state,

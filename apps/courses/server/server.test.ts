@@ -9,6 +9,7 @@ import { apiRoutes } from "./api.ts";
 import { ClaudeCode } from "./claude-code.ts";
 import type { AskClaude } from "./claude-code.ts";
 import { CourseHistory } from "./history.ts";
+import { Illustrator } from "./illustrator.ts";
 import { LessonWriter } from "./lesson-writer.ts";
 import { CourseStore } from "./store.ts";
 
@@ -30,6 +31,11 @@ Text.
     - slack: Slack | What is idle time worth?
 </Next>`;
 
+const svg = (content: string) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400">${content}</svg>`;
+const DRAWN = svg('<rect width="640" height="400" fill="#fc0"/>');
+const COVER = `<guide># Linocut</guide>\n${DRAWN}`;
+
 const COURSE_CONTENT = {
   title: "Flow",
   mission: "Learn flow.",
@@ -49,7 +55,11 @@ const answering = (...answers: readonly string[]) => {
   return { ask, prompts };
 };
 
-const setUp = Effect.fnUntraced(function* (ask: AskClaude = answering(LESSON).ask) {
+const setUp = Effect.fnUntraced(function* (
+  write: AskClaude = answering(LESSON).ask,
+  draw: AskClaude = answering(COVER).ask,
+) {
+  const ask: AskClaude = (request) => (request.system === "Draw." ? draw(request) : write(request));
   const fs = yield* FileSystem.FileSystem;
   const paths = yield* Path.Path;
   const root = yield* fs.makeTempDirectoryScoped({ prefix: "courses-test-" });
@@ -63,6 +73,7 @@ const setUp = Effect.fnUntraced(function* (ask: AskClaude = answering(LESSON).as
   const store = CourseStore.layer(root).pipe(Layer.provide(CourseHistory.none));
   const services = yield* Layer.build(
     LessonWriter.layer("Teach.").pipe(
+      Layer.provideMerge(Illustrator.layer("Draw.")),
       Layer.provide(Layer.succeed(ClaudeCode, { ask })),
       Layer.provideMerge(store),
       Layer.provideMerge(logger),
@@ -97,6 +108,7 @@ const setUp = Effect.fnUntraced(function* (ask: AskClaude = answering(LESSON).as
       ),
     );
   const writer = Context.get(services, LessonWriter);
+  const illustrator = Context.get(services, Illustrator);
 
   return {
     writer,
@@ -108,6 +120,11 @@ const setUp = Effect.fnUntraced(function* (ask: AskClaude = answering(LESSON).as
       read("POST", "/topics", { title }).pipe(Effect.map((json) => CreatedSchema.parse(json).id)),
     write: (topicId = KINDS) =>
       writer.start(COURSE, topicId).pipe(
+        Effect.flatMap((fiber) => Fiber.join(fiber)),
+        Effect.provide(services),
+      ),
+    illustrate: () =>
+      illustrator.start(COURSE, KINDS).pipe(
         Effect.flatMap((fiber) => Fiber.join(fiber)),
         Effect.provide(services),
       ),
@@ -220,6 +237,81 @@ it.layer(NodeServices.layer)("the courses server", (test) => {
         yield* write(id);
         const topic = (yield* topics).find((candidate) => candidate.id === id);
         expect(topic?.requires).toStrictEqual(["little"]);
+      }),
+    );
+  });
+
+  describe("illustrating a lesson", () => {
+    const withLesson = Effect.fnUntraced(function* (...answers: readonly string[]) {
+      const { ask, prompts } = answering(...answers);
+      const course = yield* setUp(undefined, ask);
+      yield* course.write();
+      yield* course.illustrate();
+      return { ...course, prompts };
+    });
+
+    test.effect(
+      "gives the course a style and a cover, and the lesson a picture in that style",
+      () =>
+        Effect.gen(function* () {
+          const { topics, send, stored } = yield* withLesson(COVER);
+          expect((yield* topics)[0]?.illustration).toBe("drawn");
+          expect(yield* stored("illustrations/STYLE.md")).toBe("# Linocut\n");
+          for (const url of ["/cover", "/topics/kinds/illustration"]) {
+            const response = yield* send("GET", url);
+            expect(response.headers.get("content-type")).toContain("image/svg+xml");
+            expect(response.headers.get("content-security-policy")).toContain("sandbox");
+            expect(yield* Effect.promise(async () => await response.text())).toBe(`${DRAWN}\n`);
+          }
+        }),
+    );
+
+    test.effect("keeps the style of the course for its next pictures", () =>
+      Effect.gen(function* () {
+        const { illustrate, prompts } = yield* withLesson(COVER);
+        const before = prompts.length;
+        yield* illustrate();
+        const later = prompts.slice(before);
+        expect(later).toHaveLength(2);
+        expect(later[0]).toContain("# Linocut");
+        expect(later[0]).toContain("title: Kinds");
+      }),
+    );
+
+    test.effect("shows Claude its drawing, and takes the improved one", () =>
+      Effect.gen(function* () {
+        const better = svg('<circle r="9"/>');
+        const images: boolean[] = [];
+        const { write, illustrate, stored } = yield* setUp(undefined, ({ image }) =>
+          Effect.sync(() => {
+            images.push(image !== undefined);
+            return image === undefined ? COVER : better;
+          }),
+        );
+        yield* write();
+        yield* illustrate();
+        expect(images).toContain(true);
+        expect(yield* stored("illustrations/lessons/kinds.svg")).toBe(`${better}\n`);
+      }),
+    );
+
+    test.effect("saves nothing when the drawing is unsafe twice, and keeps the lesson", () =>
+      Effect.gen(function* () {
+        const unsafe = `<guide># Linocut</guide>${svg("<script/>")}`;
+        const { topics, prompts, files, send } = yield* withLesson(unsafe);
+        expect(prompts[1]).toContain("<script> is not allowed");
+        expect((yield* topics)[0]).toMatchObject({ lesson: "written", illustration: "missing" });
+        expect(yield* files(".")).not.toContain("illustrations");
+        expect((yield* send("GET", "/cover")).status).toBe(404);
+      }),
+    );
+
+    test.effect("deletes the picture with its lesson, but keeps the style", () =>
+      Effect.gen(function* () {
+        const { send, topics, files } = yield* withLesson(COVER);
+        yield* send("DELETE", "/topics/kinds/lesson");
+        expect((yield* topics)[0]?.illustration).toBe("missing");
+        expect(yield* files("illustrations")).toContain("STYLE.md");
       }),
     );
   });
@@ -347,6 +439,9 @@ it.layer(NodeServices.layer)("the courses server", (test) => {
       ["GET", "/topics/..%2F..%2Fcourse/lesson", 400],
       ["PATCH", "/topics/kinds", 400],
       ["POST", "/topics/missing/lesson", 404],
+      ["GET", "/cover", 404],
+      ["GET", "/topics/kinds/illustration", 404],
+      ["POST", "/topics/kinds/illustration", 404],
       ["GET", "/nothing", 404],
     ] as const)("answers %s %s with %i", ([method, url, status]) =>
       Effect.gen(function* () {
