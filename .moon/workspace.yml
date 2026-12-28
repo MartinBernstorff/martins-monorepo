@@ -1,8 +1,10 @@
 # Project graph. `root` owns repo-wide lint/format/boundaries; apps and packages own typecheck/test.
-# Every directory in apps/ and packages/ is a project; its id is the directory name.
+# crates/ holds Rust crates; they inherit lint and test from .moon/tasks/rust.yml.
+# Every directory in apps/, crates/ and packages/ is a project; its id is the directory name.
 projects:
   globs:
     - "apps/*"
+    - "crates/*"
     - "packages/*"
   sources:
     root: "."

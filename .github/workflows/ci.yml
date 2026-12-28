@@ -32,6 +32,13 @@ jobs:
         with:
           auto-install: true
 
+      # One install up front: parallel cargo tasks would race to install it.
+      - name: Install the Rust toolchain in rust-toolchain.toml
+        run: rustup toolchain install
+
+      - name: Restore Rust build cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+
       - name: Restore moon cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:

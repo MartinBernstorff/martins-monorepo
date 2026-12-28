@@ -1,13 +1,14 @@
 # Agent instructions
 
-Martin's monorepo: web apps, shared packages and tools, in any language. moon runs the tasks; pnpm manages the TypeScript projects.
+Martin's monorepo: web apps, shared packages and tools, in any language. moon runs the tasks; pnpm manages the TypeScript projects, cargo the Rust crates.
 
 Sections marked with a scope (such as "TypeScript projects") apply only to those projects. Everything else applies to the whole repo.
 
 ## Layout
 
 - `apps/<app>`: deployable apps. All are web apps (React + Vite) so far.
-- `packages/<pkg>`: shared packages (e.g. `packages/ui-lib`) and tools (e.g. `packages/repo-checks`, or `packages/agent-time` in Rust). TypeScript packages are source-only: apps import their source directly via the package's `exports`; there is no build step.
+- `packages/<pkg>`: shared packages (e.g. `packages/ui-lib`) and tools (e.g. `packages/repo-checks`, or `packages/agent-time`, a Rust tool that will move to `crates/`). TypeScript packages are source-only: apps import their source directly via the package's `exports`; there is no build step.
+- `crates/<crate>`: Rust crates, one Cargo workspace. See [Rust conventions](#rust-conventions-crates).
 - `docs/`: repo-wide docs. Each project also has its own `docs/` folder.
 
 ## Tasks
@@ -26,6 +27,8 @@ Sections marked with a scope (such as "TypeScript projects") apply only to those
 - GitHub repo settings (squash-only, required `checks`, delete branch on merge, auto-merge) are applied by `scripts/configure-github-repo.sh`.
 
 ## Adding a project
+
+For a Rust crate, follow `docs/rust.md` instead.
 
 1. Create `apps/<name>` or `packages/<name>` with a `moon.yml` and a `docs/` folder. Give it `phase-1` and `full` tasks, so the repo-wide commands and `moon ci` cover it.
 2. moon discovers it automatically (`.moon/workspace.yml` globs `apps/*` and `packages/*`); its project id is the directory name.
@@ -61,6 +64,14 @@ Enforced by `moon run root:boundaries`, part of `full`/`moon ci`. It first runs 
   type UserId = z.infer<typeof UserIdSchema>;
   function getUser(id: UserId) {} // Good
   ```
+
+## Rust conventions (crates)
+
+Read `docs/rust.md` before writing Rust. Enforced by `<crate>:lint` and `root:rust-policy`.
+
+- No primitives in declarations (parameters, returns, fields, variants, constants, bounds): use a newtype with one private field. Primitives enter through `From`/`TryFrom`/`FromStr` and leave through `AsRef`/`Display`. Function bodies may use them, and a predicate may return `bool`.
+- No comments, doc comments included, and no `#[allow]`/`#[expect]`. The exception is the same as for TypeScript: a human's `Approved by: @<github-username>`. Never add an approval yourself; ask the human.
+- Every rustc and clippy lint is denied, `restriction` included: no `unwrap`, no `as`, no panics, no unchecked arithmetic outside tests. Fix the code; do not loosen `Cargo.toml`, `clippy.toml` or `deny.toml` without asking.
 
 ## React conventions (React apps and `packages/ui-lib`)
 

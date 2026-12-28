@@ -1,0 +1,39 @@
+# Tasks every Rust crate inherits: any project with a Cargo.toml, so none can be forgotten.
+# Format, policy and dependency checks span the workspace and live in the root moon.yml.
+inheritedBy:
+  files: ["Cargo.toml"]
+
+fileGroups:
+  crate:
+    # Everything, since cargo also reads build.rs, examples/ and benches/, and tests read docs/.
+    - "**/*"
+    - "/Cargo.toml"
+    - "/Cargo.lock"
+    - "/clippy.toml"
+    - "/rust-toolchain.toml"
+
+tasks:
+  lint:
+    command: "cargo clippy --quiet --locked --package $project --all-targets --all-features -- --deny warnings"
+    toolchains: ["system"]
+    inputs:
+      - "@group(crate)"
+
+  test:
+    command: "cargo test --quiet --locked --package $project --all-features"
+    toolchains: ["system"]
+    inputs:
+      - "@group(crate)"
+
+  # Fast enough for a pre-commit hook.
+  phase-1:
+    deps:
+      - "~:lint"
+    options:
+      runInCI: false
+
+  # Everything, check-only.
+  full:
+    deps:
+      - "~:lint"
+      - "~:test"

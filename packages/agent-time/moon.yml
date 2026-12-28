@@ -2,6 +2,11 @@ language: "rust"
 layer: "tool"
 tags: ["package"]
 
+# Not in the Cargo workspace yet, so it runs its own tasks instead of those in .moon/tasks/rust.yml.
+workspace:
+  inheritedTasks:
+    include: []
+
 fileGroups:
   sources:
     - "src/**/*"
@@ -11,6 +16,7 @@ fileGroups:
     - "Cargo.lock"
     - "rust-toolchain.toml"
     - "rustfmt.toml"
+    - "clippy.toml"
 
 # cargo comes from rustup, which installs the version in rust-toolchain.toml.
 toolchains:
