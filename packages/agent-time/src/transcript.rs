@@ -10,6 +10,9 @@ use std::collections::HashMap;
 use std::io::{BufRead, BufReader};
 use std::path::Path;
 
+/// Shown instead of command names when a background task is a subagent.
+const SUBAGENT: &str = "(subagent)";
+
 /// What a running tool means for its session.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ToolKind {
@@ -48,6 +51,8 @@ pub struct Prompt {
     pub at: Ms,
     pub origin: Origin,
     pub branch: String,
+    /// Names of the background commands that this message says have finished.
+    pub finished: Vec<String>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -160,6 +165,7 @@ pub fn parse(mut input: impl BufRead) -> Result<Transcript> {
     let mut open: HashMap<String, OpenCall> = HashMap::new();
     let mut started: HashMap<String, Ms> = HashMap::new();
     let mut results = Vec::new();
+    let mut notified: HashMap<Ms, Vec<String>> = HashMap::new();
     let mut line = Vec::new();
     while {
         line.clear();
@@ -239,24 +245,34 @@ pub fn parse(mut input: impl BufRead) -> Result<Transcript> {
                 "sdk" => Origin::T3,
                 _ => Origin::Automatic,
             };
-            transcript.prompts.push(Prompt { at, origin, branch: branch() });
+            if origin == Origin::TaskNotification {
+                let content = row.message.as_ref().and_then(|message| message.content);
+                let calls = content.map(|content| notified_calls(content.get())).unwrap_or_default();
+                notified.entry(at).or_default().extend(calls);
+            }
+            transcript.prompts.push(Prompt { at, origin, branch: branch(), finished: Vec::new() });
             transcript.turn_ended = false;
         }
     }
     // `call-started` can follow the call, and even its result, so starts are resolved last.
+    let mut background = HashMap::from([(SUBAGENT.to_owned(), vec![SUBAGENT.to_owned()])]);
     let start_of = |id: &str, requested: Ms| started.get(id).copied().unwrap_or(requested);
     for (id, end, ok, backgrounded) in results {
         let Some(call) = open.remove(&id) else { continue };
         let start = Some(start_of(&id, call.requested)).filter(|start| *start <= end);
         let time = Interval { start: start.unwrap_or(call.requested).min(end), end };
         transcript.calls.push(ToolCall { kind: call.kind, time });
+        let names = command_names(&call.command);
+        if notified.values().flatten().any(|notified| *notified == id) {
+            background.insert(id.clone(), names.clone());
+        }
         if call.kind == ToolKind::Command {
             transcript.commands.push(CommandCall {
                 id,
                 time,
                 ok,
                 backgrounded,
-                names: command_names(&call.command),
+                names,
                 text: call.command,
                 branch: call.branch,
             });
@@ -266,7 +282,25 @@ pub fn parse(mut input: impl BufRead) -> Result<Transcript> {
     transcript.activity.sort_unstable();
     transcript.prompts.sort_by_key(|prompt| prompt.at);
     transcript.prompts.dedup_by_key(|prompt| prompt.at);
+    for prompt in &mut transcript.prompts {
+        let calls = notified.get(&prompt.at).into_iter().flatten();
+        prompt.finished = calls.filter_map(|id| background.get(id)).flatten().cloned().collect();
+    }
     Ok(transcript)
+}
+
+/// The calls that started the background tasks in a notification, or `SUBAGENT`.
+fn notified_calls(content: &str) -> Vec<String> {
+    let tasks = content.split("<task-notification>").skip(1);
+    tasks
+        .filter_map(|task| {
+            // These can lack the call, or name a later message to the subagent.
+            if task.contains("<summary>Agent ") {
+                return Some(SUBAGENT.to_owned());
+            }
+            Some(task.split_once("<tool-use-id>")?.1.split_once('<')?.0.to_owned())
+        })
+        .collect()
 }
 
 pub fn parse_time(text: &str) -> Option<Ms> {
@@ -348,6 +382,29 @@ mod tests {
             ]
         );
         assert_eq!((parsed.session_id.as_str(), parsed.cwd.as_str()), ("s", "/a/Git/p"));
+    }
+
+    #[test]
+    fn a_notification_names_the_command_that_finished() {
+        let notification = |second, tasks: &[&str]| {
+            let tags: String =
+                tasks.iter().map(|task| format!("<task-notification>{task}</task-notification>")).collect();
+            format!(
+                r#"{{"type":"user","timestamp":"{}","turnOrigin":"task_notification","message":{{"content":"{tags}"}}}}"#,
+                at(second)
+            )
+        };
+        let parsed = transcript(&[
+            call(1, "a", "Bash", "pytest secret | tail"),
+            result(2, "a", false, ""),
+            notification(
+                5,
+                &["<tool-use-id>a</tool-use-id>", "<task-id>x</task-id><summary>Agent y finished</summary>"],
+            ),
+            notification(6, &["<tool-use-id>missing</tool-use-id>"]),
+        ]);
+        let finished: Vec<_> = parsed.prompts.iter().map(|prompt| prompt.finished.join(" | ")).collect();
+        assert_eq!(finished, ["pytest | tail | (subagent)", ""]);
     }
 
     #[test]

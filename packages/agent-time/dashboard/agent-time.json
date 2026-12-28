@@ -1094,7 +1094,7 @@
       "id": 11,
       "type": "state-timeline",
       "title": "Session trace (click a session above)",
-      "description": "The first row is what the main session was doing. Below it is every slow command, including those of subagents, in the order they started. Pick a session in the table above. Drag to zoom in; a step that started before the visible range is not shown.",
+      "description": "The first row is what the main session was doing. Hover over a background wait to see the command it waited for. Below it is every slow command, including those of subagents, in the order they started. Pick a session in the table above. Drag to zoom in; a step that started before the visible range is not shown.",
       "datasource": {
         "type": "loki",
         "uid": "${datasource}"
@@ -1115,7 +1115,7 @@
           "queryType": "range",
           "maxLines": 5000,
           "legendFormat": "",
-          "expr": "{service_name=\"agent-time\",kind=~\"state|command\"} | session_id=\"$session\" | kind=\"state\" or seconds > $slow | label_format ended=`{{ unixToTime (printf \"%d\" (add (int (unixEpochMillis __timestamp__)) (int (mulf (float64 .seconds) 1000)))) | date \"2006-01-02T15:04:05.000Z07:00\" }}`, row=`{{ if eq .kind \"state\" }}Session{{ else }}{{ printf \"%.1f\" (float64 .seconds) }} s  {{ trunc 48 .commands }}{{ end }}`, operation=`{{ if eq .kind \"state\" }}{{ .state }}{{ else if eq .agent \"subagent\" }}subagent{{ else }}command{{ end }}{{ if eq .result \"failure\" }}, failed{{ end }}`"
+          "expr": "{service_name=\"agent-time\",kind=~\"state|command\"} | session_id=\"$session\" | kind=\"state\" or seconds > $slow | label_format ended=`{{ unixToTime (printf \"%d\" (add (int (unixEpochMillis __timestamp__)) (int (mulf (float64 .seconds) 1000)))) | date \"2006-01-02T15:04:05.000Z07:00\" }}`, row=`{{ if eq .kind \"state\" }}Session{{ else }}{{ printf \"%.1f\" (float64 .seconds) }} s  {{ trunc 48 .commands }}{{ end }}`, operation=`{{ if eq .kind \"state\" }}{{ .state }}{{ if .commands }}: {{ trunc 100 .commands }}{{ end }}{{ else if eq .agent \"subagent\" }}subagent{{ else }}command{{ end }}{{ if eq .result \"failure\" }}, failed{{ end }}`"
         }
       ],
       "fieldConfig": {
@@ -1180,6 +1180,16 @@
                 "subagent, failed": {
                   "color": "#7C2EA3",
                   "index": 21
+                }
+              }
+            },
+            {
+              "type": "regex",
+              "options": {
+                "pattern": "^background: .*",
+                "result": {
+                  "color": "#FADE2A",
+                  "index": 22
                 }
               }
             }

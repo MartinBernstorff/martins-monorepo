@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS files (
 CREATE TABLE IF NOT EXISTS states (
     session_id TEXT NOT NULL, start_ms INTEGER NOT NULL, end_ms INTEGER NOT NULL, state TEXT NOT NULL,
     wait_ms INTEGER NOT NULL, project TEXT NOT NULL, branch TEXT NOT NULL, sleep_known INTEGER NOT NULL,
-    loki TEXT NOT NULL, PRIMARY KEY (session_id, start_ms)
+    loki TEXT NOT NULL, commands TEXT NOT NULL DEFAULT '', PRIMARY KEY (session_id, start_ms)
 ) STRICT;
 CREATE TABLE IF NOT EXISTS commands (
     call_id TEXT PRIMARY KEY, session_id TEXT NOT NULL, agent TEXT NOT NULL, start_ms INTEGER NOT NULL,
@@ -77,6 +77,7 @@ pub struct StateRow {
     pub project: String,
     pub branch: String,
     pub sleep_known: bool,
+    pub commands: String,
 }
 
 /// Has no command text, so that nothing can send it.
@@ -107,6 +108,10 @@ impl Store {
         connection.busy_timeout(std::time::Duration::from_secs(30))?;
         connection.pragma_update(None, "journal_mode", "WAL")?;
         connection.execute_batch(SCHEMA)?;
+        // Databases from before states had commands.
+        if !connection.column_exists(None, "states", "commands")? {
+            connection.execute_batch("ALTER TABLE states ADD COLUMN commands TEXT NOT NULL DEFAULT ''")?;
+        }
         Ok(Self { connection })
     }
 
@@ -185,7 +190,7 @@ impl Store {
             .query_row([session.id], |row| Ok((row.get(0)?, row.get(1)?)))?;
         self.connection.prepare_cached("DELETE FROM states WHERE session_id = ?")?.execute([session.id])?;
         let mut insert =
-            self.connection.prepare_cached("INSERT INTO states VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")?;
+            self.connection.prepare_cached("INSERT INTO states VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")?;
         for piece in pieces {
             let Interval { start, end } = piece.time;
             let old = too_old_until.clamp(start, end);
@@ -201,7 +206,8 @@ impl Store {
                         session.project,
                         piece.branch,
                         sleep.covers(piece.time),
-                        loki
+                        loki,
+                        piece.commands.join(NAME_SEPARATOR)
                     ])?;
                 }
             }
@@ -259,7 +265,7 @@ impl Store {
 
     fn states(&self, filter: &str, params: impl rusqlite::Params) -> Result<Vec<StateRow>> {
         let mut query = self.connection.prepare(&format!(
-            "SELECT session_id, start_ms, end_ms, state, wait_ms, project, branch, sleep_known
+            "SELECT session_id, start_ms, end_ms, state, wait_ms, project, branch, sleep_known, commands
              FROM states WHERE {filter} ORDER BY start_ms, session_id"
         ))?;
         let rows = query.query_map(params, |row: &Row| {
@@ -271,6 +277,7 @@ impl Store {
                 project: row.get(5)?,
                 branch: row.get(6)?,
                 sleep_known: row.get(7)?,
+                commands: row.get(8)?,
             })
         })?;
         Ok(rows.collect::<rusqlite::Result<_>>()?)
@@ -354,7 +361,13 @@ mod tests {
     }
 
     fn piece(start: Ms, end: Ms, state: State) -> Piece {
-        Piece { time: Interval { start, end }, state, wait: end - start, branch: String::new() }
+        Piece {
+            time: Interval { start, end },
+            state,
+            wait: end - start,
+            branch: String::new(),
+            commands: Vec::new(),
+        }
     }
 
     fn pending(store: &Store) -> Vec<(Ms, Ms)> {

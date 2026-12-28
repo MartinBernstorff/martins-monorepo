@@ -69,6 +69,8 @@ pub struct Piece {
     /// Length of the whole wait this is a piece of, including sleep and before splitting.
     pub wait: Ms,
     pub branch: String,
+    /// What a `background` piece was waiting for, when known.
+    pub commands: Vec<String>,
 }
 
 #[derive(Debug, Default, PartialEq)]
@@ -125,7 +127,13 @@ pub fn build(
             },
         };
         let time = Interval { start: end, end: next.at };
-        segments.push(Piece { time, state, wait: time.end - time.start, branch: prompt.branch.clone() });
+        segments.push(Piece {
+            time,
+            state,
+            wait: time.end - time.start,
+            branch: prompt.branch.clone(),
+            commands: next.finished.clone(),
+        });
     }
     let pieces = segments
         .into_iter()
@@ -160,7 +168,7 @@ fn turn_segments(transcript: &Transcript, turn: Interval, branch: &str) -> Vec<P
             .unwrap_or(State::Model);
         match pieces.last_mut() {
             Some(last) if last.state == state => last.time.end = time.end,
-            _ => pieces.push(Piece { time, state, wait: 0, branch: branch.to_owned() }),
+            _ => pieces.push(Piece { time, state, wait: 0, branch: branch.to_owned(), commands: Vec::new() }),
         }
     }
     for piece in &mut pieces {
@@ -178,7 +186,7 @@ fn with_sleep(piece: Piece, sleeps: &[Interval]) -> Vec<Piece> {
         let start = sleep.start.max(at);
         let end = sleep.end.min(piece.time.end);
         pieces.push(part(at, start, piece.state));
-        pieces.push(part(start, end, State::Asleep));
+        pieces.push(Piece { commands: Vec::new(), ..part(start, end, State::Asleep) });
         at = end;
     }
     pieces.push(part(at, piece.time.end, piece.state));
@@ -206,7 +214,7 @@ mod tests {
     }
 
     fn prompt(at: Ms, origin: Origin) -> Prompt {
-        Prompt { at, origin, branch: "main".to_owned() }
+        Prompt { at, origin, branch: "main".to_owned(), finished: Vec::new() }
     }
 
     fn call(kind: ToolKind, start: Ms, end: Ms) -> ToolCall {
@@ -297,6 +305,24 @@ mod tests {
         assert_eq!(gap(Origin::T3, Sender::Human), (100, 300, State::Human));
         assert_eq!(gap(Origin::T3, Sender::External), (100, 300, State::External));
         assert_eq!(gap(Origin::T3, Sender::Unknown), (100, 300, State::Unknown));
+    }
+
+    #[test]
+    fn a_background_wait_has_the_command_but_sleep_does_not() {
+        let mut transcript = turn();
+        let finished = vec!["pytest".to_owned()];
+        transcript.prompts.push(Prompt { finished, ..prompt(300, Origin::TaskNotification) });
+        let timeline = build(&transcript, unused, &[span(150, 200)], NOW);
+        let commands: Vec<_> = timeline.pieces.iter().map(|p| (p.state, p.commands.join(" | "))).collect();
+        assert_eq!(
+            commands,
+            [
+                (State::Model, String::new()),
+                (State::Background, "pytest".to_owned()),
+                (State::Asleep, String::new()),
+                (State::Background, "pytest".to_owned()),
+            ]
+        );
     }
 
     #[test]

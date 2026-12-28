@@ -17,7 +17,7 @@ The job runs every 5 minutes through pitchfork, configured in the dotfiles repo.
 
 Click a session in the dashboard's Sessions table. The dashboard zooms to that session, and Session trace shows it from left to right:
 
-- The first row is what the main session was doing, coloured by state.
+- The first row is what the main session was doing, coloured by state. Hover over a background wait to see the command it waited for.
 - Each row below is one slow command, in the order they started. Orange is the main session, purple a subagent, and dark red or dark purple failed. Change how slow with "Trace commands over".
 
 The command tables below the trace also show only that session. Clear the Session field to see everything again.
@@ -47,6 +47,7 @@ Main sessions only. Each moment has the first state that matches:
 
 - Pieces are split at the hour. Each piece keeps the length of its whole wait, including sleep, so a piece of an overnight wait still counts as a wait of more than an hour.
 - A running turn is only reported up to what can no longer change. The time after the last turn is reported once the next message arrives.
+- A `background` wait has the names of the command that ended it, or `(subagent)`. Waits inside a turn, such as for another thread, have none. Neither do waits sent to Loki before 28 December 2026.
 - T3 marks its own and my messages alike in the transcripts, so the sender comes from its database.
 
 ## Command names

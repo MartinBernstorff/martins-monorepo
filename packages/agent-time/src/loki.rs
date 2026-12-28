@@ -35,8 +35,22 @@ fn seconds(ms: Ms) -> String {
     format!("{}.{:03}", ms / 1_000, ms % 1_000)
 }
 
+fn shorten(names: &str) -> String {
+    names.chars().take(MAX_NAMES_LENGTH).collect()
+}
+
 fn state_event(host: &str, row: &StateRow) -> Event {
     let length = seconds(row.time.end - row.time.start);
+    let mut metadata = json!({
+        "seconds": length,
+        "wait_seconds": seconds(row.wait),
+        "session_id": row.session_id,
+        "branch": row.branch,
+        "sleep": if row.sleep_known { "known" } else { "unknown" },
+    });
+    if !row.commands.is_empty() {
+        metadata["commands"] = shorten(&row.commands).into();
+    }
     Event {
         labels: BTreeMap::from([
             ("service_name", SERVICE.to_owned()),
@@ -48,20 +62,14 @@ fn state_event(host: &str, row: &StateRow) -> Event {
         // LogQL ranges exclude their start, so a piece from exactly 10:00 would count as 9 to 10.
         at: row.time.start + 1,
         line: format!("{} {length}s", row.state),
-        metadata: json!({
-            "seconds": length,
-            "wait_seconds": seconds(row.wait),
-            "session_id": row.session_id,
-            "branch": row.branch,
-            "sleep": if row.sleep_known { "known" } else { "unknown" },
-        }),
+        metadata,
     }
 }
 
 fn command_event(host: &str, groups: &Groups, row: &CommandRow) -> Event {
     let names: String = match row.names.as_str() {
         "" => "<builtin>".to_owned(),
-        names => names.chars().take(MAX_NAMES_LENGTH).collect(),
+        names => shorten(names),
     };
     Event {
         labels: BTreeMap::from([
@@ -145,7 +153,10 @@ mod tests {
             project: "p".to_owned(),
             branch: "b".to_owned(),
             sleep_known: false,
+            commands: if name == "background" { "pytest".to_owned() } else { String::new() },
         };
+        let waiting = state_event("mac", &state(1, "background"));
+        assert_eq!(waiting.metadata["commands"], "pytest");
         let rows = [state(1, "human"), state(2, "model"), state(3, "human")];
         let body = body(rows.iter().map(|row| state_event("mac", row)));
         let streams = body["streams"].as_array().unwrap();
