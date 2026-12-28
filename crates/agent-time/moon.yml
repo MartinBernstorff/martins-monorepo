@@ -1,0 +1,12 @@
+language: "rust"
+layer: "application"
+tags: ["crate"]
+
+tasks:
+  # Puts agent-time in ~/.cargo/bin, where the scheduled job runs it from.
+  install:
+    command: "cargo install --locked --path ."
+    toolchains: ["system"]
+    options:
+      cache: false
+      runInCI: false
