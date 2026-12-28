@@ -9,6 +9,11 @@ fileGroups:
     - "!**/node_modules/**"
     - "!**/dist/**"
     - ".oxlintrc.json"
+  cargo:
+    - "Cargo.toml"
+    - "Cargo.lock"
+    - "rust-toolchain.toml"
+    - "crates/*/Cargo.toml"
 
 tasks:
   # --- checks (run by `full` and `moon ci`) ---
@@ -25,6 +30,7 @@ tasks:
       - "**/*"
       - "!**/node_modules/**"
       - "!**/dist/**"
+      - "!target/**"
     options:
       # oxfmt reads every file; hashing all of them costs more than re-running.
       cache: false
@@ -54,6 +60,47 @@ tasks:
       - "!**/node_modules/**"
       - "!**/dist/**"
 
+  # --- Rust checks that span the whole Cargo workspace (docs/rust.md) ---
+
+  # No comments, no primitives, no lint suppressions, no hidden items; every crate inherits the lints.
+  rust-policy:
+    command: "cargo run --quiet --locked --package rust-policy"
+    toolchains: ["system"]
+    inputs:
+      - "@group(cargo)"
+      - "**/*.rs"
+      - "**/{clippy,.clippy}.toml"
+      - "**/.cargo/*"
+      - "!**/node_modules/**"
+      - "!target/**"
+
+  rust-format:
+    command: "cargo fmt --all --check"
+    toolchains: ["system"]
+    inputs:
+      - "@group(cargo)"
+      - "crates/**/*.rs"
+
+  # Licenses, sources, duplicate versions and security advisories of third-party crates.
+  rust-deny:
+    command: "cargo-deny --locked --all-features check"
+    toolchains: ["system"]
+    inputs:
+      - "@group(cargo)"
+      - "deny.toml"
+      - ".prototools"
+    options:
+      # The advisory database changes without any input changing.
+      cache: false
+
+  rust-unused-dependencies:
+    command: "cargo-machete crates"
+    toolchains: ["system"]
+    inputs:
+      - "@group(cargo)"
+      - "crates/**/*.rs"
+      - ".prototools"
+
   # --- auto-fixers (phase-1 only; never in CI) ---
 
   lint-fix:
@@ -71,6 +118,13 @@ tasks:
       cache: false
       runInCI: false
 
+  rust-format-fix:
+    command: "cargo fmt --all"
+    toolchains: ["system"]
+    options:
+      cache: false
+      runInCI: false
+
   # --- aggregates (`moon run :phase-1` / `moon run :full` run them in every project) ---
 
   # Fast enough for a pre-commit hook. Auto-fixes lint and formatting.
@@ -78,6 +132,8 @@ tasks:
     deps:
       - "~:lint-fix"
       - "~:format-fix"
+      - "~:rust-format-fix"
+      - "~:rust-policy"
     options:
       runInCI: false
 
@@ -88,3 +144,7 @@ tasks:
       - "~:format"
       - "~:actionlint"
       - "~:boundaries"
+      - "~:rust-policy"
+      - "~:rust-format"
+      - "~:rust-deny"
+      - "~:rust-unused-dependencies"

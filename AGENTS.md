@@ -1,11 +1,12 @@
 # Agent instructions
 
-TypeScript-only monorepo of purely-frontend web apps and shared packages. moon + pnpm.
+Monorepo of purely-frontend TypeScript web apps, shared packages, and Rust command-line tools. moon + pnpm + cargo.
 
 ## Layout
 
 - `apps/<app>`: deployable web apps (React + Vite).
 - `packages/<pkg>`: shared packages (e.g. `packages/ui-lib`). Source-only: apps import package TypeScript source directly via the package's `exports`; there is no build step.
+- `crates/<crate>`: Rust crates, one Cargo workspace. See [Rust conventions](#rust-conventions).
 - `docs/`: repo-wide docs. Each project also has its own `docs/` folder.
 
 ## Tasks
@@ -25,6 +26,8 @@ TypeScript-only monorepo of purely-frontend web apps and shared packages. moon +
 
 ## Adding a project
 
+For a Rust crate, follow `docs/rust.md` instead.
+
 1. Create `apps/<name>` or `packages/<name>` with a `package.json`, `tsconfig.json` extending `../../tsconfig.base.json`, a `moon.yml`, and a `docs/` folder.
 2. moon discovers it automatically (`.moon/workspace.yml` globs `apps/*` and `packages/*`); its project id is the directory name.
 3. If an app consumes a package, add it as a `workspace:*` dependency, list it under `dependsOn` in the app's `moon.yml`, and add the package's `src/**/*` to the app's `sources` file group.
@@ -37,7 +40,7 @@ Enforced by `moon run root:boundaries`, part of `full`/`moon ci`. It first runs 
 
 - Each project imports only its own files and the `exports` entry files of the workspace packages declared in its `package.json`. Deep imports into another project's internals fail.
 - Apps are never dependencies. Share code by moving it into a package.
-- Every source file (`.ts`, `.tsx`, `.js`, …) must live inside a project in `apps/` or `packages/`. A source file anywhere else fails the check.
+- Every TypeScript or JavaScript source file must live inside a project in `apps/` or `packages/`. A source file anywhere else fails the check.
 - No circular imports, unresolved imports, or imports of packages missing from the project's `package.json`.
 - `rev-dep.config.json` is generated, never hand-edited: it must exactly match the config derived from the workspace (one rev-dep workspace per project). Adding a project without regenerating it, or loosening a rule by hand, fails the check.
 
@@ -55,6 +58,14 @@ Enforced by `moon run root:boundaries`, part of `full`/`moon ci`. It first runs 
   type UserId = z.infer<typeof UserIdSchema>;
   function getUser(id: UserId) {} // Good
   ```
+
+## Rust conventions
+
+Read `docs/rust.md` before writing Rust. Enforced by `<crate>:lint` and `root:rust-policy`.
+
+- No primitives in declarations (parameters, returns, fields, variants, constants, bounds): use a newtype with one private field. Primitives enter through `From`/`TryFrom`/`FromStr` and leave through `AsRef`/`Display`. Function bodies may use them, and a predicate may return `bool`.
+- No comments, doc comments included, and no `#[allow]`/`#[expect]`. The exception is the same as for TypeScript: a human's `Approved by: @<github-username>`. Never add an approval yourself; ask the human.
+- Every rustc and clippy lint is denied, `restriction` included: no `unwrap`, no `as`, no panics, no unchecked arithmetic outside tests. Fix the code; do not loosen `Cargo.toml`, `clippy.toml` or `deny.toml` without asking.
 
 ## React conventions
 

@@ -1,0 +1,33 @@
+[package]
+name = "rust-policy"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+description = "Checks the Rust conventions that clippy cannot: no primitives, no comments, no suppressions."
+keywords = ["lint", "newtype", "conventions"]
+categories = ["development-tools"]
+readme = "docs/README.md"
+
+[dependencies]
+derive_more = { version = "2.1.1", features = ["display", "from", "into_iterator", "as_ref"] }
+proc-macro2 = { version = "1.0.113", features = ["span-locations"] }
+ra-ap-rustc_lexer = "0.193.0"
+syn = { version = "3.0.12", default-features = false, features = [
+  "full",
+  "visit",
+  "parsing",
+  "printing",
+  "proc-macro",
+  "clone-impls",
+] }
+thiserror = "2.0.27"
+toml = "1.2.3"
+
+[dev-dependencies]
+tempfile = "3.27.0"
+
+[lints]
+workspace = true

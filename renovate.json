@@ -21,6 +21,23 @@
     },
     {
       "customType": "regex",
+      "description": "cargo-deny pinned in .prototools",
+      "managerFilePatterns": ["/^\\.prototools$/"],
+      "matchStrings": ["(?m)^cargo-deny = \"(?<currentValue>\\d[^\"]*)\""],
+      "datasourceTemplate": "github-releases",
+      "depNameTemplate": "EmbarkStudios/cargo-deny"
+    },
+    {
+      "customType": "regex",
+      "description": "cargo-machete pinned in .prototools",
+      "managerFilePatterns": ["/^\\.prototools$/"],
+      "matchStrings": ["(?m)^cargo-machete = \"(?<currentValue>\\d[^\"]*)\""],
+      "datasourceTemplate": "github-releases",
+      "depNameTemplate": "bnjbvr/cargo-machete",
+      "extractVersionTemplate": "^v(?<version>.+)$"
+    },
+    {
+      "customType": "regex",
       "description": "moon pinned in .prototools",
       "managerFilePatterns": ["/^\\.prototools$/"],
       "matchStrings": ["(?m)^moon = \"(?<currentValue>\\d[^\"]*)\""],

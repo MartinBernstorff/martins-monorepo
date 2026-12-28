@@ -1,0 +1,42 @@
+# Tasks every Rust crate inherits (`language: "rust"` in its moon.yml).
+# Format, policy and dependency checks span the workspace and live in the root moon.yml.
+inheritedBy:
+  languages: ["rust"]
+
+fileGroups:
+  crate:
+    - "src/**/*"
+    - "tests/**/*"
+    # documator runs the example in its readme as a test.
+    - "docs/**/*"
+    - "Cargo.toml"
+    - "/Cargo.toml"
+    - "/Cargo.lock"
+    - "/clippy.toml"
+    - "/rust-toolchain.toml"
+
+tasks:
+  lint:
+    command: "cargo clippy --quiet --locked --package $project --all-targets --all-features -- --deny warnings"
+    toolchains: ["system"]
+    inputs:
+      - "@group(crate)"
+
+  test:
+    command: "cargo test --quiet --locked --package $project --all-features"
+    toolchains: ["system"]
+    inputs:
+      - "@group(crate)"
+
+  # Fast enough for a pre-commit hook.
+  phase-1:
+    deps:
+      - "~:lint"
+    options:
+      runInCI: false
+
+  # Everything, check-only.
+  full:
+    deps:
+      - "~:lint"
+      - "~:test"
