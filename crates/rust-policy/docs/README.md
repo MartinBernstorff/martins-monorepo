@@ -2,7 +2,7 @@
 
 Checks the [Rust conventions](../../../docs/rust.md) that clippy cannot. Run it with `moon run root:rust-policy`.
 
-It reads every file git tracks or would track, prints each violation as `file:line:column: [rule] message`, and exits 1 if there are any.
+It reads every file git tracks or would track, except those in `packages/agent-time` ([why](../../../docs/rust.md#exception)), prints each violation as `file:line:column: [rule] message`, and exits 1 if there are any.
 
 | Rule              | Rejects                                                                                    |
 | ----------------- | ------------------------------------------------------------------------------------------ |

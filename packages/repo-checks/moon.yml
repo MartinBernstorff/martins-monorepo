@@ -38,6 +38,7 @@ tasks:
       - "/**/*"
       - "!/**/node_modules/**"
       - "!/**/dist/**"
+      - "!/**/target/**"
     options:
       runFromWorkspaceRoot: true
       cache: false

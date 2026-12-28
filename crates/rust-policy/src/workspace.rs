@@ -77,6 +77,9 @@ fn repo_files() -> Result<RepoFiles, PolicyError> {
 }
 
 fn check_file(file: &RepoPath) -> Result<Findings, PolicyError> {
+    if awaits_migration(file) {
+        return Ok(Findings::default());
+    }
     let path = Path::new(file.as_ref());
     let is_in_a_crate = path.starts_with("crates") && path.components().count() > 2;
     let is_rust = path.extension().is_some_and(|extension| extension == "rs");
@@ -109,6 +112,10 @@ fn at_start(problem: Problem) -> Findings {
         position: Position::START,
         problem,
     })
+}
+
+fn awaits_migration(file: &RepoPath) -> bool {
+    Path::new(file.as_ref()).starts_with("packages/agent-time")
 }
 
 fn overrides_lints(file: &RepoPath) -> bool {

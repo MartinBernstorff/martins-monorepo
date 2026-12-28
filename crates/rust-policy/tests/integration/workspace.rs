@@ -52,6 +52,18 @@ fn rust_outside_a_crate_is_rejected() {
 }
 
 #[test]
+fn only_agent_time_is_exempt_until_it_moves_to_a_crate() {
+    let exempt =
+        Repository::new().with("packages/agent-time/src/main.rs".into(), "// why\n".into());
+    assert_eq!(exempt.violations(), "".into());
+    assert_reported(
+        "packages/agent-time-2/src/main.rs".into(),
+        "".into(),
+        &"[crates-only]".into(),
+    );
+}
+
+#[test]
 fn every_violation_in_the_repository_is_reported_with_its_position() {
     let repository = Repository::new()
         .with(
