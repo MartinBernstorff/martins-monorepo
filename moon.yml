@@ -8,6 +8,7 @@ fileGroups:
     - "**/*.{ts,tsx,js,mjs}"
     - "!**/node_modules/**"
     - "!**/dist/**"
+    - "!**/target/**"
     - ".oxlintrc.json"
 
 tasks:
@@ -25,6 +26,7 @@ tasks:
       - "**/*"
       - "!**/node_modules/**"
       - "!**/dist/**"
+      - "!**/target/**"
     options:
       # oxfmt reads every file; hashing all of them costs more than re-running.
       cache: false
@@ -53,6 +55,7 @@ tasks:
       - "packages/**/*"
       - "!**/node_modules/**"
       - "!**/dist/**"
+      - "!**/target/**"
 
   # --- auto-fixers (phase-1 only; never in CI) ---
 
