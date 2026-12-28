@@ -4,15 +4,15 @@ Checks the [Rust conventions](../../../docs/rust.md) that clippy cannot. Run it 
 
 It reads every file git tracks or would track, prints each violation as `file:line:column: [rule] message`, and exits 1 if there are any.
 
-| Rule              | Rejects                                                                   |
-| ----------------- | ------------------------------------------------------------------------- |
-| `no-primitives`   | A primitive in a declaration, or a newtype whose field is not private     |
-| `no-comments`     | A comment or doc attribute without an approval                            |
+| Rule              | Rejects                                                                                    |
+| ----------------- | ------------------------------------------------------------------------------------------ |
+| `no-primitives`   | A primitive in a declaration, or a newtype whose field is not private                      |
+| `no-comments`     | A comment or doc attribute without an approval                                             |
 | `no-suppressions` | `allow`, `expect` or `warn` without an approved reason; `#[clippy::…]` and `#[rustfmt::…]` |
-| `no-hidden-items` | A macro that declares items or types; `#[path]` on a module |
-| `inherit-lints`   | A crate without `[lints] workspace = true`; nested clippy or cargo config |
-| `crates-only`     | A `.rs` file outside `crates/<name>/`                                     |
-| `parse`           | A file that is not valid Rust                                             |
+| `no-hidden-items` | A macro that declares items or types; `#[path]` on a module                                |
+| `inherit-lints`   | A crate without `[lints] workspace = true`; nested clippy or cargo config                  |
+| `crates-only`     | A `.rs` file outside `crates/<name>/`                                                      |
+| `parse`           | A file that is not valid Rust                                                              |
 
 An approval is `Approved by: @<github-username>`.
 
