@@ -139,3 +139,23 @@ test("hides the Kbd hint on mobile", () => {
 
   expect(button.querySelector("[data-slot=hotkey-hint]")).toBeNull();
 });
+
+test("a disabled hotkey leaves the button clickable but ignores and hides the shortcut", async () => {
+  stubMobile(false);
+  const user = userEvent.setup();
+  const onClick = vi.fn<() => void>();
+  renderOnMac(
+    <HotkeyButton hotkey="Mod+S" hotkeyEnabled={false} onClick={onClick}>
+      Save
+    </HotkeyButton>,
+  );
+  const button = screen.getByRole("button", { name: "Save" });
+
+  await user.keyboard("{Meta>}s{/Meta}");
+  expect(onClick).not.toHaveBeenCalled();
+  expect(button.querySelector("[data-slot=hotkey-hint]")).toBeNull();
+  expect(button.getAttribute("aria-keyshortcuts")).toBeNull();
+
+  await user.click(button);
+  expect(onClick).toHaveBeenCalledOnce();
+});

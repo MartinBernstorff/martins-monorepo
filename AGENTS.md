@@ -6,7 +6,7 @@ Sections marked with a scope (such as "TypeScript projects") apply only to those
 
 ## Layout
 
-- `apps/<app>`: deployable apps. All are web apps (React + Vite) so far.
+- `apps/<app>`: deployable apps. All are web apps (React + Vite) so far. An app that needs a backend keeps it in `apps/<app>/server`.
 - `packages/<pkg>`: shared packages (e.g. `packages/ui-lib`) and tools (e.g. `packages/repo-checks`, or `packages/agent-time`, a Rust tool that will move to `crates/`). TypeScript packages are source-only: apps import their source directly via the package's `exports`; there is no build step.
 - `crates/<crate>`: Rust crates, one Cargo workspace. See [Rust conventions](#rust-conventions-crates).
 - `docs/`: repo-wide docs. Each project also has its own `docs/` folder.

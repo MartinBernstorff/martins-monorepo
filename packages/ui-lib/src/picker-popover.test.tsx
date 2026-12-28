@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { expect, test } from "vitest";
@@ -70,7 +70,10 @@ test("picking a selected option reports it, so the caller can remove it", async 
 test("with number hotkeys, a digit picks that option and closes, even while the search has focus", async () => {
   const user = userEvent.setup();
   render(<FruitPicker closeOnPick numberHotkeys />);
-  await screen.findByPlaceholderText("Pick fruit…");
+  const search = await screen.findByPlaceholderText("Pick fruit…");
+  await waitFor(() => {
+    expect(document.activeElement).toBe(search);
+  });
 
   await user.keyboard("3");
 
@@ -82,6 +85,9 @@ test("without number hotkeys, a digit is typed into the search", async () => {
   const user = userEvent.setup();
   render(<FruitPicker closeOnPick />);
   const search = await screen.findByPlaceholderText("Pick fruit…");
+  await waitFor(() => {
+    expect(document.activeElement).toBe(search);
+  });
 
   await user.keyboard("3");
 
