@@ -7,7 +7,7 @@ Sections marked with a scope (such as "TypeScript projects") apply only to those
 ## Layout
 
 - `apps/<app>`: deployable apps. All are web apps (React + Vite) so far.
-- `packages/<pkg>`: shared packages (e.g. `packages/ui-lib`) and tools (e.g. `packages/repo-checks`). TypeScript packages are source-only: apps import their source directly via the package's `exports`; there is no build step.
+- `packages/<pkg>`: shared packages (e.g. `packages/ui-lib`) and tools (e.g. `packages/repo-checks`, or `packages/agent-time` in Rust). TypeScript packages are source-only: apps import their source directly via the package's `exports`; there is no build step.
 - `docs/`: repo-wide docs. Each project also has its own `docs/` folder.
 
 ## Tasks
