@@ -12,7 +12,7 @@ if [ -n "$(git status --porcelain)" ]; then
   exit 1
 fi
 
-ssh_options=(-o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$here/known_hosts")
+ssh_options=(-o BatchMode=yes -o ConnectTimeout=15 -o ServerAliveInterval=15 -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$here/known_hosts")
 export GIT_SSH_COMMAND="ssh ${ssh_options[*]}"
 
 # shellcheck disable=SC2029
