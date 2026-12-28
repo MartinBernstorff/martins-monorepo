@@ -13,7 +13,9 @@ function changeBetween(before: Topic, after: Topic): TopicChange {
     ...(before.chapter === after.chapter || after.lesson === "unwritten"
       ? {}
       : { chapter: after.chapter }),
-    ...(before.destination === after.destination ? {} : { destination: after.destination }),
+    ...(before.title === after.title ? {} : { title: after.title }),
+    ...(before.goal === after.goal ? {} : { goal: after.goal }),
+    ...(before.setAside === after.setAside ? {} : { setAside: after.setAside }),
   };
 }
 
@@ -94,6 +96,14 @@ export function createCourseCollections(api: CoursesApi) {
         queryFn: async () => await api.courses(),
         queryClient,
         getKey: (course) => course.id,
+        onUpdate: async ({ transaction, collection }) => {
+          await Promise.all(
+            transaction.mutations.map(async ({ modified: { id, mission } }) => {
+              await api.changeCourse(id, { mission });
+            }),
+          );
+          await collection.utils.refetch();
+        },
       }),
     ),
     topics: (courseId: CourseId) =>

@@ -1,5 +1,12 @@
-import { LessonSourceSchema, parseLesson } from "@martins-monorepo/course-format";
-import type { CourseId, LessonState, Problem, TopicId } from "@martins-monorepo/course-format";
+import { LessonSourceSchema, offMap, parseLesson } from "@martins-monorepo/course-format";
+import type {
+  CourseId,
+  LessonState,
+  Mission,
+  Problem,
+  Topic,
+  TopicId,
+} from "@martins-monorepo/course-format";
 import { Context, Effect, FiberMap, Layer, Ref } from "effect";
 import type { Fiber } from "effect";
 
@@ -23,30 +30,40 @@ const isFor =
   (activity: Activity): boolean =>
     activity.courseId === courseId && activity.topicId === topicId;
 
-function describeMap(topics: readonly StoredTopic[]) {
+function describeMap(topics: readonly Topic[], off: ReadonlySet<TopicId>) {
   return topics
-    .map(
-      ({ id, title, requires, completed }) =>
-        `- ${id}: ${title}${completed ? " (mastered)" : ""}${requires.length > 0 ? `, requires ${requires.join(", ")}` : ""}`,
-    )
+    .map(({ id, title, requires, completed, goal }) => {
+      const marks = [
+        ...(completed ? ["mastered"] : []),
+        ...(goal ? ["goal"] : []),
+        ...(off.has(id) ? ["not interested"] : []),
+      ];
+      return `- ${id}: ${title}${marks.length > 0 ? ` (${marks.join(", ")})` : ""}${requires.length > 0 ? `, requires ${requires.join(", ")}` : ""}`;
+    })
     .join("\n");
 }
 
 function lessonRequest(
   topic: StoredTopic,
-  topics: readonly StoredTopic[],
+  topics: readonly Topic[],
+  mission: Mission,
   sources: readonly { name: string; content: string }[],
 ) {
+  const off = offMap(topics);
   const placement = topic.own
     ? "The learner asked for this topic. List in `requires` the topics on the map that it builds on."
-    : `requires: ${topic.requires.join(", ")}`;
+    : `requires: ${topic.requires.filter((id) => !off.has(id)).join(", ")}`;
   return `Write the lesson.
 title: ${topic.title}
 slug: ${topic.id}
 ${placement}
 ${topic.question === "" ? "" : `Question it answers: ${topic.question}\n`}
+<mission>
+${mission}
+</mission>
+
 <map>
-${describeMap(topics)}
+${describeMap(topics, off)}
 </map>
 
 <sources>
@@ -105,11 +122,16 @@ export class LessonWriter extends Context.Service<
           courseId: CourseId,
           topicId: TopicId,
         ) {
-          const [topic, topics, sources] = yield* Effect.all(
-            [store.topic(courseId, topicId), store.storedTopics(courseId), store.sources(courseId)],
+          const [topic, topics, mission, sources] = yield* Effect.all(
+            [
+              store.topic(courseId, topicId),
+              store.topics(courseId, new Map()),
+              store.mission(courseId),
+              store.sources(courseId),
+            ],
             { concurrency: "unbounded" },
           );
-          const request = lessonRequest(topic, topics, sources);
+          const request = lessonRequest(topic, topics, mission, sources);
           const first = yield* draft(request);
           const { source, lesson } =
             first.lesson.problems.length === 0

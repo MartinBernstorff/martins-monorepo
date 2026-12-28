@@ -7,6 +7,8 @@ globalThis.ResizeObserver ??= class {
   disconnect() {}
 };
 
+Element.prototype.getAnimations ??= () => [];
+
 Object.defineProperties(HTMLElement.prototype, {
   clientWidth: { configurable: true, get: () => window.innerWidth },
   clientHeight: { configurable: true, get: () => window.innerHeight },

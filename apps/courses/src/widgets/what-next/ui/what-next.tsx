@@ -22,7 +22,7 @@ export function WhatNext({
 }) {
   const { topics, writeLesson, writeOwnTopic } = useCourse(courseId);
   const [showsAll, setShowsAll] = useState(false);
-  const { destination, step, ready, unwritten } = nextSteps(topics);
+  const { goalsBeyond, ready, unwritten } = nextSteps(topics);
   const room = Math.max(
     FEWEST_SUGGESTIONS,
     SUGGESTION_ROOM - ready.length,
@@ -54,13 +54,7 @@ export function WhatNext({
             <div className="min-w-0">
               <h3 className="font-semibold">{topic.title}</h3>
               <p className="text-sm">{topic.question}</p>
-              {topic.id === step ? (
-                <p className="font-medium text-sm">
-                  {topic.destination
-                    ? "Your destination"
-                    : `On the way to ${destination?.title ?? ""}`}
-                </p>
-              ) : undefined}
+              <GoalNote topic={topic} goals={goalsBeyond(topic.id)} />
               {topic.lesson === "failed" ? (
                 <p className="text-destructive-foreground! text-sm">
                   The lesson could not be written.
@@ -94,6 +88,17 @@ export function WhatNext({
       ) : undefined}
       <OwnTopicForm onSubmit={writeOwnTopic} />
     </section>
+  );
+}
+
+function GoalNote({ topic, goals }: { topic: Topic; goals: readonly Topic[] }) {
+  if (goals.length === 0) {
+    return;
+  }
+  return (
+    <p className="font-medium text-sm">
+      {topic.goal ? "Your goal" : `On the way to ${goals.map(({ title }) => title).join(", ")}`}
+    </p>
   );
 }
 

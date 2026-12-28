@@ -17,19 +17,22 @@ function opensUp(topicId: TopicId, topics: readonly Topic[]): number {
 }
 
 export function nextSteps(topics: readonly Topic[]) {
-  const destination = topics.find((topic) => topic.destination);
-  const step = destination === undefined ? undefined : pathTo(destination.id, topics)[0];
+  const ways = topics
+    .filter(({ goal }) => goal)
+    .map((goal) => ({ goal, path: new Set(pathTo(goal.id, topics)) }));
+  const goalsBeyond = (topicId: TopicId) =>
+    ways.filter(({ path }) => path.has(topicId)).map(({ goal }) => goal);
   const ranked = topics
     .filter((topic) => !topic.completed)
     .map((topic) => ({
       topic,
-      rank: topic.id === step ? Number.POSITIVE_INFINITY : opensUp(topic.id, topics),
+      goalCount: goalsBeyond(topic.id).length,
+      reach: opensUp(topic.id, topics),
     }))
-    .toSorted((a, b) => (a.rank === b.rank ? 0 : b.rank - a.rank))
+    .toSorted((a, b) => b.goalCount - a.goalCount || b.reach - a.reach)
     .map(({ topic }) => topic);
   return {
-    destination,
-    step,
+    goalsBeyond,
     ready: ranked.filter((topic) => topic.lesson === "written"),
     unwritten: ranked.filter(
       (topic) =>

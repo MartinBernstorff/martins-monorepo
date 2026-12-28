@@ -39,10 +39,10 @@ The server has no login and only listens on localhost. Put it behind something t
 
 ```
 apps/courses/courses/<course>/
-  course.json          title and topics with their prerequisites
+  course.json          title, mission and topics with their prerequisites
   sources/*.md         what Claude teaches from: scope, notes and references
   lessons/*.md         one lesson per topic
-  progress.json        what you have done and your destination (not in git)
+  progress.json        your progress, goals, set aside topics and own mission (not in git)
   sources/*.private.md sources for Claude that stay out of git, such as why you are learning this
 ```
 
@@ -57,6 +57,7 @@ To start a course, create `course.json` and at least one source. The server fill
 ```json
 {
   "title": "Databases",
+  "mission": "Find out why a query is slow, and fix it.",
   "topics": [
     { "id": "indexes", "title": "Indexes", "question": "Why is this query slow?", "requires": [] }
   ]
@@ -70,7 +71,27 @@ To start a course, create `course.json` and at least one source. The server fill
 2. `parseLesson` checks the result. If it breaks the format, Claude gets one chance to repair it.
 3. The lesson is saved, and the ideas in its `<Next>` block join the map.
 
+Claude sees the titles of other topics but never their lessons, so that it doesn't copy their style. The prompt's
+templates hold placeholders for the same reason: a concrete example there turns up in every lesson.
+
+There is no fixed outline: Claude chooses the chapters and exercises that suit the topic. A scenario only ties together
+ideas the learner has already met, in this lesson or in mastered topics.
+
 It takes about two minutes. At most two lessons are written at once. A restart forgets lessons in progress.
+
+## Shaping the map
+
+The mission under the course title tells Claude what you want to be able to do. Your edits go to `progress.json` and
+replace the public one in `course.json`. They affect new lessons only.
+
+- **Goals**: with at least one goal, the map shows your lessons, your goals and the way to them. A badge such as "+3"
+  opens what is folded after a topic. Finishing a lesson clears its goal.
+- **Set aside**: takes a topic off the map, with the topics only it leads to. Topics with a lesson, goals and what they
+  need stay. A set aside topic no longer counts as a prerequisite, so you can skip a step on the way to a goal. Claude
+  sees these topics as "not interested" and suggests nothing like them.
+- **Rename**: works for topics without a lesson. The new title goes to `course.json`.
+
+`packages/course-format/src/topic-map.ts` works out what is on the map.
 
 ## Deleting a lesson
 
@@ -90,4 +111,6 @@ Number keys answer the first unanswered exercise in the chapter, or pick from "W
 checks, `B` moves to "Because…", and the arrow keys change chapter or move around the map. `Shift+D` deletes
 a lesson after you confirm.
 
-On the map, drag to pan and pinch or `Ctrl/Cmd`+scroll to zoom. `-` and `=` zoom too, and `0` shows the whole map.
+On the map, drag to pan and pinch or `Ctrl/Cmd`+scroll to zoom. `-` and `=` zoom too, and `0` shows the whole
+map. `G` makes the topic a goal, `X` sets it aside, `P` puts one back, `R` renames it, `E` opens or folds what follows it
+and `A` shows all topics. `M` edits the mission.

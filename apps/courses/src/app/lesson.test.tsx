@@ -53,14 +53,14 @@ describe("a lesson", () => {
     await screen.findByText("What do you do?");
     await user.keyboard("{ArrowRight}");
     await waitFor(async () => {
-      const [topic] = await store.storedTopics(FLOW);
+      const [topic] = await store.topics(FLOW);
       expect(topic?.chapter).toBe(1);
     });
     await user.keyboard("f");
     expect(await screen.findByRole("heading", { name: "Kinds is done" })).toBeDefined();
     expect(await screen.findByRole("heading", { name: "Little's law" })).toBeDefined();
     await waitFor(async () => {
-      const [topic] = await store.storedTopics(FLOW);
+      const [topic] = await store.topics(FLOW);
       expect(topic).toMatchObject({ completed: true, chapter: 0 });
     });
   });

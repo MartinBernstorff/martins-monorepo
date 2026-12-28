@@ -1,5 +1,6 @@
 import {
   ChapterIndexSchema,
+  MissionSchema,
   TopicIdSchema,
   TopicSchema,
   wouldCreateCycle,
@@ -8,6 +9,7 @@ import type {
   Idea,
   LessonSource,
   LessonState,
+  Mission,
   Topic,
   TopicChange,
   TopicId,
@@ -17,6 +19,7 @@ import { z } from "zod";
 
 export const CourseContentSchema = z.strictObject({
   title: z.string(),
+  mission: MissionSchema.default(MissionSchema.parse("")),
   topics: z.array(
     z.strictObject({
       ...TopicSchema.pick({ id: true, title: true, question: true, requires: true }).shape,
@@ -29,15 +32,29 @@ type CourseContent = z.infer<typeof CourseContentSchema>;
 const TopicProgressSchema = TopicSchema.pick({ completed: true, chapter: true });
 type TopicProgress = z.infer<typeof TopicProgressSchema>;
 
-export const ProgressSchema = z.object({
-  destination: TopicIdSchema.nullable(),
-  topics: z.record(z.string(), TopicProgressSchema),
-});
+export const ProgressSchema = z
+  .object({
+    mission: MissionSchema.optional(),
+    goals: z.array(TopicIdSchema).optional(),
+    destination: TopicIdSchema.nullable().optional(),
+    setAside: z.array(TopicIdSchema).default([]),
+    topics: z.record(z.string(), TopicProgressSchema),
+  })
+  .transform(({ destination, goals, ...progress }) => ({
+    ...progress,
+    goals: goals ?? (destination === null || destination === undefined ? [] : [destination]),
+  }));
 type Progress = z.infer<typeof ProgressSchema>;
 
-export type StoredTopic = CourseContent["topics"][number] & TopicProgress;
-export type StoredCourse = Pick<CourseContent, "title"> &
-  Pick<Progress, "destination"> & { readonly topics: readonly StoredTopic[] };
+export type StoredTopic = CourseContent["topics"][number] &
+  TopicProgress &
+  Pick<Topic, "goal" | "setAside">;
+export type StoredCourse = {
+  readonly title: string;
+  readonly publicMission: Mission;
+  readonly ownMission: Mission | undefined;
+  readonly topics: readonly StoredTopic[];
+};
 
 export type WrittenLesson = {
   readonly source: LessonSource;
@@ -46,22 +63,36 @@ export type WrittenLesson = {
 };
 
 const NOT_STARTED: TopicProgress = { completed: false, chapter: ChapterIndexSchema.parse(0) };
-export const NO_PROGRESS: Progress = { destination: null, topics: {} };
+const NEW_TOPIC = { ...NOT_STARTED, goal: false, setAside: false };
+export const NO_PROGRESS: Progress = { goals: [], setAside: [], topics: {} };
 
 export const joinCourse = (content: CourseContent, progress: Progress): StoredCourse => {
   const progressByTopic = new Map(Object.entries(progress.topics));
+  const goals = new Set(progress.goals);
+  const setAside = new Set(progress.setAside);
   return {
     title: content.title,
-    destination: progress.destination,
+    publicMission: content.mission,
+    ownMission: progress.mission,
     topics: content.topics.map((topic) => {
       const { completed, chapter } = progressByTopic.get(topic.id) ?? NOT_STARTED;
-      return { ...topic, completed, chapter };
+      return {
+        ...topic,
+        completed,
+        chapter,
+        goal: goals.has(topic.id),
+        setAside: setAside.has(topic.id),
+      };
     }),
   };
 };
 
-export const contentOf = ({ title, topics }: StoredCourse): CourseContent => ({
+export const missionOf = ({ ownMission, publicMission }: StoredCourse): Mission =>
+  ownMission ?? publicMission;
+
+export const contentOf = ({ title, publicMission, topics }: StoredCourse): CourseContent => ({
   title,
+  mission: publicMission,
   topics: topics.map(({ id, title: topicTitle, question, requires, own }) => ({
     id,
     title: topicTitle,
@@ -71,8 +102,10 @@ export const contentOf = ({ title, topics }: StoredCourse): CourseContent => ({
   })),
 });
 
-export const progressOf = ({ destination, topics }: StoredCourse): Progress => ({
-  destination,
+export const progressOf = ({ ownMission, topics }: StoredCourse): Progress => ({
+  ...(ownMission === undefined ? {} : { mission: ownMission }),
+  goals: topics.filter(({ goal }) => goal).map(({ id }) => id),
+  setAside: topics.filter(({ setAside }) => setAside).map(({ id }) => id),
   topics: Object.fromEntries(
     topics
       .filter(({ completed, chapter }) => completed || chapter > 0)
@@ -84,14 +117,15 @@ export const toTopics = (
   course: StoredCourse,
   lessonState: (topicId: TopicId) => LessonState,
 ): Topic[] =>
-  course.topics.map(({ id, title, question, requires, completed, chapter }) => ({
+  course.topics.map(({ id, title, question, requires, completed, chapter, goal, setAside }) => ({
     id,
     title,
     question,
     requires,
     completed,
     chapter,
-    destination: course.destination === id,
+    goal,
+    setAside,
     lesson: lessonState(id),
   }));
 
@@ -106,13 +140,14 @@ export const changeTopic = (
   change: TopicChange,
 ): StoredCourse => {
   const completed = change.completed ?? topic.completed;
-  const chapter = change.chapter ?? topic.chapter;
-  const wanted = change.destination === true ? topic.id : course.destination;
-  const reached = completed || change.destination === false;
-  return {
-    ...replaceTopic(course, { ...topic, completed, chapter }),
-    destination: reached && wanted === topic.id ? null : wanted,
-  };
+  return replaceTopic(course, {
+    ...topic,
+    title: change.title ?? topic.title,
+    completed,
+    chapter: change.chapter ?? topic.chapter,
+    goal: !completed && (change.goal ?? topic.goal),
+    setAside: change.setAside ?? (topic.setAside && change.goal !== true),
+  });
 };
 
 const slugFor = (title: TopicTitle, taken: ReadonlySet<TopicId>): TopicId => {
@@ -132,7 +167,7 @@ const slugFor = (title: TopicTitle, taken: ReadonlySet<TopicId>): TopicId => {
 
 export const addTopic = (course: StoredCourse, title: TopicTitle) => {
   const id = slugFor(title, new Set(course.topics.map((topic) => topic.id)));
-  const topic: StoredTopic = { id, title, question: "", requires: [], own: true, ...NOT_STARTED };
+  const topic: StoredTopic = { id, title, question: "", requires: [], own: true, ...NEW_TOPIC };
   return { id, course: { ...course, topics: [...course.topics, topic] } };
 };
 
@@ -157,7 +192,7 @@ export const addLesson = (
         question,
         requires: [parent ?? topic.id],
         own: false,
-        ...NOT_STARTED,
+        ...NEW_TOPIC,
       });
     }
   }
@@ -204,8 +239,6 @@ export const removeLesson = (
   const restarted = replaceTopic(course, { ...topic, chapter: NOT_STARTED.chapter });
   return {
     ...restarted,
-    destination:
-      course.destination !== null && removed.has(course.destination) ? null : course.destination,
     topics: restarted.topics.filter(({ id }) => !removed.has(id)),
   };
 };

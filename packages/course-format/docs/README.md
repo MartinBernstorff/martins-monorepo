@@ -4,7 +4,8 @@ The format of a course, shared by the server that stores and checks lessons and 
 
 - `src/lesson.ts`: parses a lesson's markup into chapters and exercises. Problems carry a line number.
 - `src/prose.ts`: the Markdown subset allowed between and inside exercises.
-- `src/topic-map.ts`: works out from the prerequisites what is known, ready and further out.
+- `src/topic-map.ts`: works out from the prerequisites what is known, ready and further out, and from goals and
+  set aside topics what the map shows.
 - `src/course.ts`: schemas of what the server and the web app exchange.
 
 ## Lesson markup

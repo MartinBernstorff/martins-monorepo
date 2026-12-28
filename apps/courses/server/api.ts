@@ -1,4 +1,5 @@
 import {
+  CourseChangeSchema,
   CourseIdSchema,
   NewTopicSchema,
   TopicChangeSchema,
@@ -85,6 +86,11 @@ export const apiRoutes = HttpRouter.addAll(
 
     const courses = store.courses.pipe(Effect.map((all) => HttpServerResponse.jsonUnsafe(all)));
 
+    const changeCourse = Effect.gen(function* () {
+      yield* store.changeCourse(yield* courseParam, yield* body(CourseChangeSchema));
+      return noContent;
+    });
+
     const topics = Effect.gen(function* () {
       const courseId = yield* courseParam;
       const activity = yield* writer.activity(courseId);
@@ -122,6 +128,7 @@ export const apiRoutes = HttpRouter.addAll(
 
     return [
       HttpRouter.route("GET", "/api/courses", respond(courses)),
+      HttpRouter.route("PATCH", "/api/courses/:course", respond(changeCourse)),
       HttpRouter.route("GET", "/api/courses/:course/topics", respond(topics)),
       HttpRouter.route("POST", "/api/courses/:course/topics", respond(addTopic)),
       HttpRouter.route("PATCH", "/api/courses/:course/topics/:topic", respond(changeTopic)),

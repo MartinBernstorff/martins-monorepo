@@ -4,7 +4,13 @@ import {
   TopicIdSchema,
   TopicSchema,
 } from "@martins-monorepo/course-format";
-import type { CourseId, TopicChange, TopicId, TopicTitle } from "@martins-monorepo/course-format";
+import type {
+  CourseChange,
+  CourseId,
+  TopicChange,
+  TopicId,
+  TopicTitle,
+} from "@martins-monorepo/course-format";
 import { z } from "zod";
 
 const FailureSchema = z.object({ message: z.string() });
@@ -32,6 +38,9 @@ export function createCoursesApi() {
     async courses() {
       const response = await send("GET", "");
       return z.array(CourseSummarySchema).parse(await response.json());
+    },
+    async changeCourse(courseId: CourseId, change: CourseChange) {
+      await send("PATCH", `/${courseId}`, change);
     },
     async topics(courseId: CourseId) {
       const response = await send("GET", `/${courseId}/topics`);

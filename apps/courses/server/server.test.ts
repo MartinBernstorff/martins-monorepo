@@ -31,6 +31,7 @@ Text.
 
 const COURSE_CONTENT = {
   title: "Flow",
+  mission: "Learn flow.",
   topics: [
     { id: "kinds", title: "Kinds", question: "What kind?", requires: [] },
     { id: "little", title: "Little's law", question: "", requires: ["kinds"] },
@@ -53,7 +54,7 @@ const setUp = Effect.fnUntraced(function* (ask: AskClaude = answering(LESSON).as
   const root = yield* fs.makeTempDirectoryScoped({ prefix: "courses-test-" });
   const inCourse = (file: string) => paths.join(root, COURSE, file);
   yield* fs.makeDirectory(inCourse("sources"), { recursive: true });
-  yield* fs.writeFileString(inCourse("sources/TOPIC.md"), "Mission: learn flow.");
+  yield* fs.writeFileString(inCourse("sources/TOPIC.md"), "About flow.");
   yield* fs.writeFileString(inCourse("course.json"), JSON.stringify(COURSE_CONTENT));
 
   const logged: unknown[] = [];
@@ -124,7 +125,8 @@ it.layer(NodeServices.layer)("the courses server", (test) => {
         yield* write();
 
         expect(prompts).toHaveLength(1);
-        expect(prompts[0]).toContain("Mission: learn flow.");
+        expect(prompts[0]).toContain("About flow.");
+        expect(prompts[0]).toContain("<mission>\nLearn flow.\n</mission>");
         expect(prompts[0]).toContain("- little: Little's law, requires kinds");
 
         const saved = yield* topics;
@@ -137,6 +139,21 @@ it.layer(NodeServices.layer)("the courses server", (test) => {
         expect(yield* read("GET", "/topics/kinds/lesson")).toStrictEqual({
           source: `${LESSON}\n`,
         });
+      }),
+    );
+
+    test.effect("tells Claude the learner's mission, goals and what does not interest them", () =>
+      Effect.gen(function* () {
+        const { ask, prompts } = answering(LESSON);
+        const { write, send } = yield* setUp(ask);
+        yield* write();
+        yield* send("PATCH", "", { mission: "Run a clinic." });
+        yield* send("PATCH", "/topics/little", { goal: true });
+        yield* send("PATCH", "/topics/queues", { setAside: true });
+        yield* write();
+        expect(prompts[1]).toContain("<mission>\nRun a clinic.\n</mission>");
+        expect(prompts[1]).toContain("- little: Little's law (goal), requires kinds");
+        expect(prompts[1]).toContain("- queues: Queues (not interested), requires kinds");
       }),
     );
 
@@ -254,13 +271,13 @@ it.layer(NodeServices.layer)("the courses server", (test) => {
           [
             send("PATCH", "/topics/kinds", { completed: true }),
             send("PATCH", "/topics/kinds", { chapter: 3 }),
-            send("PATCH", "/topics/little", { destination: true }),
+            send("PATCH", "/topics/little", { goal: true }),
           ],
           { concurrency: "unbounded" },
         );
         expect(yield* topics).toMatchObject([
-          { completed: true, chapter: 3, destination: false },
-          { completed: false, destination: true },
+          { completed: true, chapter: 3, goal: false },
+          { completed: false, goal: true },
         ]);
         expect((yield* files(".")).filter((name) => name.endsWith(".tmp"))).toStrictEqual([]);
       }),
@@ -271,21 +288,42 @@ it.layer(NodeServices.layer)("the courses server", (test) => {
         const { send, stored } = yield* setUp();
         const before = yield* stored("course.json");
         yield* send("PATCH", "/topics/kinds", { completed: true, chapter: 1 });
-        yield* send("PATCH", "/topics/little", { destination: true });
+        yield* send("PATCH", "/topics/little", { goal: true });
+        yield* send("PATCH", "", { mission: "Mine." });
         expect(yield* stored("course.json")).toBe(before);
         expect(JSON.parse(yield* stored("progress.json"))).toStrictEqual({
-          destination: "little",
+          mission: "Mine.",
+          goals: ["little"],
+          setAside: [],
           topics: { kinds: { completed: true, chapter: 1 } },
         });
       }),
     );
 
-    test.effect("clears the destination once it is reached", () =>
+    test.effect("clears a goal once it is reached", () =>
       Effect.gen(function* () {
         const { send, topics } = yield* setUp();
-        yield* send("PATCH", "/topics/kinds", { destination: true });
+        yield* send("PATCH", "/topics/kinds", { goal: true });
         yield* send("PATCH", "/topics/kinds", { completed: true });
-        expect((yield* topics)[0]?.destination).toBe(false);
+        expect((yield* topics)[0]?.goal).toBe(false);
+      }),
+    );
+
+    test.effect("turns the destination of an older version into a goal", () =>
+      Effect.gen(function* () {
+        const { store, topics } = yield* setUp();
+        yield* store("progress.json", JSON.stringify({ destination: "little", topics: {} }));
+        expect((yield* topics).map(({ goal }) => goal)).toStrictEqual([false, true]);
+      }),
+    );
+
+    test.effect("puts a set aside topic back when it becomes a goal", () =>
+      Effect.gen(function* () {
+        const { send, topics } = yield* setUp();
+        yield* send("PATCH", "/topics/little", { setAside: true });
+        expect((yield* topics)[1]?.setAside).toBe(true);
+        yield* send("PATCH", "/topics/little", { goal: true });
+        expect((yield* topics)[1]).toMatchObject({ goal: true, setAside: false });
       }),
     );
   });

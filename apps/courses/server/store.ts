@@ -1,9 +1,11 @@
 import { CourseIdSchema, LessonSourceSchema, parseLesson } from "@martins-monorepo/course-format";
 import type {
+  CourseChange,
   CourseId,
   CourseSummary,
   LessonSource,
   LessonState,
+  Mission,
   Topic,
   TopicChange,
   TopicId,
@@ -24,6 +26,7 @@ import {
   changeTopic,
   contentOf,
   joinCourse,
+  missionOf,
   progressOf,
   removeLesson,
   toTopics,
@@ -65,9 +68,11 @@ export class CourseStore extends Context.Service<
       courseId: CourseId,
       activity: ReadonlyMap<TopicId, LessonState>,
     ) => Effect.Effect<readonly Topic[], StoreError>;
-    readonly storedTopics: (
+    readonly mission: (courseId: CourseId) => Effect.Effect<Mission, StoreError>;
+    readonly changeCourse: (
       courseId: CourseId,
-    ) => Effect.Effect<readonly StoredTopic[], StoreError>;
+      change: CourseChange,
+    ) => Effect.Effect<void, StoreError>;
     readonly topic: (
       courseId: CourseId,
       topicId: TopicId,
@@ -176,12 +181,12 @@ export class CourseStore extends Context.Service<
           if (!id.success) {
             return [];
           }
-          const content = yield* readIfPresent(courseFile(id.data));
-          if (content === null) {
-            return [];
-          }
-          const { title } = yield* decodeJson(CourseContentSchema, content);
-          return [{ id: id.data, title }];
+          return yield* read(id.data).pipe(
+            Effect.map((course) => [
+              { id: id.data, title: course.title, mission: missionOf(course) },
+            ]),
+            Effect.catchTag("NotFoundError", () => Effect.succeed([])),
+          );
         });
 
         return CourseStore.of({
@@ -202,7 +207,12 @@ export class CourseStore extends Context.Service<
             );
           }),
 
-          storedTopics: (courseId) => read(courseId).pipe(Effect.map(({ topics }) => topics)),
+          mission: (courseId) => read(courseId).pipe(Effect.map(missionOf)),
+
+          changeCourse: (courseId, { mission }) =>
+            update(courseId, (course) =>
+              Effect.succeed({ course: { ...course, ownMission: mission }, result: undefined }),
+            ),
 
           topic: (courseId, topicId) =>
             read(courseId).pipe(Effect.flatMap((course) => findTopic(course, topicId))),
