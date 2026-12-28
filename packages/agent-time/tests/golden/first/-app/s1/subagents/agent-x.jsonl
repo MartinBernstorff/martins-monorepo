@@ -1,0 +1,5 @@
+{"type": "user", "timestamp": "2026-12-22T09:00:16.000Z", "sessionId": "s1", "cwd": "/U/m/Git/app", "gitBranch": "main", "message": {"content": "task"}}
+{"type": "assistant", "timestamp": "2026-12-22T09:00:20.000Z", "sessionId": "s1", "cwd": "/U/m/Git/app", "gitBranch": "main", "message": {"content": [{"type": "text", "text": "hidden"}, {"type": "tool_use", "id": "a1", "name": "Bash", "input": {"command": "rg secret src"}}]}}
+{"type": "user", "timestamp": "2026-12-22T09:00:21.000Z", "sessionId": "s1", "cwd": "/U/m/Git/app", "gitBranch": "main", "message": {"content": [{"type": "tool_result", "tool_use_id": "a1"}]}}
+{"type": "assistant", "timestamp": "2026-12-22T09:00:22.000Z", "sessionId": "s1", "cwd": "/U/m/Git/app", "gitBranch": "main", "message": {"content": [{"type": "text", "text": "hidden"}, {"type": "tool_use", "id": "a2", "name": "Bash", "input": {"command": "cargo build --release"}}]}}
+{"type": "user", "timestamp": "2026-12-22T09:00:44.000Z", "sessionId": "s1", "cwd": "/U/m/Git/app", "gitBranch": "main", "message": {"content": [{"type": "tool_result", "tool_use_id": "a2", "is_error": false}]}}

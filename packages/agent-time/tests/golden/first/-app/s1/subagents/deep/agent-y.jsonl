@@ -1,0 +1,2 @@
+{"type": "assistant", "timestamp": "2026-12-22T09:00:30.000Z", "sessionId": "s1", "cwd": "/private/tmp", "gitBranch": "main", "message": {"content": [{"type": "text", "text": "hidden"}, {"type": "tool_use", "id": "d1", "name": "Bash", "input": {"command": "make all"}}]}}
+{"type": "user", "timestamp": "2026-12-22T09:00:31.000Z", "sessionId": "s1", "cwd": "/U/m/Git/app", "gitBranch": "main", "message": {"content": [{"type": "tool_result", "tool_use_id": "d1"}]}}
