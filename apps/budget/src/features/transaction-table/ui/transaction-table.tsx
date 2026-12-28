@@ -16,14 +16,14 @@ import {
   summarizeNames,
   useIsMobile,
   useSearchText,
-} from "@web-monorepo/ui-lib";
+} from "@martins-monorepo/ui-lib";
 import type {
   ColumnFilter,
   ColumnLayout,
   DataTableColumn,
   DataTableRow,
   FilterOption,
-} from "@web-monorepo/ui-lib";
+} from "@martins-monorepo/ui-lib";
 import { createContext, use, useRef } from "react";
 
 import {

@@ -1,5 +1,5 @@
 import type { HotkeyChord } from "@tanstack/react-hotkeys";
-import { HotkeyButton, PickerPopover } from "@web-monorepo/ui-lib";
+import { HotkeyButton, PickerPopover } from "@martins-monorepo/ui-lib";
 import { useState } from "react";
 import type { ReactNode } from "react";
 

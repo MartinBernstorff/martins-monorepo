@@ -1,4 +1,4 @@
-import { Button, HotkeyButton, formatDkk, showActionToast } from "@web-monorepo/ui-lib";
+import { Button, HotkeyButton, formatDkk, showActionToast } from "@martins-monorepo/ui-lib";
 import { useState } from "react";
 
 import {

@@ -1,11 +1,11 @@
 {
-  "name": "@web-monorepo/web",
+  "name": "@martins-monorepo/web",
   "version": "0.0.0",
   "private": true,
   "type": "module",
   "dependencies": {
+    "@martins-monorepo/ui-lib": "workspace:*",
     "@tanstack/react-db": "1.0.0-rc.1.7",
-    "@web-monorepo/ui-lib": "workspace:*",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "zod": "^4.6.7"

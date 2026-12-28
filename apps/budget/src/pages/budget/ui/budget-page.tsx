@@ -20,14 +20,14 @@ import {
   summarizeNames,
   useIsMobile,
   useSearchText,
-} from "@web-monorepo/ui-lib";
+} from "@martins-monorepo/ui-lib";
 import type {
   ColumnFilter,
   ColumnLayout,
   DataTableGrouping,
   DataTableRow,
   FilterOption,
-} from "@web-monorepo/ui-lib";
+} from "@martins-monorepo/ui-lib";
 import type { KeyboardEvent } from "react";
 import { createContext, use, useState } from "react";
 

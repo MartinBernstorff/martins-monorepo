@@ -53,7 +53,7 @@ export const isFixedByRegenerating = (problem: Problem) =>
   Problem.$is("ConfigDrift")(problem);
 
 export const formatProblem = Problem.$match({
-  MissingManifest: ({ dir }) => `${dir} has no package.json.`,
+  MissingManifest: ({ dir }) => `${dir} has JavaScript or TypeScript source but no package.json.`,
   UnknownDependency: ({ dir, dependency }) =>
     `${dir} depends on ${dependency}, which is not a workspace project.`,
   AppDependency: ({ dir, app }) =>
@@ -138,13 +138,9 @@ export const deriveRevDepConfig = (projects: readonly Project[]) => {
 
   const workspaces = projects
     .toSorted((a, b) => a.dir.localeCompare(b.dir))
-    .flatMap(({ dir, manifest }) => {
-      if (manifest === null) {
-        problems.push(Problem.MissingManifest({ dir }));
-        return [];
-      }
-      return [expectedWorkspace(dir, allowedImports(dir, manifest).toSorted())];
-    });
+    .flatMap(({ dir, manifest }) =>
+      manifest === null ? [] : [expectedWorkspace(dir, allowedImports(dir, manifest).toSorted())],
+    );
 
   return {
     config: { configVersion: "2.2", failOnEmptyWorkspace: true, workspaces },
@@ -158,13 +154,26 @@ const decodeWorkspacePaths = Schema.decodeUnknownOption(
   Schema.Struct({ workspaces: Schema.Array(Schema.Struct({ path: Schema.String })) }),
 );
 
-const uncoveredFiles = (projects: readonly Project[], files: readonly RepoFile[]) =>
-  files.filter(
-    (file) =>
-      SOURCE_FILE.test(file) &&
-      !SOURCE_FILES_EXCLUDED.some((pattern) => path.posix.matchesGlob(file, pattern)) &&
-      !projects.some((project) => file.startsWith(`${project.dir}/`)),
-  );
+const isSourceFile = (file: RepoFile) =>
+  SOURCE_FILE.test(file) &&
+  !SOURCE_FILES_EXCLUDED.some((pattern) => path.posix.matchesGlob(file, pattern));
+
+const isInProject = (file: RepoFile, { dir }: Project) => file.startsWith(`${dir}/`);
+
+const sourceFileProblems = (projects: readonly Project[], files: readonly RepoFile[]) => {
+  const sourceFiles = files.filter((file) => isSourceFile(file));
+  return [
+    ...projects
+      .filter(
+        (project) =>
+          project.manifest === null && sourceFiles.some((file) => isInProject(file, project)),
+      )
+      .map(({ dir }) => Problem.MissingManifest({ dir })),
+    ...sourceFiles
+      .filter((file) => !projects.some((project) => isInProject(file, project)))
+      .map((file) => Problem.UncoveredFile({ file })),
+  ];
+};
 
 const configProblems = (expected: RevDepConfig, actual: unknown): Problem[] => {
   if (isDeepStrictEqual(actual, expected)) {
@@ -200,7 +209,7 @@ export const checkBoundaries = ({ projects, actualConfig, files }: CheckInput) =
     config,
     problems: [
       ...problems,
-      ...uncoveredFiles(projects, files).map((file) => Problem.UncoveredFile({ file })),
+      ...sourceFileProblems(projects, files),
       ...configProblems(config, actualConfig),
     ],
   };

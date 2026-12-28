@@ -1,4 +1,4 @@
-import { HotkeyButton } from "@web-monorepo/ui-lib";
+import { HotkeyButton } from "@martins-monorepo/ui-lib";
 import { useEffect, useState } from "react";
 
 import { useSheetSyncStatus } from "../entities/budget/index.ts";

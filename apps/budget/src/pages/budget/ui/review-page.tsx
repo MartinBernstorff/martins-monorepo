@@ -5,7 +5,7 @@ import {
   formatDkk,
   formatDkkSigned,
   formatIsoDate,
-} from "@web-monorepo/ui-lib";
+} from "@martins-monorepo/ui-lib";
 import { CheckIcon } from "lucide-react";
 import { useState } from "react";
 

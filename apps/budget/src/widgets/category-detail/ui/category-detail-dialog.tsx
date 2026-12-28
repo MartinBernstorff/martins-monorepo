@@ -19,7 +19,7 @@ import {
   formatDkk,
   formatIsoDate,
   useIsMobile,
-} from "@web-monorepo/ui-lib";
+} from "@martins-monorepo/ui-lib";
 import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import { useRef, useState } from "react";
 import type { KeyboardEvent } from "react";

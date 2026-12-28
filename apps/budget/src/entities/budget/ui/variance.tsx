@@ -1,4 +1,4 @@
-import { cn, formatDkk, formatDkkSigned } from "@web-monorepo/ui-lib";
+import { cn, formatDkk, formatDkkSigned } from "@martins-monorepo/ui-lib";
 
 import { roundVariance } from "../model/budget-math.ts";
 

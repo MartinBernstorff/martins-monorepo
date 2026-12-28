@@ -1,15 +1,15 @@
 {
-  "name": "@web-monorepo/linear-plan",
+  "name": "@martins-monorepo/linear-plan",
   "version": "0.0.0",
   "private": true,
   "type": "module",
   "dependencies": {
+    "@martins-monorepo/ui-lib": "workspace:*",
     "@tanstack/db": "1.0.0-rc.1.7",
     "@tanstack/query-core": "^5.108.9",
     "@tanstack/query-db-collection": "1.5.5",
     "@tanstack/react-db": "1.0.0-rc.1.7",
     "@tanstack/react-hotkeys": "^0.33.0",
-    "@web-monorepo/ui-lib": "workspace:*",
     "@xyflow/react": "^13.1.0",
     "elkjs": "^0.12.2",
     "lucide-react": "^1.88.0",
