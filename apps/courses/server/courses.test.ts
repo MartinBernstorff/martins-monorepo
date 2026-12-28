@@ -1,26 +1,36 @@
 import path from "node:path";
 
+import { NodeServices } from "@effect/platform-node";
+import { expect, it } from "@effect/vitest";
 import { parseLesson } from "@web-monorepo/course-format";
-import { describe, expect, it } from "vitest";
+import { Effect, Layer } from "effect";
 
-import { createCourseStore } from "./store.ts";
+import { CourseStore } from "./store.ts";
 
-const store = createCourseStore(path.resolve(import.meta.dirname, "../courses"));
-const courses = await store.courses();
+const repositoryCourses = CourseStore.layer(path.resolve(import.meta.dirname, "../courses")).pipe(
+  Layer.provide(NodeServices.layer),
+);
 
-describe("the courses in this repository", () => {
-  it.each(courses)("$title has a valid map and valid lessons", async ({ id }) => {
-    const topics = await store.topics(id, () => null);
-    const known = new Set(topics.map((topic) => topic.id));
-    expect(
-      topics.flatMap(({ requires }) => requires.filter((required) => !known.has(required))),
-    ).toStrictEqual([]);
+it.layer(repositoryCourses)("the courses in this repository", (test) => {
+  test.effect("have valid maps and valid lessons", () =>
+    Effect.gen(function* () {
+      const store = yield* CourseStore;
+      const courses = yield* store.courses;
+      expect(courses).not.toHaveLength(0);
 
-    const written = topics.filter(({ lesson }) => lesson === "written");
-    expect(written).not.toHaveLength(0);
-    const problems = await Promise.all(
-      written.map(async (topic) => parseLesson(await store.lesson(id, topic.id)).problems),
-    );
-    expect(problems.flat()).toStrictEqual([]);
-  });
+      for (const { id: courseId } of courses) {
+        const topics = yield* store.topics(courseId, new Map());
+        const known = new Set(topics.map(({ id }) => id));
+        const unknown = topics.flatMap(({ requires }) => requires.filter((id) => !known.has(id)));
+        expect(unknown).toStrictEqual([]);
+
+        const written = topics.filter(({ lesson }) => lesson === "written");
+        expect(written).not.toHaveLength(0);
+        for (const { id } of written) {
+          const { problems } = parseLesson(yield* store.lesson(courseId, id));
+          expect({ courseId, id, problems }).toStrictEqual({ courseId, id, problems: [] });
+        }
+      }
+    }),
+  );
 });

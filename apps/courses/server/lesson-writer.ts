@@ -1,16 +1,27 @@
 import { LessonSourceSchema, parseLesson } from "@web-monorepo/course-format";
 import type { CourseId, LessonState, Problem, TopicId } from "@web-monorepo/course-format";
+import { Context, Effect, FiberMap, Layer, Ref } from "effect";
+import type { Fiber } from "effect";
 
-import type { AskClaude } from "./claude-code.ts";
-import type { CourseStore, StoredTopic } from "./store.ts";
+import { ClaudeCode } from "./claude-code.ts";
+import { decode } from "./decode.ts";
+import { BusyError, LessonFormatError } from "./errors.ts";
+import { CourseStore } from "./store.ts";
+import type { StoreError } from "./store.ts";
+import type { StoredTopic } from "./stored-course.ts";
 
 const MAX_CONCURRENT_LESSONS = 2;
 
-export class BusyError extends Error {}
+type Activity = {
+  readonly courseId: CourseId;
+  readonly topicId: TopicId;
+  readonly state: Extract<LessonState, "writing" | "failed">;
+};
 
-function key(courseId: CourseId, topicId: TopicId) {
-  return `${courseId}/${topicId}`;
-}
+const isFor =
+  (courseId: CourseId, topicId: TopicId) =>
+  (activity: Activity): boolean =>
+    activity.courseId === courseId && activity.topicId === topicId;
 
 function describeMap(topics: readonly StoredTopic[]) {
   return topics
@@ -57,79 +68,130 @@ ${draft}
 </draft>`;
 }
 
-export function createLessonWriter({
-  store,
-  ask,
-  system,
-  reportError,
-}: {
-  store: CourseStore;
-  ask: AskClaude;
-  system: string;
-  reportError: (error: unknown) => void;
-}) {
-  const activity = new Map<string, "writing" | "failed">();
+export class LessonWriter extends Context.Service<
+  LessonWriter,
+  {
+    readonly activity: (courseId: CourseId) => Effect.Effect<ReadonlyMap<TopicId, LessonState>>;
+    readonly start: (
+      courseId: CourseId,
+      topicId: TopicId,
+    ) => Effect.Effect<Fiber.Fiber<void>, BusyError | StoreError>;
+    readonly deleteLesson: (
+      courseId: CourseId,
+      topicId: TopicId,
+    ) => Effect.Effect<void, BusyError | StoreError>;
+  }
+>()("courses/LessonWriter") {
+  static readonly layer = (system: string) =>
+    Layer.effect(
+      LessonWriter,
+      Effect.gen(function* () {
+        const store = yield* CourseStore;
+        const claude = yield* ClaudeCode;
+        const activities = yield* Ref.make<readonly Activity[]>([]);
+        const writing = yield* FiberMap.make<string, void, never>();
 
-  const write = async (courseId: CourseId, topicId: TopicId) => {
-    const [topic, topics, sources] = await Promise.all([
-      store.topic(courseId, topicId),
-      store.storedTopics(courseId),
-      store.sources(courseId),
-    ]);
-    const request = lessonRequest(topic, topics, sources);
-    let source = (await ask({ system, prompt: request })).trim();
-    let lesson = parseLesson(source);
-    if (lesson.problems.length > 0) {
-      const prompt = repairRequest(request, source, lesson.problems);
-      source = (await ask({ system, prompt })).trim();
-      lesson = parseLesson(source);
-    }
-    if (lesson.problems.length > 0) {
-      const details = lesson.problems.map(({ line, message }) => `line ${line}: ${message}`);
-      throw new Error(`The lesson for ${topicId} breaks the format: ${details.join("; ")}`);
-    }
-    await store.saveLesson(courseId, topicId, {
-      source: LessonSourceSchema.parse(`${source}\n`),
-      requires: lesson.requires,
-      ideas: lesson.ideas,
-    });
-  };
+        const forget = (courseId: CourseId, topicId: TopicId) =>
+          Ref.update(activities, (all) =>
+            all.filter((activity) => !isFor(courseId, topicId)(activity)),
+          );
 
-  return {
-    state(courseId: CourseId, topicId: TopicId): LessonState | null {
-      return activity.get(key(courseId, topicId)) ?? null;
-    },
+        const draft = Effect.fnUntraced(function* (prompt: string) {
+          const source = (yield* claude.ask({ system, prompt })).trim();
+          return { source, lesson: parseLesson(source) };
+        });
 
-    async deleteLesson(courseId: CourseId, topicId: TopicId) {
-      if (activity.get(key(courseId, topicId)) === "writing") {
-        throw new BusyError("This lesson is being written. Delete it when it is done");
-      }
-      await store.deleteLesson(courseId, topicId);
-    },
+        const write = Effect.fn("LessonWriter.write")(function* (
+          courseId: CourseId,
+          topicId: TopicId,
+        ) {
+          const [topic, topics, sources] = yield* Effect.all(
+            [store.topic(courseId, topicId), store.storedTopics(courseId), store.sources(courseId)],
+            { concurrency: "unbounded" },
+          );
+          const request = lessonRequest(topic, topics, sources);
+          const first = yield* draft(request);
+          const { source, lesson } =
+            first.lesson.problems.length === 0
+              ? first
+              : yield* draft(repairRequest(request, first.source, first.lesson.problems));
+          if (lesson.problems.length > 0) {
+            const details = lesson.problems.map(({ line, message }) => `line ${line}: ${message}`);
+            return yield* new LessonFormatError({
+              message: `The lesson for ${topicId} breaks the format: ${details.join("; ")}`,
+            });
+          }
+          yield* store.saveLesson(courseId, topicId, {
+            source: yield* decode(LessonSourceSchema, `${source}\n`),
+            requires: lesson.requires,
+            ideas: lesson.ideas,
+          });
+        });
 
-    async start(courseId: CourseId, topicId: TopicId): Promise<{ finished: Promise<void> }> {
-      await store.topic(courseId, topicId);
-      const name = key(courseId, topicId);
-      const writing = [...activity.values()].filter((state) => state === "writing").length;
-      if (activity.get(name) === "writing") {
-        throw new BusyError("This lesson is already being written");
-      }
-      if (writing >= MAX_CONCURRENT_LESSONS) {
-        throw new BusyError("Two lessons are already being written. Try again when one is done");
-      }
-      activity.set(name, "writing");
-      const run = async () => {
-        try {
-          await write(courseId, topicId);
-          activity.delete(name);
-        } catch (error) {
-          activity.set(name, "failed");
-          reportError(error);
-        }
-      };
-      return { finished: run() };
-    },
-  };
+        const claim = (courseId: CourseId, topicId: TopicId) =>
+          Ref.modify(activities, (all): readonly [string | null, readonly Activity[]] => {
+            const busy = all.filter(({ state }) => state === "writing");
+            if (busy.some(isFor(courseId, topicId))) {
+              return ["This lesson is already being written", all];
+            }
+            if (busy.length >= MAX_CONCURRENT_LESSONS) {
+              return ["Two lessons are already being written. Try again when one is done", all];
+            }
+            const others = all.filter((activity) => !isFor(courseId, topicId)(activity));
+            return [null, [...others, { courseId, topicId, state: "writing" }]];
+          });
+
+        return LessonWriter.of({
+          activity: (courseId) =>
+            Ref.get(activities).pipe(
+              Effect.map(
+                (all) =>
+                  new Map(
+                    all
+                      .filter((activity) => activity.courseId === courseId)
+                      .map(({ topicId, state }) => [topicId, state]),
+                  ),
+              ),
+            ),
+
+          deleteLesson: Effect.fn("LessonWriter.deleteLesson")(function* (courseId, topicId) {
+            const all = yield* Ref.get(activities);
+            if (all.some((one) => one.state === "writing" && isFor(courseId, topicId)(one))) {
+              return yield* new BusyError({
+                message: "This lesson is being written. Delete it when it is done",
+              });
+            }
+            return yield* store.deleteLesson(courseId, topicId);
+          }),
+
+          start: Effect.fn("LessonWriter.start")(function* (courseId, topicId) {
+            yield* store.topic(courseId, topicId);
+            const refusal = yield* claim(courseId, topicId);
+            if (refusal !== null) {
+              return yield* new BusyError({ message: refusal });
+            }
+            return yield* FiberMap.run(
+              writing,
+              `${courseId}/${topicId}`,
+              write(courseId, topicId).pipe(
+                Effect.andThen(forget(courseId, topicId)),
+                Effect.catchCause((cause) =>
+                  Ref.update(activities, (all) =>
+                    all.map((activity): Activity =>
+                      isFor(courseId, topicId)(activity)
+                        ? { ...activity, state: "failed" }
+                        : activity,
+                    ),
+                  ).pipe(
+                    Effect.andThen(
+                      Effect.logError(`Could not write ${courseId}/${topicId}`, cause),
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }, Effect.uninterruptible),
+        });
+      }),
+    );
 }
-
-export type LessonWriter = ReturnType<typeof createLessonWriter>;

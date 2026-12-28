@@ -1,19 +1,7 @@
-import { mkdir, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
-import path from "node:path";
-
-import {
-  ChapterIndexSchema,
-  CourseIdSchema,
-  LessonSourceSchema,
-  TopicIdSchema,
-  TopicSchema,
-  parseLesson,
-  wouldCreateCycle,
-} from "@web-monorepo/course-format";
+import { CourseIdSchema, LessonSourceSchema, parseLesson } from "@web-monorepo/course-format";
 import type {
   CourseId,
   CourseSummary,
-  Idea,
   LessonSource,
   LessonState,
   Topic,
@@ -21,356 +9,258 @@ import type {
   TopicId,
   TopicTitle,
 } from "@web-monorepo/course-format";
-import { z } from "zod";
+import { Context, Effect, FileSystem, Layer, PartitionedSemaphore, Path } from "effect";
+import type { PlatformError } from "effect";
 
-const CourseContentSchema = z.strictObject({
-  title: z.string(),
-  topics: z.array(
-    z.strictObject({
-      ...TopicSchema.pick({ id: true, title: true, question: true, requires: true }).shape,
-      own: z.boolean().default(false),
-    }),
-  ),
-});
-type CourseContent = z.infer<typeof CourseContentSchema>;
+import { decode, decodeJson } from "./decode.ts";
+import { NotFoundError } from "./errors.ts";
+import type { InvalidDataError } from "./errors.ts";
+import {
+  CourseContentSchema,
+  NO_PROGRESS,
+  ProgressSchema,
+  addLesson,
+  addTopic,
+  changeTopic,
+  contentOf,
+  joinCourse,
+  progressOf,
+  removeLesson,
+  toTopics,
+} from "./stored-course.ts";
+import type { StoredCourse, StoredTopic, WrittenLesson } from "./stored-course.ts";
 
-const TopicProgressSchema = TopicSchema.pick({ completed: true, chapter: true });
-type TopicProgress = z.infer<typeof TopicProgressSchema>;
+type StorageError = InvalidDataError | PlatformError.PlatformError;
+export type StoreError = NotFoundError | StorageError;
+type Source = { readonly name: string; readonly content: string };
 
-const ProgressSchema = z.object({
-  destination: TopicIdSchema.nullable(),
-  topics: z.record(z.string(), TopicProgressSchema),
-});
-type Progress = z.infer<typeof ProgressSchema>;
+const MARKDOWN = ".md";
 
-export type StoredTopic = CourseContent["topics"][number] & TopicProgress;
-type StoredCourse = Pick<CourseContent, "title"> &
-  Pick<Progress, "destination"> & { topics: StoredTopic[] };
+const toJson = (value: unknown) => `${JSON.stringify(value, null, 2)}\n`;
 
-const NOT_STARTED: TopicProgress = { completed: false, chapter: ChapterIndexSchema.parse(0) };
-
-function contentOf({ title, topics }: StoredCourse): CourseContent {
-  return {
-    title,
-    topics: topics.map(({ completed: _completed, chapter: _chapter, ...topic }) => topic),
-  };
-}
-
-function progressOf({ destination, topics }: StoredCourse): Progress {
-  return {
-    destination,
-    topics: Object.fromEntries(
-      topics
-        .filter(({ completed, chapter }) => completed || chapter > 0)
-        .map(({ id, completed, chapter }) => [id, { completed, chapter }]),
-    ),
-  };
-}
-
-function toJson(value: CourseContent | Progress) {
-  return `${JSON.stringify(value, null, 2)}\n`;
-}
-
-export class NotFoundError extends Error {}
-
-function isMissingFile(error: unknown) {
-  return error instanceof Error && "code" in error && error.code === "ENOENT";
-}
-
-async function readIfPresent(file: string): Promise<string | null> {
-  try {
-    return await readFile(file, "utf8");
-  } catch (error) {
-    if (isMissingFile(error)) {
-      return null;
-    }
-    throw error;
-  }
-}
-
-async function filesIn(directory: string): Promise<string[]> {
-  try {
-    const names = await readdir(directory);
-    return names.filter((name) => name.endsWith(".md")).toSorted();
-  } catch (error) {
-    if (isMissingFile(error)) {
-      return [];
-    }
-    throw error;
-  }
-}
-
-async function writeAtomically(file: string, content: string) {
-  await mkdir(path.dirname(file), { recursive: true });
-  const temporary = `${file}.${crypto.randomUUID()}.tmp`;
-  await writeFile(temporary, content);
-  await rename(temporary, file);
-}
-
-function slugFor(title: TopicTitle, taken: ReadonlySet<TopicId>): TopicId {
-  const base =
-    title
-      .toLowerCase()
-      .normalize("NFKD")
-      .replaceAll(/[^a-z0-9]+/gu, "-")
-      .slice(0, 60)
-      .replaceAll(/^-+|-+$/gu, "") || "topic";
-  let candidate = TopicIdSchema.parse(base);
-  for (let suffix = 2; taken.has(candidate); suffix += 1) {
-    candidate = TopicIdSchema.parse(`${base}-${suffix}`);
-  }
-  return candidate;
-}
-
-function findTopic(course: StoredCourse, topicId: TopicId): StoredTopic {
-  const topic = course.topics.find(({ id }) => id === topicId);
-  if (topic === undefined) {
-    throw new NotFoundError(`There is no topic ${topicId}`);
-  }
-  return topic;
-}
-
-function topicsOnlyFrom(
+const findTopic = (
   course: StoredCourse,
-  topic: StoredTopic,
-  ideas: readonly Idea[],
-  written: ReadonlySet<string>,
-) {
-  const isUntouchedIdea = ({ id, title, question, completed, own }: StoredTopic) =>
-    !own &&
-    !completed &&
-    !written.has(id) &&
-    ideas.some((idea) => idea.id === id && idea.title === title && idea.question === question);
-  const removable = new Set(
-    course.topics
-      .filter((candidate) => isUntouchedIdea(candidate) || (candidate === topic && topic.own))
-      .map(({ id }) => id),
-  );
-  let needed: StoredTopic[] = [];
-  do {
-    needed = course.topics.filter(
-      ({ id }) =>
-        removable.has(id) &&
-        course.topics.some((other) => !removable.has(other.id) && other.requires.includes(id)),
+  topicId: TopicId,
+): Effect.Effect<StoredTopic, NotFoundError> => {
+  const topic = course.topics.find(({ id }) => id === topicId);
+  return topic === undefined
+    ? Effect.fail(new NotFoundError({ message: `There is no topic ${topicId}` }))
+    : Effect.succeed(topic);
+};
+
+const orIfMissing =
+  <B>(fallback: B) =>
+  <A, R>(effect: Effect.Effect<A, PlatformError.PlatformError, R>) =>
+    effect.pipe(
+      Effect.catchTag("PlatformError", (error): Effect.Effect<B, PlatformError.PlatformError> =>
+        error.reason._tag === "NotFound" ? Effect.succeed(fallback) : Effect.fail(error),
+      ),
     );
-    for (const { id } of needed) {
-      removable.delete(id);
-    }
-  } while (needed.length > 0);
-  return removable;
-}
 
-export function createCourseStore(root: string) {
-  const pending = new Map<CourseId, Promise<unknown>>();
-
-  const courseFile = (courseId: CourseId) => path.join(root, courseId, "course.json");
-  const progressFile = (courseId: CourseId) => path.join(root, courseId, "progress.json");
-  const lessonFile = (courseId: CourseId, topicId: TopicId) =>
-    path.join(root, courseId, "lessons", `${topicId}.md`);
-
-  const read = async (courseId: CourseId): Promise<StoredCourse> => {
-    const [course, saved] = await Promise.all([
-      readIfPresent(courseFile(courseId)),
-      readIfPresent(progressFile(courseId)),
-    ]);
-    if (course === null) {
-      throw new NotFoundError(`There is no course ${courseId}`);
-    }
-    const { title, topics } = CourseContentSchema.parse(JSON.parse(course));
-    const progress =
-      saved === null ? { destination: null, topics: {} } : ProgressSchema.parse(JSON.parse(saved));
-    const progressByTopic = new Map(Object.entries(progress.topics));
-    return {
-      title,
-      destination: progress.destination,
-      topics: topics.map(({ id, title: topicTitle, question, requires, own }) => {
-        const { completed, chapter } = progressByTopic.get(id) ?? NOT_STARTED;
-        return { id, title: topicTitle, question, requires, own, completed, chapter };
-      }),
-    };
-  };
-
-  const update = async <T>(
-    courseId: CourseId,
-    change: (course: StoredCourse) => T | Promise<T>,
-  ): Promise<T> => {
-    const previous = pending.get(courseId) ?? Promise.resolve();
-    const run = async () => {
-      try {
-        await previous;
-      } catch {
-        pending.delete(courseId);
-      }
-      const course = await read(courseId);
-      const contentBefore = toJson(contentOf(course));
-      const progressBefore = toJson(progressOf(course));
-      const result = await change(course);
-      const content = toJson(contentOf(course));
-      const progress = toJson(progressOf(course));
-      if (content !== contentBefore) {
-        await writeAtomically(courseFile(courseId), content);
-      }
-      if (progress !== progressBefore) {
-        await writeAtomically(progressFile(courseId), progress);
-      }
-      return result;
-    };
-    const current = run();
-    pending.set(courseId, current);
-    return await current;
-  };
-
-  const writtenLessons = async (courseId: CourseId) => {
-    const names = await filesIn(path.join(root, courseId, "lessons"));
-    return new Set(names.map((name) => name.slice(0, -".md".length)));
-  };
-
-  const readLesson = async (courseId: CourseId, topicId: TopicId): Promise<LessonSource> => {
-    const source = await readIfPresent(lessonFile(courseId, topicId));
-    if (source === null) {
-      throw new NotFoundError(`There is no lesson for ${topicId}`);
-    }
-    return LessonSourceSchema.parse(source);
-  };
-
-  return {
-    async courses(): Promise<CourseSummary[]> {
-      const entries = await readdir(root, { withFileTypes: true });
-      const ids = entries
-        .filter((entry) => entry.isDirectory())
-        .flatMap((entry) => {
-          const id = CourseIdSchema.safeParse(entry.name);
-          return id.success ? [id.data] : [];
-        });
-      const summaries = await Promise.all(
-        ids.map(async (id) => {
-          const content = await readIfPresent(courseFile(id));
-          return content === null
-            ? []
-            : [{ id, title: CourseContentSchema.parse(JSON.parse(content)).title }];
-        }),
-      );
-      return summaries.flat();
-    },
-
-    async topics(
+export class CourseStore extends Context.Service<
+  CourseStore,
+  {
+    readonly courses: Effect.Effect<readonly CourseSummary[], StorageError>;
+    readonly topics: (
       courseId: CourseId,
-      activity: (topicId: TopicId) => LessonState | null,
-    ): Promise<Topic[]> {
-      const [course, written] = await Promise.all([read(courseId), writtenLessons(courseId)]);
-      return course.topics.map(({ id, title, question, requires, completed, chapter }) => ({
-        id,
-        title,
-        question,
-        requires,
-        completed,
-        chapter,
-        destination: course.destination === id,
-        lesson: activity(id) ?? (written.has(id) ? "written" : "unwritten"),
-      }));
-    },
-
-    async storedTopics(courseId: CourseId): Promise<readonly StoredTopic[]> {
-      const course = await read(courseId);
-      return course.topics;
-    },
-
-    async topic(courseId: CourseId, topicId: TopicId): Promise<StoredTopic> {
-      return findTopic(await read(courseId), topicId);
-    },
-
-    async sources(courseId: CourseId): Promise<{ name: string; content: string }[]> {
-      const directory = path.join(root, courseId, "sources");
-      const names = await filesIn(directory);
-      return await Promise.all(
-        names.map(async (name) => ({
-          name,
-          content: await readFile(path.join(directory, name), "utf8"),
-        })),
-      );
-    },
-
-    lesson: readLesson,
-
-    async deleteLesson(courseId: CourseId, topicId: TopicId) {
-      const { ideas } = parseLesson(await readLesson(courseId, topicId));
-      await update(courseId, async (course) => {
-        const topic = findTopic(course, topicId);
-        const written = await writtenLessons(courseId);
-        const removed = topicsOnlyFrom(course, topic, ideas, written);
-        course.topics = course.topics.filter(({ id }) => !removed.has(id));
-        if (course.destination !== null && removed.has(course.destination)) {
-          course.destination = null;
-        }
-        const kept = course.topics.find(({ id }) => id === topicId);
-        if (kept !== undefined) {
-          kept.chapter = ChapterIndexSchema.parse(0);
-        }
-        await rm(lessonFile(courseId, topicId));
-      });
-    },
-
-    async changeTopic(courseId: CourseId, topicId: TopicId, change: TopicChange) {
-      await update(courseId, (course) => {
-        const topic = findTopic(course, topicId);
-        topic.completed = change.completed ?? topic.completed;
-        topic.chapter = change.chapter ?? topic.chapter;
-        if (change.destination === true) {
-          course.destination = topicId;
-        }
-        const reached = topic.completed || change.destination === false;
-        if (reached && course.destination === topicId) {
-          course.destination = null;
-        }
-      });
-    },
-
-    async addTopic(courseId: CourseId, title: TopicTitle): Promise<TopicId> {
-      return await update(courseId, (course) => {
-        const id = slugFor(title, new Set(course.topics.map((topic) => topic.id)));
-        course.topics.push({
-          id,
-          title,
-          question: "",
-          requires: [],
-          completed: false,
-          chapter: ChapterIndexSchema.parse(0),
-          own: true,
-        });
-        return id;
-      });
-    },
-
-    async saveLesson(
+      activity: ReadonlyMap<TopicId, LessonState>,
+    ) => Effect.Effect<readonly Topic[], StoreError>;
+    readonly storedTopics: (
+      courseId: CourseId,
+    ) => Effect.Effect<readonly StoredTopic[], StoreError>;
+    readonly topic: (
       courseId: CourseId,
       topicId: TopicId,
-      lesson: { source: LessonSource; requires: readonly TopicId[]; ideas: readonly Idea[] },
-    ) {
-      await update(courseId, async (course) => {
-        const topic = findTopic(course, topicId);
-        const known = new Set(course.topics.map(({ id }) => id));
-        const requires = lesson.requires.filter((id) => known.has(id) && id !== topicId);
-        if (topic.own && !wouldCreateCycle(topicId, requires, course.topics)) {
-          topic.requires = requires;
-        }
-        for (const idea of lesson.ideas) {
-          if (!known.has(idea.id)) {
-            known.add(idea.id);
-            course.topics.push({
-              id: idea.id,
-              title: idea.title,
-              question: idea.question,
-              requires: [idea.parent ?? topicId],
-              completed: false,
-              chapter: ChapterIndexSchema.parse(0),
-              own: false,
-            });
-          }
-        }
-        await writeAtomically(lessonFile(courseId, topicId), lesson.source);
-      });
-    },
-  };
-}
+    ) => Effect.Effect<StoredTopic, StoreError>;
+    readonly sources: (courseId: CourseId) => Effect.Effect<readonly Source[], StorageError>;
+    readonly lesson: (
+      courseId: CourseId,
+      topicId: TopicId,
+    ) => Effect.Effect<LessonSource, StoreError>;
+    readonly deleteLesson: (
+      courseId: CourseId,
+      topicId: TopicId,
+    ) => Effect.Effect<void, StoreError>;
+    readonly changeTopic: (
+      courseId: CourseId,
+      topicId: TopicId,
+      change: TopicChange,
+    ) => Effect.Effect<void, StoreError>;
+    readonly addTopic: (
+      courseId: CourseId,
+      title: TopicTitle,
+    ) => Effect.Effect<TopicId, StoreError>;
+    readonly saveLesson: (
+      courseId: CourseId,
+      topicId: TopicId,
+      lesson: WrittenLesson,
+    ) => Effect.Effect<void, StoreError>;
+  }
+>()("courses/CourseStore") {
+  static readonly layer = (root: string) =>
+    Layer.effect(
+      CourseStore,
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const paths = yield* Path.Path;
+        const updates = yield* PartitionedSemaphore.make<CourseId>({ permits: 1 });
 
-export type CourseStore = ReturnType<typeof createCourseStore>;
+        const courseFile = (courseId: CourseId) => paths.join(root, courseId, "course.json");
+        const progressFile = (courseId: CourseId) => paths.join(root, courseId, "progress.json");
+        const lessonFile = (courseId: CourseId, topicId: TopicId) =>
+          paths.join(root, courseId, "lessons", `${topicId}${MARKDOWN}`);
+
+        const readIfPresent = (file: string) => fs.readFileString(file).pipe(orIfMissing(null));
+
+        const markdownIn = (directory: string) =>
+          fs.readDirectory(directory).pipe(
+            orIfMissing<string[]>([]),
+            Effect.map((names) => names.filter((name) => name.endsWith(MARKDOWN)).toSorted()),
+          );
+
+        const writeAtomically = Effect.fnUntraced(function* (file: string, content: string) {
+          yield* fs.makeDirectory(paths.dirname(file), { recursive: true });
+          const temporary = `${file}.${crypto.randomUUID()}.tmp`;
+          yield* fs.writeFileString(temporary, content).pipe(
+            Effect.andThen(fs.rename(temporary, file)),
+            Effect.onError(() => Effect.ignore(fs.remove(temporary, { force: true }))),
+          );
+        });
+
+        const read = Effect.fnUntraced(function* (courseId: CourseId) {
+          const [content, progress] = yield* Effect.all(
+            [readIfPresent(courseFile(courseId)), readIfPresent(progressFile(courseId))],
+            { concurrency: "unbounded" },
+          );
+          if (content === null) {
+            return yield* new NotFoundError({ message: `There is no course ${courseId}` });
+          }
+          return joinCourse(
+            yield* decodeJson(CourseContentSchema, content),
+            progress === null ? NO_PROGRESS : yield* decodeJson(ProgressSchema, progress),
+          );
+        });
+
+        const writeIfChanged = (file: string, before: unknown, after: unknown) =>
+          toJson(before) === toJson(after) ? Effect.void : writeAtomically(file, toJson(after));
+
+        const update = <A, E>(
+          courseId: CourseId,
+          change: (
+            course: StoredCourse,
+          ) => Effect.Effect<{ readonly course: StoredCourse; readonly result: A }, E>,
+        ) =>
+          Effect.gen(function* () {
+            const before = yield* read(courseId);
+            const { course: after, result } = yield* change(before);
+            yield* writeIfChanged(courseFile(courseId), contentOf(before), contentOf(after));
+            yield* writeIfChanged(progressFile(courseId), progressOf(before), progressOf(after));
+            return result;
+          }).pipe(Effect.uninterruptible, PartitionedSemaphore.withPermit(updates, courseId));
+
+        const writtenLessons = (courseId: CourseId) =>
+          markdownIn(paths.join(root, courseId, "lessons")).pipe(
+            Effect.map((names) => new Set(names.map((name) => name.slice(0, -MARKDOWN.length)))),
+          );
+
+        const lesson = Effect.fnUntraced(function* (courseId: CourseId, topicId: TopicId) {
+          const source = yield* readIfPresent(lessonFile(courseId, topicId));
+          if (source === null) {
+            return yield* new NotFoundError({ message: `There is no lesson for ${topicId}` });
+          }
+          return yield* decode(LessonSourceSchema, source);
+        });
+
+        const summary = Effect.fnUntraced(function* (name: string) {
+          const id = CourseIdSchema.safeParse(name);
+          if (!id.success) {
+            return [];
+          }
+          const content = yield* readIfPresent(courseFile(id.data));
+          if (content === null) {
+            return [];
+          }
+          const { title } = yield* decodeJson(CourseContentSchema, content);
+          return [{ id: id.data, title }];
+        });
+
+        return CourseStore.of({
+          courses: Effect.gen(function* () {
+            const names = yield* fs.readDirectory(root);
+            const summaries = yield* Effect.forEach(names.toSorted(), summary, {
+              concurrency: 8,
+            });
+            return summaries.flat();
+          }),
+
+          topics: Effect.fn("CourseStore.topics")(function* (courseId, activity) {
+            const course = yield* read(courseId);
+            const written = yield* writtenLessons(courseId);
+            return toTopics(
+              course,
+              (id) => activity.get(id) ?? (written.has(id) ? "written" : "unwritten"),
+            );
+          }),
+
+          storedTopics: (courseId) => read(courseId).pipe(Effect.map(({ topics }) => topics)),
+
+          topic: (courseId, topicId) =>
+            read(courseId).pipe(Effect.flatMap((course) => findTopic(course, topicId))),
+
+          sources: Effect.fn("CourseStore.sources")(function* (courseId) {
+            const directory = paths.join(root, courseId, "sources");
+            const names = yield* markdownIn(directory);
+            return yield* Effect.forEach(
+              names,
+              (name) =>
+                fs
+                  .readFileString(paths.join(directory, name))
+                  .pipe(Effect.map((content) => ({ name, content }))),
+              { concurrency: 8 },
+            );
+          }),
+
+          lesson,
+
+          deleteLesson: Effect.fn("CourseStore.deleteLesson")(function* (courseId, topicId) {
+            const { ideas } = parseLesson(yield* lesson(courseId, topicId));
+            yield* update(
+              courseId,
+              Effect.fnUntraced(function* (course) {
+                const topic = yield* findTopic(course, topicId);
+                const written = yield* writtenLessons(courseId);
+                yield* fs.remove(lessonFile(courseId, topicId));
+                return { course: removeLesson(course, topic, ideas, written), result: undefined };
+              }),
+            );
+          }),
+
+          changeTopic: (courseId, topicId, change) =>
+            update(courseId, (course) =>
+              findTopic(course, topicId).pipe(
+                Effect.map((topic) => ({
+                  course: changeTopic(course, topic, change),
+                  result: undefined,
+                })),
+              ),
+            ),
+
+          addTopic: (courseId, title) =>
+            update(courseId, (before) => {
+              const { id, course } = addTopic(before, title);
+              return Effect.succeed({ course, result: id });
+            }),
+
+          saveLesson: (courseId, topicId, written) =>
+            update(
+              courseId,
+              Effect.fnUntraced(function* (course) {
+                const topic = yield* findTopic(course, topicId);
+                yield* writeAtomically(lessonFile(courseId, topicId), written.source);
+                return { course: addLesson(course, topic, written), result: undefined };
+              }),
+            ),
+        });
+      }),
+    );
+}

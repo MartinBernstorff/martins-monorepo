@@ -2,16 +2,21 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
+import { NodeServices } from "@effect/platform-node";
 import { createMemoryHistory } from "@tanstack/react-router";
 import { render } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { CourseIdSchema, TopicIdSchema } from "@web-monorepo/course-format";
+import type { CourseId, TopicId } from "@web-monorepo/course-format";
+import { Effect, Layer, Logger, ManagedRuntime } from "effect";
+import { HttpRouter } from "effect/http";
 import { afterEach, beforeEach, vi } from "vitest";
 
-import { createApi } from "../../server/api.ts";
+import { apiRoutes } from "../../server/api.ts";
+import { ClaudeCode } from "../../server/claude-code.ts";
 import type { AskClaude } from "../../server/claude-code.ts";
-import { createLessonWriter } from "../../server/lesson-writer.ts";
-import { createCourseStore } from "../../server/store.ts";
+import { LessonWriter } from "../../server/lesson-writer.ts";
+import { CourseStore } from "../../server/store.ts";
 import { App } from "./app.tsx";
 
 export const LESSON = `---
@@ -62,6 +67,7 @@ export const FLOW = CourseIdSchema.parse("flow");
 export const KINDS = TopicIdSchema.parse("kinds");
 
 let root = "";
+const disposals: (() => Promise<void>)[] = [];
 
 beforeEach(async () => {
   root = await mkdtemp(path.join(tmpdir(), "courses-app-"));
@@ -82,17 +88,36 @@ beforeEach(async () => {
 
 afterEach(async () => {
   vi.unstubAllGlobals();
+  await Promise.all(disposals.splice(0).map(async (dispose) => await dispose()));
   await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 });
 });
 
-export function openApp(url: string, ask: AskClaude = async () => await Promise.resolve(LESSON)) {
-  const store = createCourseStore(root);
-  const reportError = vi.fn<(error: unknown) => void>();
-  const writer = createLessonWriter({ store, ask, system: "Teach.", reportError });
-  const api = createApi({ store, writer, reportError });
+export function openApp(url: string, ask: AskClaude = () => Effect.succeed(LESSON)) {
+  const services = LessonWriter.layer("Teach.").pipe(
+    Layer.provide(Layer.succeed(ClaudeCode, { ask })),
+    Layer.provideMerge(CourseStore.layer(root)),
+    Layer.provide(NodeServices.layer),
+    Layer.provideMerge(Logger.layer([])),
+  );
+  const runtime = ManagedRuntime.make(services);
+  const { handler, dispose } = HttpRouter.toWebHandler(apiRoutes.pipe(Layer.provide(services)), {
+    memoMap: runtime.memoMap,
+    disableLogger: true,
+  });
+  disposals.push(dispose, async () => await runtime.dispose());
   vi.stubGlobal("fetch", async (target: string, init?: RequestInit) => {
-    return await api(new Request(new URL(target, "http://localhost"), init));
+    return await handler(new Request(new URL(target, "http://localhost"), init));
   });
   render(<App history={createMemoryHistory({ initialEntries: [url] })} />);
+  const store = {
+    lesson: async (courseId: CourseId, topicId: TopicId) =>
+      await runtime.runPromise(
+        CourseStore.pipe(Effect.flatMap(({ lesson }) => lesson(courseId, topicId))),
+      ),
+    storedTopics: async (courseId: CourseId) =>
+      await runtime.runPromise(
+        CourseStore.pipe(Effect.flatMap(({ storedTopics }) => storedTopics(courseId))),
+      ),
+  };
   return { user: userEvent.setup(), store };
 }

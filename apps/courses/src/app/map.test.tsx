@@ -1,4 +1,5 @@
 import { screen, waitFor, within } from "@testing-library/react";
+import { Effect } from "effect";
 import { describe, expect, it } from "vitest";
 
 import { FLOW, KINDS, LESSON, openApp } from "./testing.tsx";
@@ -37,7 +38,7 @@ describe("the map", () => {
 
   it("writes a lesson for the learner's own topic", async () => {
     const { promise, resolve } = Promise.withResolvers<string>();
-    const { user } = openApp("/flow", async () => await promise);
+    const { user } = openApp("/flow", () => Effect.promise(async () => await promise));
     await map();
     await user.keyboard("/");
     await user.keyboard("Checklists{Enter}");
