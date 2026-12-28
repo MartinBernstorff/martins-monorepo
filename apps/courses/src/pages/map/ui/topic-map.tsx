@@ -1,7 +1,7 @@
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { pathTo, standing } from "@martins-monorepo/course-format";
 import type { Topic, TopicId, TopicStanding } from "@martins-monorepo/course-format";
-import { HotkeyButton, cn } from "@martins-monorepo/ui-lib";
+import { Button, HotkeyButton, cn } from "@martins-monorepo/ui-lib";
 import { ReactFlow, ReactFlowProvider, useReactFlow } from "@xyflow/react";
 import type { Node, NodeProps } from "@xyflow/react";
 import { useEffect, useRef } from "react";
@@ -45,7 +45,10 @@ type TopicNode = Node<
     label: string;
     look: string;
     isSelected: boolean;
+    foldedCount: number;
+    isOpened: boolean;
     onSelect: (topicId: TopicId) => void;
+    onToggle: (topicId: TopicId) => void;
   },
   "topic"
 >;
@@ -76,29 +79,52 @@ function nodeLabel(topic: Topic, topics: readonly Topic[]) {
   if (topic.lesson === "failed") {
     return "Not written";
   }
-  return topic.destination ? "Destination" : LOOKS[standing(topic, topics)].label;
+  return topic.goal ? "Goal" : LOOKS[standing(topic, topics)].label;
 }
 
-function TopicBox({ data: { topic, label, look, isSelected, onSelect } }: NodeProps<TopicNode>) {
+function TopicBox({ data }: NodeProps<TopicNode>) {
+  const { topic, label, look, isSelected, onSelect } = data;
   return (
-    <button
-      type="button"
-      aria-pressed={isSelected}
-      title={topic.question}
-      className={cn(
-        "nopan size-full cursor-pointer overflow-hidden rounded-lg border px-2.5 py-1 text-left font-semibold text-sm leading-tight outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring",
-        look,
-        topic.destination &&
-          "border-2 border-highlight-foreground border-solid bg-highlight text-highlight-foreground hover:bg-highlight/80",
-        isSelected && "outline-2 outline-foreground",
-      )}
-      onClick={() => {
-        onSelect(topic.id);
-      }}
-    >
-      {topic.title} <span className="block font-medium text-xs opacity-80">{label}</span>
-    </button>
+    <>
+      <button
+        type="button"
+        aria-pressed={isSelected}
+        title={topic.question}
+        className={cn(
+          "nopan size-full cursor-pointer overflow-hidden rounded-lg border px-2.5 py-1 text-left font-semibold text-sm leading-tight outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring",
+          look,
+          topic.goal &&
+            "border-2 border-highlight-foreground border-solid bg-highlight text-highlight-foreground hover:bg-highlight/80",
+          isSelected && "outline-2 outline-foreground",
+        )}
+        onClick={() => {
+          onSelect(topic.id);
+        }}
+      >
+        {topic.title} <span className="block font-medium text-xs opacity-80">{label}</span>
+      </button>
+      <FoldButton {...data} />
+    </>
   );
+}
+
+function FoldButton({ topic, foldedCount, isOpened, isSelected, onToggle }: TopicNode["data"]) {
+  if (foldedCount === 0 && !isOpened) {
+    return;
+  }
+  const props = {
+    variant: "outline",
+    size: "xs",
+    className: cn("nopan absolute -bottom-3 left-1/2 -translate-x-1/2 rounded-full", CONTROL),
+    "aria-label": isOpened
+      ? `Fold what follows ${topic.title}`
+      : `Show ${foldedCount} more after ${topic.title}`,
+    children: isOpened ? "−" : `+${foldedCount}`,
+    onClick: () => {
+      onToggle(topic.id);
+    },
+  } as const;
+  return isSelected ? <HotkeyButton {...props} hotkey="E" /> : <Button {...props} />;
 }
 
 function Paths({ data: { layout, onPath } }: NodeProps<PathsNode>) {
@@ -132,8 +158,11 @@ function Paths({ data: { layout, onPath } }: NodeProps<PathsNode>) {
 
 type TopicMapProps = {
   topics: readonly Topic[];
+  visible: readonly Topic[];
+  opened: ReadonlySet<TopicId>;
   selectedId: TopicId | undefined;
   onSelect: (topicId: TopicId) => void;
+  onToggle: (topicId: TopicId) => void;
 };
 
 export function TopicMap(props: TopicMapProps) {
@@ -144,10 +173,13 @@ export function TopicMap(props: TopicMapProps) {
   );
 }
 
-function MapCanvas({ topics, selectedId, onSelect }: TopicMapProps) {
+function MapCanvas({ topics, visible, opened, selectedId, onSelect, onToggle }: TopicMapProps) {
   const container = useRef<HTMLElement>(null);
-  const layout = layoutMap(topics);
-  const destination = topics.find((topic) => topic.destination);
+  const layout = layoutMap(visible);
+  const selected = layout.nodes.find(({ topic }) => topic.id === selectedId);
+  const visibleIds = new Set(visible.map(({ id }) => id));
+  const foldedAfter = (topicId: TopicId) =>
+    topics.filter(({ id, requires }) => requires.includes(topicId) && !visibleIds.has(id)).length;
   const nodes: (TopicNode | PathsNode)[] = [
     {
       id: PATHS_ID,
@@ -158,7 +190,7 @@ function MapCanvas({ topics, selectedId, onSelect }: TopicMapProps) {
       zIndex: -1,
       data: {
         layout,
-        onPath: new Set(destination === undefined ? [] : pathTo(destination.id, topics)),
+        onPath: new Set(topics.filter(({ goal }) => goal).flatMap(({ id }) => pathTo(id, topics))),
       },
     },
     ...layout.nodes.map(({ topic, x, row }): TopicNode => ({
@@ -173,7 +205,10 @@ function MapCanvas({ topics, selectedId, onSelect }: TopicMapProps) {
         label: nodeLabel(topic, topics),
         look: LOOKS[standing(topic, topics)].className,
         isSelected: topic.id === selectedId,
+        foldedCount: foldedAfter(topic.id),
+        isOpened: opened.has(topic.id),
         onSelect,
+        onToggle,
       },
     })),
   ];
@@ -220,37 +255,45 @@ function MapCanvas({ topics, selectedId, onSelect }: TopicMapProps) {
         zoomOnDoubleClick={false}
         preventScrolling={false}
       />
-      <MapControls selectedId={selectedId} container={container} />
+      <MapControls
+        centre={
+          selected === undefined
+            ? undefined
+            : { x: selected.x * COLUMN_WIDTH, y: selected.row * ROW_HEIGHT + NODE_HEIGHT / 2 }
+        }
+        container={container}
+      />
     </section>
   );
 }
 
 function MapControls({
-  selectedId,
+  centre,
   container,
 }: {
-  selectedId: TopicId | undefined;
+  centre: { x: number; y: number } | undefined;
   container: RefObject<HTMLElement | null>;
 }) {
-  const { fitView, zoomIn, zoomOut, getNode, getViewport, setViewport, viewportInitialized } =
+  const { fitView, zoomIn, zoomOut, getViewport, setViewport, viewportInitialized } =
     useReactFlow();
 
+  const centreX = centre?.x;
+  const centreY = centre?.y;
   useEffect(() => {
-    const node = selectedId === undefined ? undefined : getNode(selectedId);
     const map = container.current;
-    if (!viewportInitialized || node === undefined || map === null) {
+    if (!viewportInitialized || centreX === undefined || centreY === undefined || map === null) {
       return;
     }
     const { zoom } = getViewport();
     void setViewport(
       {
-        x: map.clientWidth / 2 - (node.position.x + NODE_WIDTH / 2) * zoom,
-        y: map.clientHeight * SELECTION_HEIGHT - (node.position.y + NODE_HEIGHT / 2) * zoom,
+        x: map.clientWidth / 2 - centreX * zoom,
+        y: map.clientHeight * SELECTION_HEIGHT - centreY * zoom,
         zoom,
       },
       { duration: MOVE_MS },
     );
-  }, [selectedId, viewportInitialized, getNode, getViewport, setViewport, container]);
+  }, [centreX, centreY, viewportInitialized, getViewport, setViewport, container]);
 
   return (
     <div className="absolute right-3 bottom-3 flex gap-2">

@@ -13,17 +13,101 @@ describe("the map", () => {
     expect(await screen.findByRole("heading", { name: "Flow" })).toBeDefined();
   });
 
-  it("sets a far topic as destination and marks the first step towards it", async () => {
+  it("makes a far topic a goal and marks the first step towards it", async () => {
     const { user } = openApp("/flow");
     await map();
     await user.click(screen.getByRole("button", { name: /^Limits/u }));
     expect(screen.getByText(/2 lessons before it: Kinds, then Little's law/u)).toBeDefined();
-    await user.keyboard("d");
+    await user.keyboard("g");
     expect(await screen.findByText("On the way to Limits")).toBeDefined();
-    expect(screen.getByRole("button", { name: "Limits Destination" })).toBeDefined();
+    expect(screen.getByRole("button", { name: "Limits Goal" })).toBeDefined();
     expect(
       screen.getByText("Pick where to go next. 3 lessons to go, up to and including Limits."),
     ).toBeDefined();
+  });
+
+  it("folds what does not lead to a goal, and opens it again on request", async () => {
+    const { user } = openApp("/flow");
+    await map();
+    await user.click(screen.getByRole("button", { name: /^Little's law/u }));
+    await user.keyboard("g");
+    await waitFor(() => {
+      expect(screen.queryByRole("button", { name: /^Limits/u })).toBeNull();
+    });
+    await user.keyboard("e");
+    expect(await screen.findByRole("button", { name: /^Limits/u })).toBeDefined();
+    await user.keyboard("e");
+    await waitFor(() => {
+      expect(screen.queryByRole("button", { name: /^Limits/u })).toBeNull();
+    });
+    await user.keyboard("a");
+    expect(await screen.findByRole("button", { name: /^Limits/u })).toBeDefined();
+  });
+
+  it("sets a topic aside with what only it leads to, and undoes it", async () => {
+    const { user, store } = openApp("/flow");
+    await map();
+    await user.click(screen.getByRole("button", { name: /^Little's law/u }));
+    expect(screen.getByText("Only this leads to: Limits")).toBeDefined();
+    await user.click(screen.getByRole("button", { name: "Set aside 2 topics" }));
+    await waitFor(async () => {
+      expect((await store.topics(FLOW)).map(({ setAside }) => setAside)).toStrictEqual([
+        false,
+        true,
+        false,
+      ]);
+    });
+    expect(screen.queryByRole("button", { name: /^Limits/u })).toBeNull();
+    await user.keyboard("z");
+    expect(await screen.findByRole("button", { name: /^Limits/u })).toBeDefined();
+  });
+
+  it("puts a topic back later", async () => {
+    const { user } = openApp("/flow");
+    await map();
+    await user.click(screen.getByRole("button", { name: /^Limits/u }));
+    await user.keyboard("x");
+    await screen.findByText("You set aside 1 topic.");
+    await user.keyboard("p");
+    await user.click(await screen.findByRole("option", { name: "Limits" }));
+    expect(await screen.findByRole("button", { name: /^Limits/u })).toBeDefined();
+  });
+
+  it("renames a topic that has no lesson yet", async () => {
+    const { user, store } = openApp("/flow");
+    await map();
+    expect(screen.queryByRole("button", { name: "Rename" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: /^Limits/u }));
+    await user.keyboard("r");
+    const input = await screen.findByRole("textbox", { name: "Topic title" });
+    await user.clear(input);
+    await user.type(input, "WIP limits{Enter}");
+    expect(await screen.findByRole("button", { name: /^WIP limits/u })).toBeDefined();
+    await waitFor(async () => {
+      expect((await store.topics(FLOW))[2]?.title).toBe("WIP limits");
+    });
+  });
+
+  it("shows the mission and saves a new one", async () => {
+    const { user, store } = openApp("/flow");
+    expect(await screen.findByText("Learn flow.")).toBeDefined();
+    await user.keyboard("m");
+    const input = await screen.findByRole("textbox", { name: "Mission" });
+    await user.clear(input);
+    await user.type(input, "Run a clinic.");
+    await user.keyboard("{Control>}{Enter}{/Control}");
+    expect(await screen.findByText("Run a clinic.")).toBeDefined();
+    await waitFor(async () => {
+      expect(await store.mission(FLOW)).toBe("Run a clinic.");
+    });
+  });
+
+  it("leaves the mission alone when editing is cancelled", async () => {
+    const { user } = openApp("/flow");
+    await screen.findByText("Learn flow.");
+    await user.keyboard("m");
+    await user.type(await screen.findByRole("textbox", { name: "Mission" }), "No{Escape}");
+    expect(await screen.findByText("Learn flow.")).toBeDefined();
   });
 
   it("moves the selection with the arrow keys", async () => {

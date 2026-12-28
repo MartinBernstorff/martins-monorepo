@@ -77,6 +77,7 @@ beforeEach(async () => {
     path.join(root, "flow", "course.json"),
     JSON.stringify({
       title: "Flow",
+      mission: "Learn flow.",
       topics: [
         { id: "kinds", title: "Kinds", question: "What kind?", requires: [] },
         { id: "little", title: "Little's law", question: "How long?", requires: ["kinds"] },
@@ -110,13 +111,17 @@ export function openApp(url: string, ask: AskClaude = () => Effect.succeed(LESSO
   });
   render(<App history={createMemoryHistory({ initialEntries: [url] })} />);
   const store = {
+    mission: async (courseId: CourseId) =>
+      await runtime.runPromise(
+        CourseStore.pipe(Effect.flatMap(({ mission }) => mission(courseId))),
+      ),
     lesson: async (courseId: CourseId, topicId: TopicId) =>
       await runtime.runPromise(
         CourseStore.pipe(Effect.flatMap(({ lesson }) => lesson(courseId, topicId))),
       ),
-    storedTopics: async (courseId: CourseId) =>
+    topics: async (courseId: CourseId) =>
       await runtime.runPromise(
-        CourseStore.pipe(Effect.flatMap(({ storedTopics }) => storedTopics(courseId))),
+        CourseStore.pipe(Effect.flatMap(({ topics }) => topics(courseId, new Map()))),
       ),
   };
   return { user: userEvent.setup(), store };

@@ -65,38 +65,95 @@ export function wouldCreateCycle(
   return requires.some((required) => reaches(required));
 }
 
-export function horizon<T extends Node & Pick<Topic, "destination">>(
-  topics: readonly T[],
-  focus: TopicId | null,
-  steps = 3,
-): T[] {
+type Wish = Node & Pick<Topic, "goal" | "setAside">;
+
+function isAnchored(topic: Wish): boolean {
+  return topic.completed || topic.goal || topic.lesson !== "unwritten";
+}
+
+function withPrerequisites(
+  start: readonly TopicId[],
+  topics: readonly Node[],
+  skipped: ReadonlySet<TopicId> = new Set(),
+): Set<TopicId> {
   const known = byId(topics);
-  const visible = new Set<TopicId>();
-  const showWithPrerequisites = (id: TopicId) => {
-    if (visible.has(id)) {
+  const found = new Set<TopicId>();
+  const visit = (id: TopicId) => {
+    if (found.has(id) || skipped.has(id)) {
       return;
     }
-    visible.add(id);
+    found.add(id);
     for (const required of known.get(id)?.requires ?? []) {
-      showWithPrerequisites(required);
+      visit(required);
     }
   };
-  let frontier = new Set(focus === null ? [] : [focus]);
-  for (let step = 0; step <= steps; step += 1) {
-    for (const id of frontier) {
-      showWithPrerequisites(id);
-    }
-    const reached = frontier;
-    frontier = new Set(
-      topics
-        .filter((topic) => topic.requires.some((id) => reached.has(id)))
-        .map((topic) => topic.id),
-    );
+  for (const id of start) {
+    visit(id);
   }
-  for (const topic of topics) {
-    if (standing(topic, topics) !== "far" || topic.destination) {
-      showWithPrerequisites(topic.id);
+  return found;
+}
+
+function goalsOf(topics: readonly Wish[]): TopicId[] {
+  return topics.filter(({ goal }) => goal).map(({ id }) => id);
+}
+
+export function offMap(topics: readonly Wish[]): ReadonlySet<TopicId> {
+  const off = new Set(
+    topics.filter((topic) => topic.setAside && !isAnchored(topic)).map(({ id }) => id),
+  );
+  const needed = withPrerequisites(goalsOf(topics), topics, off);
+  const canFollow = topics.filter(
+    (topic) => !isAnchored(topic) && !needed.has(topic.id) && topic.requires.length > 0,
+  );
+  let previousSize = -1;
+  while (previousSize !== off.size) {
+    previousSize = off.size;
+    for (const { id, requires } of canFollow) {
+      if (requires.every((required) => off.has(required))) {
+        off.add(id);
+      }
     }
   }
-  return topics.filter((topic) => visible.has(topic.id));
+  return off;
+}
+
+export function onMap<T extends Wish>(topics: readonly T[]): T[] {
+  const off = offMap(topics);
+  return topics.flatMap((topic) =>
+    off.has(topic.id) ? [] : [{ ...topic, requires: topic.requires.filter((id) => !off.has(id)) }],
+  );
+}
+
+export function alsoSetAside(topicId: TopicId, topics: readonly Wish[]): TopicId[] {
+  const before = offMap(topics);
+  const after = offMap(
+    topics.map((topic) => (topic.id === topicId ? { ...topic, setAside: true } : topic)),
+  );
+  return [...after].filter((id) => id !== topicId && !before.has(id));
+}
+
+export function aroundGoals<T extends Wish>(
+  topics: readonly T[],
+  opened: ReadonlySet<TopicId>,
+  selected?: TopicId,
+): T[] {
+  const goals = goalsOf(topics);
+  if (goals.length === 0) {
+    return [...topics];
+  }
+  const anchored = topics.filter((topic) => isAnchored(topic)).map(({ id }) => id);
+  const visible = withPrerequisites(
+    [...anchored, ...(selected === undefined ? [] : [selected])],
+    topics,
+  );
+  let previousSize = -1;
+  while (previousSize !== visible.size) {
+    previousSize = visible.size;
+    for (const { id, requires } of topics) {
+      if (requires.some((required) => opened.has(required) && visible.has(required))) {
+        visible.add(id);
+      }
+    }
+  }
+  return topics.filter(({ id }) => visible.has(id));
 }

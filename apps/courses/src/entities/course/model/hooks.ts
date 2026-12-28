@@ -2,11 +2,12 @@ import { useLiveQuery } from "@tanstack/react-db";
 import type {
   ChapterIndex,
   CourseId,
+  Mission,
   Topic,
   TopicId,
   TopicTitle,
 } from "@martins-monorepo/course-format";
-import { ChapterIndexSchema } from "@martins-monorepo/course-format";
+import { ChapterIndexSchema, offMap, onMap } from "@martins-monorepo/course-format";
 import { showActionToast } from "@martins-monorepo/ui-lib";
 import { createContext, useContext } from "react";
 
@@ -44,6 +45,12 @@ export function useCourses() {
     isLoading,
     failed: isLoadingError,
     retry: () => void reportFailure("Couldn’t load your courses", courses.utils.refetch()),
+    saveMission(courseId: CourseId, mission: Mission) {
+      const transaction = courses.update(courseId, (course) => {
+        course.mission = mission;
+      });
+      void reportFailure("Couldn’t save the mission", transaction.when("settled"));
+    },
   };
 }
 
@@ -64,8 +71,11 @@ export function useCourse(courseId: CourseId) {
     });
   };
 
+  const off = offMap(data);
+
   return {
-    topics: data,
+    topics: onMap(data),
+    setAsideTopics: data.filter((topic) => topic.setAside && off.has(topic.id)),
     isLoading,
     failed: isLoadingError,
     retry: () => void reportFailure("Couldn’t load the course", topics.utils.refetch()),
@@ -85,20 +95,21 @@ export function useCourse(courseId: CourseId) {
       };
       await reportFailure("Couldn’t add the topic", add());
     },
-    setDestination(destination: TopicId | null) {
-      const changed = data.filter((topic) => topic.destination !== (topic.id === destination));
-      if (changed.length === 0) {
-        return;
-      }
-      const transaction = topics.update(
-        changed.map(({ id }) => id),
-        (drafts) => {
-          for (const draft of drafts) {
-            draft.destination = draft.id === destination;
-          }
-        },
-      );
-      void reportFailure("Couldn’t save the destination", transaction.when("settled"));
+    setGoal(topicId: TopicId, isGoal: boolean) {
+      change("Couldn’t save the goal", topicId, (topic) => {
+        topic.goal = isGoal;
+        topic.setAside &&= !isGoal;
+      });
+    },
+    setAside(topicId: TopicId, isSetAside: boolean) {
+      change("Couldn’t change the map", topicId, (topic) => {
+        topic.setAside = isSetAside;
+      });
+    },
+    rename(topicId: TopicId, title: TopicTitle) {
+      change("Couldn’t rename the topic", topicId, (topic) => {
+        topic.title = title;
+      });
     },
     saveChapter(topicId: TopicId, chapter: ChapterIndex) {
       change("Couldn’t save your place", topicId, (topic) => {
@@ -109,7 +120,7 @@ export function useCourse(courseId: CourseId) {
       change("Couldn’t save your progress", topicId, (topic) => {
         topic.completed = true;
         topic.chapter = ChapterIndexSchema.parse(0);
-        topic.destination = false;
+        topic.goal = false;
       });
     },
   };
