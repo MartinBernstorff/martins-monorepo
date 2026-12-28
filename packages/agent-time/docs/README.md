@@ -13,6 +13,15 @@ Shows where coding agents spend their time. A scheduled job reads Claude Code tr
 
 The job runs every 5 minutes through pitchfork, configured in the dotfiles repo.
 
+## Find out why a session was slow
+
+Click a session in the dashboard's Sessions table. The dashboard zooms to that session, and Session trace shows it from left to right:
+
+- The first row is what the main session was doing, coloured by state.
+- Each row below is one slow command, in the order they started. Orange is the main session, purple a subagent, and dark red or dark purple failed. Change how slow with "Trace commands over".
+
+The command tables below the trace also show only that session. Clear the Session field to see everything again.
+
 ## Look up a command
 
 The dashboard shows a tool call ID. The full command is only in SQLite:
@@ -52,6 +61,8 @@ Loki gets durations, states, command names, projects, branches, session IDs and 
 
 ## Limits
 
+- The Sessions table fails when the selected range has more than 500 sessions, counting a session once per branch. Select a shorter range.
+- The trace leaves out a step that started before the visible range.
 - Grafana Cloud rejects entries older than 7 days, so older history is only in SQLite.
 - Entries sent long after they happened, such as a backfill, can take a while to show up in queries.
 - `pmset` keeps about a week of sleep log, and every run saves it. Time outside the saved log has `sleep` set to `unknown`, and may include sleep.

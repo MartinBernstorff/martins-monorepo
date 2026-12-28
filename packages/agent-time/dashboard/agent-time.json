@@ -74,6 +74,51 @@
             "selected": false
           }
         ]
+      },
+      {
+        "name": "session",
+        "label": "Session",
+        "type": "textbox",
+        "query": "",
+        "current": {
+          "text": "",
+          "value": ""
+        },
+        "description": "Click a session in the Sessions table to fill this in."
+      },
+      {
+        "name": "slow",
+        "label": "Trace commands over",
+        "type": "custom",
+        "query": "2 s : 2,10 s : 10,30 s : 30,60 s : 60",
+        "multi": false,
+        "includeAll": false,
+        "current": {
+          "text": "10 s",
+          "value": "10"
+        },
+        "options": [
+          {
+            "text": "2 s",
+            "value": "2",
+            "selected": false
+          },
+          {
+            "text": "10 s",
+            "value": "10",
+            "selected": true
+          },
+          {
+            "text": "30 s",
+            "value": "30",
+            "selected": false
+          },
+          {
+            "text": "60 s",
+            "value": "60",
+            "selected": false
+          }
+        ]
       }
     ]
   },
@@ -750,10 +795,10 @@
       }
     },
     {
-      "id": 8,
+      "id": 10,
       "type": "table",
-      "title": "Commands by total time",
-      "description": "Each call counts once, under all its slow commands. (quick) has only commands such as grep, and (other) is everything outside the 250 slowest groups. Time asleep is excluded.",
+      "title": "Sessions",
+      "description": "Click a session to see its trace. Working is all time except waiting for me, for something external, or asleep. Only time in the selected range counts.",
       "datasource": {
         "type": "loki",
         "uid": "${datasource}"
@@ -762,7 +807,7 @@
         "x": 0,
         "y": 18,
         "w": 24,
-        "h": 14
+        "h": 10
       },
       "targets": [
         {
@@ -771,7 +816,7 @@
             "type": "loki",
             "uid": "${datasource}"
           },
-          "expr": "topk(50, sum by (group) (sum_over_time({service_name=\"agent-time\",kind=\"command\",project=~\"$project\"} | agent=~\"$agent\" | unwrap awake_seconds [$__range])))",
+          "expr": "sum by (session_id) (sum_over_time({service_name=\"agent-time\",kind=\"state\",project=~\"$project\",state!~\"asleep|human|external|unknown\"} | unwrap seconds [$__range]))",
           "legendFormat": "",
           "queryType": "instant",
           "format": "table"
@@ -782,7 +827,7 @@
             "type": "loki",
             "uid": "${datasource}"
           },
-          "expr": "sum by (group) (count_over_time({service_name=\"agent-time\",kind=\"command\",project=~\"$project\"} | agent=~\"$agent\" [$__range]))",
+          "expr": "sum by (session_id) (sum_over_time({service_name=\"agent-time\",kind=\"state\",project=~\"$project\",state=\"model\"} | unwrap seconds [$__range]))",
           "legendFormat": "",
           "queryType": "instant",
           "format": "table"
@@ -793,7 +838,7 @@
             "type": "loki",
             "uid": "${datasource}"
           },
-          "expr": "quantile_over_time(0.5, {service_name=\"agent-time\",kind=\"command\",project=~\"$project\"} | agent=~\"$agent\" | unwrap awake_seconds [$__range]) by (group)",
+          "expr": "sum by (session_id) (sum_over_time({service_name=\"agent-time\",kind=\"state\",project=~\"$project\",state=\"command\"} | unwrap seconds [$__range]))",
           "legendFormat": "",
           "queryType": "instant",
           "format": "table"
@@ -804,7 +849,7 @@
             "type": "loki",
             "uid": "${datasource}"
           },
-          "expr": "quantile_over_time(0.95, {service_name=\"agent-time\",kind=\"command\",project=~\"$project\"} | agent=~\"$agent\" | unwrap awake_seconds [$__range]) by (group)",
+          "expr": "sum by (session_id) (sum_over_time({service_name=\"agent-time\",kind=\"state\",project=~\"$project\",state=\"subagent\"} | unwrap seconds [$__range]))",
           "legendFormat": "",
           "queryType": "instant",
           "format": "table"
@@ -815,7 +860,468 @@
             "type": "loki",
             "uid": "${datasource}"
           },
-          "expr": "(sum by (group) (count_over_time({service_name=\"agent-time\",kind=\"command\",project=~\"$project\"} | agent=~\"$agent\" | result=\"failure\" [$__range])) or sum by (group) (count_over_time({service_name=\"agent-time\",kind=\"command\",project=~\"$project\"} | agent=~\"$agent\" [$__range])) * 0) / sum by (group) (count_over_time({service_name=\"agent-time\",kind=\"command\",project=~\"$project\"} | agent=~\"$agent\" [$__range]))",
+          "expr": "sum by (session_id) (sum_over_time({service_name=\"agent-time\",kind=\"state\",project=~\"$project\",state=\"background\"} | unwrap seconds [$__range]))",
+          "legendFormat": "",
+          "queryType": "instant",
+          "format": "table"
+        },
+        {
+          "refId": "F",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by (session_id) (sum_over_time({service_name=\"agent-time\",kind=\"state\",project=~\"$project\",state=~\"tool|retry\"} | unwrap seconds [$__range]))",
+          "legendFormat": "",
+          "queryType": "instant",
+          "format": "table"
+        },
+        {
+          "refId": "G",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by (session_id) (sum_over_time({service_name=\"agent-time\",kind=\"state\",project=~\"$project\",state=\"human\"} | unwrap seconds [$__range]))",
+          "legendFormat": "",
+          "queryType": "instant",
+          "format": "table"
+        },
+        {
+          "refId": "H",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "min by (session_id) (min_over_time({service_name=\"agent-time\",kind=\"state\",project=~\"$project\",state!~\"asleep|human|external|unknown\"} | label_format at=`{{ printf \"%.0f\" (float64 (unixEpochMillis __timestamp__)) }}` | unwrap at [$__range]))",
+          "legendFormat": "",
+          "queryType": "instant",
+          "format": "table"
+        },
+        {
+          "refId": "I",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "topk by (session_id) (1, max by (session_id, project, branch) (max_over_time({service_name=\"agent-time\",kind=\"state\",project=~\"$project\",state!~\"asleep|human|external|unknown\"} | label_format at=`{{ printf \"%.0f\" (addf (float64 (unixEpochMillis __timestamp__)) (mulf .seconds 1000)) }}` | unwrap at [$__range])))",
+          "legendFormat": "",
+          "queryType": "instant",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "decimals": 1,
+          "custom": {
+            "minWidth": 80
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Session"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Show the trace",
+                    "url": "/d/agent-time/agent-time?var-session=${__data.fields.Session}&from=${__data.fields.Started.numeric}&to=${__data.fields.Ended.numeric}&${project:queryparam}&${agent:queryparam}&${slow:queryparam}"
+                  }
+                ]
+              },
+              {
+                "id": "custom.width",
+                "value": 290
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Project"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 120
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Branch"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 225
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Waiting for me"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 115
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Started"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:YYYY-MM-DD HH:mm"
+              },
+              {
+                "id": "custom.width",
+                "value": 135
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Ended"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:YYYY-MM-DD HH:mm"
+              },
+              {
+                "id": "custom.width",
+                "value": 135
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "sortBy": [
+          {
+            "displayName": "Working",
+            "desc": true
+          }
+        ]
+      },
+      "transformations": [
+        {
+          "id": "joinByField",
+          "options": {
+            "byField": "session_id",
+            "mode": "outer"
+          }
+        },
+        {
+          "id": "filterByValue",
+          "options": {
+            "type": "include",
+            "match": "all",
+            "filters": [
+              {
+                "fieldName": "Value #A",
+                "config": {
+                  "id": "isNotNull",
+                  "options": {}
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "Time 1": true,
+              "Time 2": true,
+              "Time 3": true,
+              "Time 4": true,
+              "Time 5": true,
+              "Time 6": true,
+              "Time 7": true,
+              "Time 8": true,
+              "Time 9": true
+            },
+            "indexByName": {
+              "session_id": 0,
+              "project": 1,
+              "branch": 2,
+              "Value #A": 3,
+              "Value #B": 4,
+              "Value #C": 5,
+              "Value #D": 6,
+              "Value #E": 7,
+              "Value #F": 8,
+              "Value #G": 9,
+              "Value #H": 10,
+              "Value #I": 11
+            },
+            "renameByName": {
+              "session_id": "Session",
+              "project": "Project",
+              "branch": "Branch",
+              "Value #A": "Working",
+              "Value #B": "Model",
+              "Value #C": "Commands",
+              "Value #D": "Subagents",
+              "Value #E": "Background",
+              "Value #F": "Other tools",
+              "Value #G": "Waiting for me",
+              "Value #H": "Started",
+              "Value #I": "Ended"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "state-timeline",
+      "title": "Session trace (click a session above)",
+      "description": "The first row is what the main session was doing. Below it is every slow command, including those of subagents, in the order they started. Pick a session in the table above. Drag to zoom in; a step that started before the visible range is not shown.",
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 28,
+        "w": 24,
+        "h": 18
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "queryType": "range",
+          "maxLines": 5000,
+          "legendFormat": "",
+          "expr": "{service_name=\"agent-time\",kind=~\"state|command\"} | session_id=\"$session\" | kind=\"state\" or seconds > $slow | label_format ended=`{{ unixToTime (printf \"%d\" (add (int (unixEpochMillis __timestamp__)) (int (mulf (float64 .seconds) 1000)))) | date \"2006-01-02T15:04:05.000Z07:00\" }}`, row=`{{ if eq .kind \"state\" }}Session{{ else }}{{ printf \"%.1f\" (float64 .seconds) }} s  {{ trunc 48 .commands }}{{ end }}`, operation=`{{ if eq .kind \"state\" }}{{ .state }}{{ else if eq .agent \"subagent\" }}subagent{{ else }}command{{ end }}{{ if eq .result \"failure\" }}, failed{{ end }}`"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "fillOpacity": 90,
+            "lineWidth": 0
+          },
+          "displayName": "${__field.labels.row}",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#8E8E8E"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "human": {
+                  "color": "#5794F2",
+                  "index": 0
+                },
+                "external": {
+                  "color": "#8AB8FF",
+                  "index": 1
+                },
+                "command": {
+                  "color": "#FF9830",
+                  "index": 2
+                },
+                "subagent": {
+                  "color": "#B877D9",
+                  "index": 3
+                },
+                "background": {
+                  "color": "#FADE2A",
+                  "index": 4
+                },
+                "tool": {
+                  "color": "#73BF69",
+                  "index": 5
+                },
+                "retry": {
+                  "color": "#F2495C",
+                  "index": 6
+                },
+                "model": {
+                  "color": "#37872D",
+                  "index": 7
+                },
+                "unknown": {
+                  "color": "#8E8E8E",
+                  "index": 8
+                },
+                "asleep": {
+                  "color": "#4A4A4A",
+                  "index": 9
+                },
+                "command, failed": {
+                  "color": "#C4162A",
+                  "index": 20
+                },
+                "subagent, failed": {
+                  "color": "#7C2EA3",
+                  "index": 21
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "mergeValues": false,
+        "showValue": "never",
+        "alignValue": "left",
+        "rowHeight": 0.8,
+        "perPage": 30,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "transformations": [
+        {
+          "id": "extractFields",
+          "options": {
+            "source": "labels",
+            "format": "json",
+            "replace": false,
+            "keepTime": false
+          }
+        },
+        {
+          "id": "filterFieldsByName",
+          "options": {
+            "include": {
+              "names": ["Time", "ended", "operation", "row"]
+            }
+          }
+        },
+        {
+          "id": "convertFieldType",
+          "options": {
+            "conversions": [
+              {
+                "targetField": "ended",
+                "destinationType": "time"
+              }
+            ],
+            "fields": {}
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Time"
+              }
+            ]
+          }
+        },
+        {
+          "id": "partitionByValues",
+          "options": {
+            "fields": ["row"],
+            "keepFields": false,
+            "naming": {
+              "asLabels": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "table",
+      "title": "Commands by total time",
+      "description": "Each call counts once, under all its slow commands. (quick) has only commands such as grep, and (other) is everything outside the 250 slowest groups. Time asleep is excluded. Shows only the selected session, if there is one.",
+      "datasource": {
+        "type": "loki",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 46,
+        "w": 24,
+        "h": 14
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "topk(50, sum by (group) (sum_over_time({service_name=\"agent-time\",kind=\"command\",project=~\"$project\"} | agent=~\"$agent\" | session_id=~\".*$session\" | unwrap awake_seconds [$__range])))",
+          "legendFormat": "",
+          "queryType": "instant",
+          "format": "table"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by (group) (count_over_time({service_name=\"agent-time\",kind=\"command\",project=~\"$project\"} | agent=~\"$agent\" | session_id=~\".*$session\" [$__range]))",
+          "legendFormat": "",
+          "queryType": "instant",
+          "format": "table"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "quantile_over_time(0.5, {service_name=\"agent-time\",kind=\"command\",project=~\"$project\"} | agent=~\"$agent\" | session_id=~\".*$session\" | unwrap awake_seconds [$__range]) by (group)",
+          "legendFormat": "",
+          "queryType": "instant",
+          "format": "table"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "quantile_over_time(0.95, {service_name=\"agent-time\",kind=\"command\",project=~\"$project\"} | agent=~\"$agent\" | session_id=~\".*$session\" | unwrap awake_seconds [$__range]) by (group)",
+          "legendFormat": "",
+          "queryType": "instant",
+          "format": "table"
+        },
+        {
+          "refId": "E",
+          "datasource": {
+            "type": "loki",
+            "uid": "${datasource}"
+          },
+          "expr": "(sum by (group) (count_over_time({service_name=\"agent-time\",kind=\"command\",project=~\"$project\"} | agent=~\"$agent\" | session_id=~\".*$session\" | result=\"failure\" [$__range])) or sum by (group) (count_over_time({service_name=\"agent-time\",kind=\"command\",project=~\"$project\"} | agent=~\"$agent\" | session_id=~\".*$session\" [$__range])) * 0) / sum by (group) (count_over_time({service_name=\"agent-time\",kind=\"command\",project=~\"$project\"} | agent=~\"$agent\" | session_id=~\".*$session\" [$__range]))",
           "legendFormat": "",
           "queryType": "instant",
           "format": "table"
@@ -928,14 +1434,14 @@
       "id": 9,
       "type": "table",
       "title": "Slowest calls",
-      "description": "Look up the full command in SQLite: SELECT command FROM commands WHERE call_id = '…'",
+      "description": "Look up the full command in SQLite: SELECT command FROM commands WHERE call_id = '…' Shows only the selected session, if there is one.",
       "datasource": {
         "type": "loki",
         "uid": "${datasource}"
       },
       "gridPos": {
         "x": 0,
-        "y": 32,
+        "y": 60,
         "w": 24,
         "h": 14
       },
@@ -946,7 +1452,7 @@
             "type": "loki",
             "uid": "${datasource}"
           },
-          "expr": "{service_name=\"agent-time\",kind=\"command\",project=~\"$project\"} | agent=~\"$agent\" | awake_seconds > 60",
+          "expr": "{service_name=\"agent-time\",kind=\"command\",project=~\"$project\"} | agent=~\"$agent\" | session_id=~\".*$session\" | awake_seconds > 60",
           "legendFormat": "",
           "queryType": "range",
           "maxLines": 5000
