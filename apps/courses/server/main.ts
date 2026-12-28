@@ -6,6 +6,7 @@ import { HttpRouter } from "effect/http";
 
 import { apiRoutes } from "./api.ts";
 import { ClaudeCode } from "./claude-code.ts";
+import { CourseHistory } from "./history.ts";
 import { LessonWriter } from "./lesson-writer.ts";
 import { staticFiles } from "./static-files.ts";
 import { CourseStore } from "./store.ts";
@@ -20,6 +21,7 @@ const app = Layer.unwrap(
       courses: Config.String("COURSES_DIR").pipe(Config.withDefault(inApp("courses"))),
       command: Config.String("COURSES_CLAUDE").pipe(Config.withDefault("claude")),
       model: Config.String("COURSES_MODEL").pipe(Config.withDefault("claude-opus-5-6")),
+      sync: Config.Boolean("COURSES_SYNC").pipe(Config.withDefault(false)),
     });
     const system = yield* fs.readFileString(inApp("server", "writer-prompt.md"));
 
@@ -27,6 +29,7 @@ const app = Layer.unwrap(
       Layer.provide(LessonWriter.layer(system)),
       Layer.provide(ClaudeCode.layer(settings)),
       Layer.provide(CourseStore.layer(settings.courses)),
+      Layer.provide(settings.sync ? CourseHistory.git(settings.courses) : CourseHistory.none),
     );
   }),
 );

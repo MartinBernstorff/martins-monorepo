@@ -6,8 +6,13 @@ cd ~/.local/share/courses
 XDG_RUNTIME_DIR="/run/user/$(id -u)"
 export XDG_RUNTIME_DIR
 port=3790
-courses=apps/courses/courses
+data=~/.local/share/courses-data
 unit=~/.config/systemd/user/courses.service
+
+if ! git -C "$data" rev-parse --quiet --verify '@{upstream}' >/dev/null; then
+  echo "$data is not a clone of the courses. See apps/courses/docs/deploy.md." >&2
+  exit 1
+fi
 
 for _ in $(seq 120); do
   server="$(systemctl --user show --property MainPID --value courses.service)"
@@ -26,18 +31,7 @@ if [ -e "$unit" ]; then
   trap 'systemctl --user start courses.service' EXIT
 fi
 
-if git rev-parse --quiet --verify deployed >/dev/null; then
-  git add --all -- "$courses"
-  git diff --cached --quiet || git commit --quiet --message "feat(courses): lessons written on nero"
-  if ! git rebase --quiet --onto incoming deployed nero; then
-    git rebase --abort
-    echo "Lessons on nero conflict with the ones in the repository. See apps/courses/docs/deploy.md." >&2
-    exit 1
-  fi
-else
-  git reset --quiet --hard incoming
-fi
-git branch --force deployed incoming
+git reset --quiet --hard incoming
 
 version() { sed -n "s/^$1 = \"\(.*\)\"$/\1/p" .prototools; }
 mise=~/.local/bin/mise
@@ -56,8 +50,7 @@ tailscale serve --bg --https="$port" "http://127.0.0.1:$port" >/dev/null
 
 for _ in $(seq 20); do
   if curl --silent --fail --output /dev/null "http://127.0.0.1:$port/api/courses"; then
-    echo "Deployed $(git rev-parse --short deployed)"
-    git log --format='Only on nero: %h %s' deployed..nero
+    echo "Deployed $(git rev-parse --short HEAD)"
     exit 0
   fi
   sleep 1

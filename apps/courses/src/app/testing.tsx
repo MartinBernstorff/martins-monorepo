@@ -15,6 +15,7 @@ import { afterEach, beforeEach, vi } from "vitest";
 import { apiRoutes } from "../../server/api.ts";
 import { ClaudeCode } from "../../server/claude-code.ts";
 import type { AskClaude } from "../../server/claude-code.ts";
+import { CourseHistory } from "../../server/history.ts";
 import { LessonWriter } from "../../server/lesson-writer.ts";
 import { CourseStore } from "../../server/store.ts";
 import { App } from "./app.tsx";
@@ -96,7 +97,7 @@ afterEach(async () => {
 export function openApp(url: string, ask: AskClaude = () => Effect.succeed(LESSON)) {
   const services = LessonWriter.layer("Teach.").pipe(
     Layer.provide(Layer.succeed(ClaudeCode, { ask })),
-    Layer.provideMerge(CourseStore.layer(root)),
+    Layer.provideMerge(CourseStore.layer(root).pipe(Layer.provide(CourseHistory.none))),
     Layer.provide(NodeServices.layer),
     Layer.provideMerge(Logger.layer([])),
   );

@@ -11,12 +11,13 @@ import type {
   TopicId,
   TopicTitle,
 } from "@martins-monorepo/course-format";
-import { Context, Effect, FileSystem, Layer, PartitionedSemaphore, Path } from "effect";
+import { Context, Effect, FileSystem, Layer, Path } from "effect";
 import type { PlatformError } from "effect";
 
 import { decode, decodeJson } from "./decode.ts";
 import { NotFoundError } from "./errors.ts";
 import type { InvalidDataError } from "./errors.ts";
+import { CourseHistory } from "./history.ts";
 import {
   CourseContentSchema,
   NO_PROGRESS,
@@ -108,7 +109,7 @@ export class CourseStore extends Context.Service<
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
         const paths = yield* Path.Path;
-        const updates = yield* PartitionedSemaphore.make<CourseId>({ permits: 1 });
+        const history = yield* CourseHistory;
 
         const courseFile = (courseId: CourseId) => paths.join(root, courseId, "course.json");
         const progressFile = (courseId: CourseId) => paths.join(root, courseId, "progress.json");
@@ -151,6 +152,7 @@ export class CourseStore extends Context.Service<
 
         const update = <A, E>(
           courseId: CourseId,
+          message: string,
           change: (
             course: StoredCourse,
           ) => Effect.Effect<{ readonly course: StoredCourse; readonly result: A }, E>,
@@ -161,7 +163,7 @@ export class CourseStore extends Context.Service<
             yield* writeIfChanged(courseFile(courseId), contentOf(before), contentOf(after));
             yield* writeIfChanged(progressFile(courseId), progressOf(before), progressOf(after));
             return result;
-          }).pipe(Effect.uninterruptible, PartitionedSemaphore.withPermit(updates, courseId));
+          }).pipe(Effect.uninterruptible, history.record(`${message} in ${courseId}`));
 
         const writtenLessons = (courseId: CourseId) =>
           markdownIn(paths.join(root, courseId, "lessons")).pipe(
@@ -210,7 +212,7 @@ export class CourseStore extends Context.Service<
           mission: (courseId) => read(courseId).pipe(Effect.map(missionOf)),
 
           changeCourse: (courseId, { mission }) =>
-            update(courseId, (course) =>
+            update(courseId, "Change the mission", (course) =>
               Effect.succeed({ course: { ...course, ownMission: mission }, result: undefined }),
             ),
 
@@ -236,6 +238,7 @@ export class CourseStore extends Context.Service<
             const { ideas } = parseLesson(yield* lesson(courseId, topicId));
             yield* update(
               courseId,
+              `Delete lesson ${topicId}`,
               Effect.fnUntraced(function* (course) {
                 const topic = yield* findTopic(course, topicId);
                 const written = yield* writtenLessons(courseId);
@@ -246,7 +249,7 @@ export class CourseStore extends Context.Service<
           }),
 
           changeTopic: (courseId, topicId, change) =>
-            update(courseId, (course) =>
+            update(courseId, `Change topic ${topicId}`, (course) =>
               findTopic(course, topicId).pipe(
                 Effect.map((topic) => ({
                   course: changeTopic(course, topic, change),
@@ -256,7 +259,7 @@ export class CourseStore extends Context.Service<
             ),
 
           addTopic: (courseId, title) =>
-            update(courseId, (before) => {
+            update(courseId, `Add topic "${title}"`, (before) => {
               const { id, course } = addTopic(before, title);
               return Effect.succeed({ course, result: id });
             }),
@@ -264,6 +267,7 @@ export class CourseStore extends Context.Service<
           saveLesson: (courseId, topicId, written) =>
             update(
               courseId,
+              `Write lesson ${topicId}`,
               Effect.fnUntraced(function* (course) {
                 const topic = yield* findTopic(course, topicId);
                 yield* writeAtomically(lessonFile(courseId, topicId), written.source);

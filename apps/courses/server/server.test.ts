@@ -8,6 +8,7 @@ import { z } from "zod";
 import { apiRoutes } from "./api.ts";
 import { ClaudeCode } from "./claude-code.ts";
 import type { AskClaude } from "./claude-code.ts";
+import { CourseHistory } from "./history.ts";
 import { LessonWriter } from "./lesson-writer.ts";
 import { CourseStore } from "./store.ts";
 
@@ -59,7 +60,7 @@ const setUp = Effect.fnUntraced(function* (ask: AskClaude = answering(LESSON).as
 
   const logged: unknown[] = [];
   const logger = Logger.layer([Logger.make(({ message }) => logged.push(message))]);
-  const store = CourseStore.layer(root);
+  const store = CourseStore.layer(root).pipe(Layer.provide(CourseHistory.none));
   const services = yield* Layer.build(
     LessonWriter.layer("Teach.").pipe(
       Layer.provide(Layer.succeed(ClaudeCode, { ask })),
@@ -283,7 +284,7 @@ it.layer(NodeServices.layer)("the courses server", (test) => {
       }),
     );
 
-    test.effect("keeps progress out of the course file, which is public", () =>
+    test.effect("keeps progress out of the course file", () =>
       Effect.gen(function* () {
         const { send, stored } = yield* setUp();
         const before = yield* stored("course.json");

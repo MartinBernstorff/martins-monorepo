@@ -12,6 +12,8 @@ suggests topics further out.
 
 ## Run it
 
+Clone the courses first: `git clone git@github.com:MartinBernstorff/courses-data.git apps/courses/courses`.
+
 `moon run courses:build courses:serve` serves everything at http://127.0.0.1:3790. For development,
 `moon run courses:dev` starts Vite, which passes `/api` on to the server.
 
@@ -19,12 +21,14 @@ suggests topics further out.
 | ---------------- | ----------------- | ---------------------------------- |
 | `COURSES_PORT`   | `3790`            | Port on localhost                  |
 | `COURSES_DIR`    | `courses/` here   | Folder with the courses            |
+| `COURSES_SYNC`   | `false`           | Commit and push every change       |
 | `COURSES_CLAUDE` | `claude`          | Path of the Claude Code executable |
 | `COURSES_MODEL`  | `claude-opus-5-6` | Model that writes the lessons      |
 
 `server/main.ts` wires these services together:
 
 - `store.ts`: `CourseStore`, the only code that reads and writes courses. `stored-course.ts` holds its logic, without I/O.
+- `history.ts`: `CourseHistory`, which commits changes and keeps them in sync with GitHub.
 - `claude-code.ts`: `ClaudeCode`, which runs the Claude Code executable.
 - `lesson-writer.ts`: `LessonWriter`, which writes lessons in the background and knows which are in progress.
 - `api.ts` and `static-files.ts`: the routes. `errors.ts` lists every way a request can fail.
@@ -37,20 +41,28 @@ The server has no login and only listens on localhost. Put it behind something t
 
 ## Data
 
+Courses are in the private repository [courses-data](https://github.com/MartinBernstorff/courses-data):
+
 ```
-apps/courses/courses/<course>/
-  course.json          title, mission and topics with their prerequisites
-  sources/*.md         what Claude teaches from: scope, notes and references
-  lessons/*.md         one lesson per topic
-  progress.json        your progress, goals, set aside topics and own mission (not in git)
-  sources/*.private.md sources for Claude that stay out of git, such as why you are learning this
+<course>/
+  course.json      title, mission and topics with their prerequisites
+  sources/*.md     what Claude teaches from: scope, notes and references
+  lessons/*.md     one lesson per topic
+  progress.json    your progress, goals, set aside topics and own mission
 ```
 
-This repository is public. Progress and `*.private.md` are ignored by git, but Claude reads the private sources, so a
-lesson can hint at them. Read new lessons before you commit them.
+This repository is public, so never commit a course here.
 
-The server writes lessons and topics into this folder and never commits. `server/courses.test.ts` checks that every
-course and lesson in it is valid.
+With `COURSES_SYNC=true`, as on nero, the server commits every change and pushes it in the background. It also syncs when
+it starts and every 5 minutes, so an edit you push to `courses-data`, such as a new source, arrives by itself. Files edited
+by hand on the server are committed then too. When GitHub can't be reached, commits wait for the next sync. When the same
+lines changed on both sides, the server keeps its own version and logs an error until you
+[resolve it](deploy.md#when-syncing-fails).
+
+Leave it `false` when developing, so that trying something out does not end up in your courses.
+
+`moon run courses:check-courses` checks that every course and lesson in `COURSES_DIR` is valid. CI can't, because it has no
+access to them, so run it after editing a lesson by hand or changing the lesson format.
 
 To start a course, create `course.json` and at least one source. The server fills in the rest:
 
@@ -82,7 +94,7 @@ It takes about two minutes. At most two lessons are written at once. A restart f
 ## Shaping the map
 
 The mission under the course title tells Claude what you want to be able to do. Your edits go to `progress.json` and
-replace the public one in `course.json`. They affect new lessons only.
+replace the one in `course.json`. They affect new lessons only.
 
 - **Goals**: with at least one goal, the map shows your lessons, your goals and the way to them. A badge such as "+3"
   opens what is folded after a topic. Finishing a lesson clears its goal.
