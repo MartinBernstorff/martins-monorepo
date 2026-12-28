@@ -6,6 +6,7 @@ type WithMessage = { readonly message: string };
 export class InvalidDataError extends Data.TaggedError("InvalidDataError")<WithMessage> {}
 export class NotFoundError extends Data.TaggedError("NotFoundError")<WithMessage> {}
 export class ClaudeCodeError extends Data.TaggedError("ClaudeCodeError")<WithMessage> {}
+export class GitError extends Data.TaggedError("GitError")<WithMessage> {}
 export class LessonFormatError extends Data.TaggedError("LessonFormatError")<WithMessage> {}
 export class BusyError extends Data.TaggedError("BusyError")<WithMessage> {}
 export class InvalidRequestError extends Data.TaggedError("InvalidRequestError") {}

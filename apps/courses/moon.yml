@@ -35,9 +35,15 @@ tasks:
   test:
     command: "vitest run"
     inputs:
-      - "courses/**/*"
       - "@group(sources)"
       - "@group(configs)"
+
+  # Checks the courses in COURSES_DIR, which are in another repository; see docs/README.md.
+  check-courses:
+    command: "vitest run --project server server/courses.test.ts"
+    options:
+      cache: false
+      runInCI: false
 
   build:
     command: "vite build"
@@ -62,7 +68,6 @@ tasks:
       - "~:full"
     inputs:
       - "deploy/**/*"
-      - "courses/**/*"
       - "@group(sources)"
       - "@group(configs)"
       - "/.prototools"

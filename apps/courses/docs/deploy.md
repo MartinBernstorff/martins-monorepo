@@ -10,34 +10,37 @@ A deploy (`deploy/deploy.sh`, then `deploy/on-nero.sh` on nero):
 
 1. Checks and builds the app, then sends the commit and `dist/` to nero.
 2. Waits up to 10 minutes for lessons that are being written, then stops the server.
-3. Commits the lessons and topics written on nero, and replays them on top of the new commit.
-4. Installs dependencies, starts the server and checks that it answers.
+3. Installs dependencies, starts the server and checks that it answers.
 
 To roll back, revert the commit on `main`.
 
 ## Courses on nero
 
-`~/.local/share/courses` on nero is a git checkout, and the server uses `apps/courses/courses` in it. Its branch `nero`
-is the deployed commit plus what was written there. A deploy never pushes that anywhere, because this repository is
-public. `progress.json` and `*.private.md` are not in git, so they exist only on nero.
+`~/.local/share/courses` on nero is a checkout of this repository, and each deploy resets it. The courses are separate: a
+clone of the private `courses-data` in `~/.local/share/courses-data`, which a deploy never touches. The server commits
+and pushes there, as described in [README.md](README.md#data).
 
-To add lessons from nero to the repository, copy them on an up-to-date branch, read the diff and commit it:
-
-```sh
-rsync -a --exclude progress.json --exclude '*.private.md' \
-  ubuntu@nero:.local/share/courses/apps/courses/courses/ apps/courses/courses/
-```
-
-A deploy fails without changing the courses if one was edited differently on nero and in the repository. The old
-version keeps running. To resolve it, on nero:
+It pushes with a deploy key, `~/.ssh/courses-data`, that can only write to `courses-data`. To set it up on a new machine:
 
 ```sh
-cd ~/.local/share/courses
-git rebase --onto incoming deployed nero   # fix the conflicts, then `git rebase --continue`
-git branch --force deployed incoming
+ssh-keygen -t ed25519 -N '' -C 'courses on nero' -f ~/.ssh/courses-data
+gh repo deploy-key add ~/.ssh/courses-data.pub -R MartinBernstorff/courses-data --title 'courses on nero' --allow-write
+git clone -c core.sshCommand='ssh -i ~/.ssh/courses-data -o IdentitiesOnly=yes -o BatchMode=yes' \
+  git@github.com:MartinBernstorff/courses-data.git ~/.local/share/courses-data
 ```
 
-Then deploy again.
+GitHub's host key must be in `known_hosts`, because the server can't answer SSH's question about it.
+
+## When syncing fails
+
+`journalctl --user --unit courses` on nero says why. If the same lines changed on both sides:
+
+```sh
+systemctl --user stop courses
+cd ~/.local/share/courses-data
+git pull --rebase   # fix the conflicts, then `git rebase --continue`
+systemctl --user start courses
+```
 
 ## Letting CI deploy
 
