@@ -1,0 +1,2171 @@
+{
+  "compare": "3 commands, difference p50 0.50 s, p95 0.50 s, max 10.01 s",
+  "compare nothing": "no command is in both databases since 2027-01-01",
+  "group": "cargo test",
+  "report": [
+    "asleep          2.5 h   sleep unknown      0.0 h",
+    "human           1.7 h   sleep unknown      0.0 h",
+    "command         1.2 h   sleep unknown      0.0 h",
+    "background      0.3 h   sleep unknown      0.0 h",
+    "external        0.2 h   sleep unknown      0.0 h",
+    "unknown         0.2 h   sleep unknown      0.0 h",
+    "model           0.0 h   sleep unknown      0.0 h",
+    "subagent        0.0 h   sleep unknown      0.0 h"
+  ],
+  "schema": [
+    "[\"index\",\"commands_loki\",\"commands\",12,\"CREATE INDEX commands_loki ON commands (loki, start_ms)\"]",
+    "[\"index\",\"sqlite_autoindex_commands_1\",\"commands\",7,null]",
+    "[\"index\",\"sqlite_autoindex_files_1\",\"files\",3,null]",
+    "[\"index\",\"sqlite_autoindex_sleep_events_1\",\"sleep_events\",9,null]",
+    "[\"index\",\"sqlite_autoindex_states_1\",\"states\",5,null]",
+    "[\"index\",\"states_loki\",\"states\",11,\"CREATE INDEX states_loki ON states (loki, start_ms)\"]",
+    "[\"table\",\"commands\",\"commands\",6,\"CREATE TABLE commands (\\n    call_id TEXT PRIMARY KEY, session_id TEXT NOT NULL, agent TEXT NOT NULL, start_ms INTEGER NOT NULL,\\n    duration_ms INTEGER NOT NULL, asleep_ms INTEGER NOT NULL, sleep_known INTEGER NOT NULL,\\n    ok INTEGER NOT NULL, backgrounded INTEGER NOT NULL, names TEXT NOT NULL, command TEXT NOT NULL,\\n    project TEXT NOT NULL, branch TEXT NOT NULL, loki TEXT NOT NULL\\n) STRICT\"]",
+    "[\"table\",\"files\",\"files\",2,\"CREATE TABLE files (\\n    path TEXT PRIMARY KEY, size INTEGER NOT NULL, modified_ms INTEGER NOT NULL, complete INTEGER NOT NULL\\n) STRICT\"]",
+    "[\"table\",\"sleep_coverage\",\"sleep_coverage\",10,\"CREATE TABLE sleep_coverage (start_ms INTEGER PRIMARY KEY, end_ms INTEGER NOT NULL) STRICT\"]",
+    "[\"table\",\"sleep_events\",\"sleep_events\",8,\"CREATE TABLE sleep_events (\\n    at_ms INTEGER NOT NULL, event TEXT NOT NULL, PRIMARY KEY (at_ms, event)\\n) STRICT\"]",
+    "[\"table\",\"states\",\"states\",4,\"CREATE TABLE states (\\n    session_id TEXT NOT NULL, start_ms INTEGER NOT NULL, end_ms INTEGER NOT NULL, state TEXT NOT NULL,\\n    wait_ms INTEGER NOT NULL, project TEXT NOT NULL, branch TEXT NOT NULL, sleep_known INTEGER NOT NULL,\\n    loki TEXT NOT NULL, commands TEXT NOT NULL DEFAULT '', PRIMARY KEY (session_id, start_ms)\\n) STRICT\"]"
+  ],
+  "steps": [
+    {
+      "collected": "Read 4 files with 12 commands",
+      "requests": [],
+      "sent": null,
+      "step": "only save",
+      "tables": {
+        "commands": [
+          "[\"a1\",\"s1\",\"subagent\",1797930020000,1000,0,1,1,0,\"rg\",\"rg secret src\",\"app\",\"main\",\"pending\"]",
+          "[\"a2\",\"s1\",\"subagent\",1797930022000,22000,0,1,1,0,\"cargo build\",\"cargo build --release\",\"app\",\"main\",\"pending\"]",
+          "[\"d1\",\"s1\",\"subagent\",1797930030000,1000,0,1,1,0,\"make all\",\"make all\",\"other\",\"main\",\"pending\"]",
+          "[\"o1\",\"s2\",\"main\",1796889601000,30500,0,0,1,0,\"docker compose up\",\"docker compose up\",\"web\",\"main\",\"pending\"]",
+          "[\"t1\",\"s1\",\"main\",1797930007000,2123,0,1,1,0,\"git status | head\",\"cd app && git -C /x status --short | head -5\",\"app\",\"main\",\"pending\"]",
+          "[\"t10\",\"s1\",\"main\",1797937088000,1000,0,1,1,0,\"<unparsed>\",\"echo 'unbalanced\",\"app\",\"main\",\"pending\"]",
+          "[\"t11\",\"s1\",\"main\",1797937090000,10000,0,1,1,0,\"tool000 | tool001 | tool002 | tool003 | tool004 | tool005 | tool006 | tool007 | tool008 | tool009 | tool010 | tool011 | tool012 | tool013 | tool014 | tool015 | tool016 | tool017 | tool018 | tool019 | tool020 | tool021 | tool022 | tool023 | tool024 | tool025 | tool026 | tool027 | tool028 | tool029 | tool030 | tool031 | tool032 | tool033 | tool034 | tool035 | tool036 | tool037 | tool038 | tool039 | tool040 | tool041 | tool042 | tool043 | tool044 | tool045 | tool046 | tool047 | tool048 | tool049 | tool050 | tool051 | tool052 | tool053 | tool054 | tool055 | tool056 | tool057 | tool058 | tool059 | tool060 | tool061 | tool062 | tool063 | tool064 | tool065 | tool066 | tool067 | tool068 | tool069 | tool070 | tool071 | tool072 | tool073 | tool074 | tool075 | tool076 | tool077 | tool078 | tool079\",\"tool000 ; tool001 ; tool002 ; tool003 ; tool004 ; tool005 ; tool006 ; tool007 ; tool008 ; tool009 ; tool010 ; tool011 ; tool012 ; tool013 ; tool014 ; tool015 ; tool016 ; tool017 ; tool018 ; tool019 ; tool020 ; tool021 ; tool022 ; tool023 ; tool024 ; tool025 ; tool026 ; tool027 ; tool028 ; tool029 ; tool030 ; tool031 ; tool032 ; tool033 ; tool034 ; tool035 ; tool036 ; tool037 ; tool038 ; tool039 ; tool040 ; tool041 ; tool042 ; tool043 ; tool044 ; tool045 ; tool046 ; tool047 ; tool048 ; tool049 ; tool050 ; tool051 ; tool052 ; tool053 ; tool054 ; tool055 ; tool056 ; tool057 ; tool058 ; tool059 ; tool060 ; tool061 ; tool062 ; tool063 ; tool064 ; tool065 ; tool066 ; tool067 ; tool068 ; tool069 ; tool070 ; tool071 ; tool072 ; tool073 ; tool074 ; tool075 ; tool076 ; tool077 ; tool078 ; tool079\",\"app\",\"main\",\"pending\"]",
+          "[\"t12\",\"s1\",\"main\",1797937101000,500,0,1,1,0,\"ls | grep\",\"ls | grep secret\",\"app\",\"main\",\"pending\"]",
+          "[\"t3\",\"s1\",\"main\",1797930012500,2500,0,1,1,1,\"pytest | tail\",\"uv run --frozen pytest -x secret | tail\",\"app\",\"main\",\"pending\"]",
+          "[\"t7\",\"s1\",\"main\",1797930119000,60001,30000,1,0,0,\"moon run app:test\",\"moon run app:test\",\"app\",\"main\",\"pending\"]",
+          "[\"t8\",\"s1\",\"main\",1797936665000,420000,0,1,1,0,\"cat | pnpm build\",\"cat <<'EOF' > x\\nsecret\\nEOF\\npnpm --filter app build\",\"app\",\"feature\",\"pending\"]",
+          "[\"t9\",\"s1\",\"main\",1797937086000,1000,0,1,1,0,\"\",\"cd x\",\"app\",\"main\",\"pending\"]"
+        ],
+        "files": [
+          "[\"-app/s1.jsonl\",10168,1790000010168,0]",
+          "[\"-app/s1/subagents/agent-x.jsonl\",1120,1790000001120,1]",
+          "[\"-app/s1/subagents/deep/agent-y.jsonl\",465,1790000000465,1]",
+          "[\"-web/s2.jsonl\",852,1790000000852,1]"
+        ],
+        "sleep_coverage": ["[1797926400000,1797937110000]"],
+        "sleep_events": [
+          "[1797930120000,\"sleep\"]",
+          "[1797930150000,\"wake\"]",
+          "[1797932700000,\"sleep\"]",
+          "[1797934500000,\"wake\"]"
+        ],
+        "states": [
+          "[\"s1\",1797930000000,1797930007000,\"model\",7000,\"app\",\"main\",1,\"pending\",\"\"]",
+          "[\"s1\",1797930007000,1797930009123,\"command\",2123,\"app\",\"main\",1,\"pending\",\"\"]",
+          "[\"s1\",1797930009123,1797930010000,\"model\",877,\"app\",\"main\",1,\"pending\",\"\"]",
+          "[\"s1\",1797930010000,1797930010523,\"retry\",523,\"app\",\"main\",1,\"pending\",\"\"]",
+          "[\"s1\",1797930010523,1797930012000,\"model\",1477,\"app\",\"main\",1,\"pending\",\"\"]",
+          "[\"s1\",1797930012000,1797930012500,\"tool\",500,\"app\",\"main\",1,\"pending\",\"\"]",
+          "[\"s1\",1797930012500,1797930015000,\"command\",2500,\"app\",\"main\",1,\"pending\",\"\"]",
+          "[\"s1\",1797930015000,1797930016000,\"model\",1000,\"app\",\"main\",1,\"pending\",\"\"]",
+          "[\"s1\",1797930016000,1797930046000,\"subagent\",30000,\"app\",\"main\",1,\"pending\",\"\"]",
+          "[\"s1\",1797930046000,1797930047000,\"model\",1000,\"app\",\"main\",1,\"pending\",\"\"]",
+          "[\"s1\",1797930047000,1797930107000,\"human\",60000,\"app\",\"main\",1,\"pending\",\"\"]",
+          "[\"s1\",1797930107000,1797930108000,\"model\",1000,\"app\",\"main\",1,\"pending\",\"\"]",
+          "[\"s1\",1797930108000,1797930118000,\"background\",10000,\"app\",\"main\",1,\"pending\",\"\"]",
+          "[\"s1\",1797930118000,1797930119000,\"model\",1000,\"app\",\"main\",1,\"pending\",\"\"]",
+          "[\"s1\",1797930119000,1797930120000,\"command\",60001,\"app\",\"main\",1,\"pending\",\"\"]",
+          "[\"s1\",1797930120000,1797930150000,\"asleep\",60001,\"app\",\"main\",1,\"pending\",\"\"]",
+          "[\"s1\",1797930150000,1797930179001,\"command\",60001,\"app\",\"main\",1,\"pending\",\"\"]",
+          "[\"s1\",1797930179001,1797930180000,\"model\",999,\"app\",\"main\",1,\"pending\",\"\"]",
+          "[\"s1\",1797930180000,1797931200000,\"background\",1020000,\"app\",\"main\",1,\"pending\",\"pytest | tail | (subagent)\"]",
+          "[\"s1\",1797931200000,1797931210000,\"model\",10000,\"app\",\"main\",1,\"pending\",\"\"]",
+          "[\"s1\",1797931210000,1797932700000,\"human\",4190000,\"app\",\"main\",1,\"pending\",\"\"]",
+          "[\"s1\",1797932700000,1797933600000,\"asleep\",4190000,\"app\",\"main\",1,\"pending\",\"\"]",
+          "[\"s1\",1797933600000,1797934500000,\"asleep\",4190000,\"app\",\"main\",1,\"pending\",\"\"]",
+          "[\"s1\",1797934500000,1797935400000,\"human\",4190000,\"app\",\"main\",1,\"pending\",\"\"]",
+          "[\"s1\",1797935400000,1797935405000,\"model\",5000,\"app\",\"main\",1,\"pending\",\"\"]",
+          "[\"s1\",1797935405000,1797936000000,\"external\",595000,\"app\",\"main\",1,\"pending\",\"\"]",
+          "[\"s1\",1797936000000,1797936005000,\"model\",5000,\"app\",\"feature\",1,\"pending\",\"\"]",
+          "[\"s2\",1796889600000,1796889601000,\"model\",1000,\"web\",\"main\",0,\"pending\",\"\"]",
+          "[\"s2\",1796889601000,1796889631500,\"command\",30500,\"web\",\"main\",0,\"pending\",\"\"]"
+        ]
+      }
+    },
+    {
+      "collected": "Read 1 files with 8 commands",
+      "requests": [
+        {
+          "authorization": "Basic NDI6dG9rZW4=",
+          "body": {
+            "streams": [
+              {
+                "stream": {
+                  "host": "mac",
+                  "kind": "state",
+                  "project": "app",
+                  "service_name": "agent-time",
+                  "state": "asleep"
+                },
+                "values": [
+                  [
+                    "1797930120001000000",
+                    "asleep 30.000s",
+                    {
+                      "branch": "main",
+                      "seconds": "30.000",
+                      "session_id": "s1",
+                      "sleep": "known",
+                      "wait_seconds": "60.001"
+                    }
+                  ],
+                  [
+                    "1797932700001000000",
+                    "asleep 900.000s",
+                    {
+                      "branch": "main",
+                      "seconds": "900.000",
+                      "session_id": "s1",
+                      "sleep": "known",
+                      "wait_seconds": "4190.000"
+                    }
+                  ],
+                  [
+                    "1797933600001000000",
+                    "asleep 900.000s",
+                    {
+                      "branch": "main",
+                      "seconds": "900.000",
+                      "session_id": "s1",
+                      "sleep": "known",
+                      "wait_seconds": "4190.000"
+                    }
+                  ]
+                ]
+              },
+              {
+                "stream": {
+                  "host": "mac",
+                  "kind": "state",
+                  "project": "app",
+                  "service_name": "agent-time",
+                  "state": "background"
+                },
+                "values": [
+                  [
+                    "1797930108001000000",
+                    "background 10.000s",
+                    {
+                      "branch": "main",
+                      "seconds": "10.000",
+                      "session_id": "s1",
+                      "sleep": "known",
+                      "wait_seconds": "10.000"
+                    }
+                  ],
+                  [
+                    "1797930180001000000",
+                    "background 1020.000s",
+                    {
+                      "branch": "main",
+                      "commands": "pytest | tail | (subagent)",
+                      "seconds": "1020.000",
+                      "session_id": "s1",
+                      "sleep": "known",
+                      "wait_seconds": "1020.000"
+                    }
+                  ]
+                ]
+              },
+              {
+                "stream": {
+                  "host": "mac",
+                  "kind": "state",
+                  "project": "app",
+                  "service_name": "agent-time",
+                  "state": "command"
+                },
+                "values": [
+                  [
+                    "1797930007001000000",
+                    "command 2.123s",
+                    {
+                      "branch": "main",
+                      "seconds": "2.123",
+                      "session_id": "s1",
+                      "sleep": "known",
+                      "wait_seconds": "2.123"
+                    }
+                  ],
+                  [
+                    "1797930012501000000",
+                    "command 2.500s",
+                    {
+                      "branch": "main",
+                      "seconds": "2.500",
+                      "session_id": "s1",
+                      "sleep": "known",
+                      "wait_seconds": "2.500"
+                    }
+                  ],
+                  [
+                    "1797930119001000000",
+                    "command 1.000s",
+                    {
+                      "branch": "main",
+                      "seconds": "1.000",
+                      "session_id": "s1",
+                      "sleep": "known",
+                      "wait_seconds": "60.001"
+                    }
+                  ],
+                  [
+                    "1797930150001000000",
+                    "command 29.001s",
+                    {
+                      "branch": "main",
+                      "seconds": "29.001",
+                      "session_id": "s1",
+                      "sleep": "known",
+                      "wait_seconds": "60.001"
+                    }
+                  ]
+                ]
+              },
+              {
+                "stream": {
+                  "host": "mac",
+                  "kind": "state",
+                  "project": "app",
+                  "service_name": "agent-time",
+                  "state": "external"
+                },
+                "values": [
+                  [
+                    "1797935405001000000",
+                    "external 595.000s",
+                    {
+                      "branch": "main",
+                      "seconds": "595.000",
+                      "session_id": "s1",
+                      "sleep": "known",
+                      "wait_seconds": "595.000"
+                    }
+                  ]
+                ]
+              },
+              {
+                "stream": {
+                  "host": "mac",
+                  "kind": "state",
+                  "project": "app",
+                  "service_name": "agent-time",
+                  "state": "human"
+                },
+                "values": [
+                  [
+                    "1797930047001000000",
+                    "human 60.000s",
+                    {
+                      "branch": "main",
+                      "seconds": "60.000",
+                      "session_id": "s1",
+                      "sleep": "known",
+                      "wait_seconds": "60.000"
+                    }
+                  ],
+                  [
+                    "1797931210001000000",
+                    "human 1490.000s",
+                    {
+                      "branch": "main",
+                      "seconds": "1490.000",
+                      "session_id": "s1",
+                      "sleep": "known",
+                      "wait_seconds": "4190.000"
+                    }
+                  ],
+                  [
+                    "1797934500001000000",
+                    "human 900.000s",
+                    {
+                      "branch": "main",
+                      "seconds": "900.000",
+                      "session_id": "s1",
+                      "sleep": "known",
+                      "wait_seconds": "4190.000"
+                    }
+                  ]
+                ]
+              },
+              {
+                "stream": {
+                  "host": "mac",
+                  "kind": "state",
+                  "project": "app",
+                  "service_name": "agent-time",
+                  "state": "model"
+                },
+                "values": [
+                  [
+                    "1797930000001000000",
+                    "model 7.000s",
+                    {
+                      "branch": "main",
+                      "seconds": "7.000",
+                      "session_id": "s1",
+                      "sleep": "known",
+                      "wait_seconds": "7.000"
+                    }
+                  ],
+                  [
+                    "1797930009124000000",
+                    "model 0.877s",
+                    {
+                      "branch": "main",
+                      "seconds": "0.877",
+                      "session_id": "s1",
+                      "sleep": "known",
+                      "wait_seconds": "0.877"
+                    }
+                  ],
+                  [
+                    "1797930010524000000",
+                    "model 1.477s",
+                    {
+                      "branch": "main",
+                      "seconds": "1.477",
+                      "session_id": "s1",
+                      "sleep": "known",
+                      "wait_seconds": "1.477"
+                    }
+                  ],
+                  [
+                    "1797930015001000000",
+                    "model 1.000s",
+                    {
+                      "branch": "main",
+                      "seconds": "1.000",
+                      "session_id": "s1",
+                      "sleep": "known",
+                      "wait_seconds": "1.000"
+                    }
+                  ],
+                  [
+                    "1797930046001000000",
+                    "model 1.000s",
+                    {
+                      "branch": "main",
+                      "seconds": "1.000",
+                      "session_id": "s1",
+                      "sleep": "known",
+                      "wait_seconds": "1.000"
+                    }
+                  ],
+                  [
+                    "1797930107001000000",
+                    "model 1.000s",
+                    {
+                      "branch": "main",
+                      "seconds": "1.000",
+                      "session_id": "s1",
+                      "sleep": "known",
+                      "wait_seconds": "1.000"
+                    }
+                  ],
+                  [
+                    "1797930118001000000",
+                    "model 1.000s",
+                    {
+                      "branch": "main",
+                      "seconds": "1.000",
+                      "session_id": "s1",
+                      "sleep": "known",
+                      "wait_seconds": "1.000"
+                    }
+                  ],
+                  [
+                    "1797930179002000000",
+                    "model 0.999s",
+                    {
+                      "branch": "main",
+                      "seconds": "0.999",
+                      "session_id": "s1",
+                      "sleep": "known",
+                      "wait_seconds": "0.999"
+                    }
+                  ],
+                  [
+                    "1797931200001000000",
+                    "model 10.000s",
+                    {
+                      "branch": "main",
+                      "seconds": "10.000",
+                      "session_id": "s1",
+                      "sleep": "known",
+                      "wait_seconds": "10.000"
+                    }
+                  ],
+                  [
+                    "1797935400001000000",
+                    "model 5.000s",
+                    {
+                      "branch": "main",
+                      "seconds": "5.000",
+                      "session_id": "s1",
+                      "sleep": "known",
+                      "wait_seconds": "5.000"
+                    }
+                  ],
+                  [
+                    "1797936000001000000",
+                    "model 5.000s",
+                    {
+                      "branch": "feature",
+                      "seconds": "5.000",
+                      "session_id": "s1",
+                      "sleep": "known",
+                      "wait_seconds": "5.000"
+                    }
+                  ]
+                ]
+              },
+              {
+                "stream": {
+                  "host": "mac",
+                  "kind": "state",
+                  "project": "app",
+                  "service_name": "agent-time",
+                  "state": "retry"
+                },
+                "values": [
+                  [
+                    "1797930010001000000",
+                    "retry 0.523s",
+                    {
+                      "branch": "main",
+                      "seconds": "0.523",
+                      "session_id": "s1",
+                      "sleep": "known",
+                      "wait_seconds": "0.523"
+                    }
+                  ]
+                ]
+              },
+              {
+                "stream": {
+                  "host": "mac",
+                  "kind": "state",
+                  "project": "app",
+                  "service_name": "agent-time",
+                  "state": "subagent"
+                },
+                "values": [
+                  [
+                    "1797930016001000000",
+                    "subagent 30.000s",
+                    {
+                      "branch": "main",
+                      "seconds": "30.000",
+                      "session_id": "s1",
+                      "sleep": "known",
+                      "wait_seconds": "30.000"
+                    }
+                  ]
+                ]
+              },
+              {
+                "stream": {
+                  "host": "mac",
+                  "kind": "state",
+                  "project": "app",
+                  "service_name": "agent-time",
+                  "state": "tool"
+                },
+                "values": [
+                  [
+                    "1797930012001000000",
+                    "tool 0.500s",
+                    {
+                      "branch": "main",
+                      "seconds": "0.500",
+                      "session_id": "s1",
+                      "sleep": "known",
+                      "wait_seconds": "0.500"
+                    }
+                  ]
+                ]
+              }
+            ]
+          },
+          "content-type": "application/json",
+          "request": "POST /loki/api/v1/push HTTP/1.1"
+        },
+        {
+          "authorization": "Basic NDI6dG9rZW4=",
+          "body": {
+            "streams": [
+              {
+                "stream": {
+                  "host": "mac",
+                  "kind": "command",
+                  "project": "app",
+                  "service_name": "agent-time"
+                },
+                "values": [
+                  [
+                    "1797930007000000000",
+                    "git status | head",
+                    {
+                      "agent": "main",
+                      "asleep_seconds": "0.000",
+                      "awake_seconds": "2.123",
+                      "backgrounded": "false",
+                      "branch": "main",
+                      "call_id": "t1",
+                      "commands": "git status | head",
+                      "group": "(quick)",
+                      "result": "success",
+                      "seconds": "2.123",
+                      "session_id": "s1",
+                      "sleep": "known"
+                    }
+                  ],
+                  [
+                    "1797930012500000000",
+                    "pytest | tail",
+                    {
+                      "agent": "main",
+                      "asleep_seconds": "0.000",
+                      "awake_seconds": "2.500",
+                      "backgrounded": "true",
+                      "branch": "main",
+                      "call_id": "t3",
+                      "commands": "pytest | tail",
+                      "group": "pytest",
+                      "result": "success",
+                      "seconds": "2.500",
+                      "session_id": "s1",
+                      "sleep": "known"
+                    }
+                  ],
+                  [
+                    "1797930020000000000",
+                    "rg",
+                    {
+                      "agent": "subagent",
+                      "asleep_seconds": "0.000",
+                      "awake_seconds": "1.000",
+                      "backgrounded": "false",
+                      "branch": "main",
+                      "call_id": "a1",
+                      "commands": "rg",
+                      "group": "(quick)",
+                      "result": "success",
+                      "seconds": "1.000",
+                      "session_id": "s1",
+                      "sleep": "known"
+                    }
+                  ],
+                  [
+                    "1797930022000000000",
+                    "cargo build",
+                    {
+                      "agent": "subagent",
+                      "asleep_seconds": "0.000",
+                      "awake_seconds": "22.000",
+                      "backgrounded": "false",
+                      "branch": "main",
+                      "call_id": "a2",
+                      "commands": "cargo build",
+                      "group": "cargo build",
+                      "result": "success",
+                      "seconds": "22.000",
+                      "session_id": "s1",
+                      "sleep": "known"
+                    }
+                  ],
+                  [
+                    "1797930119000000000",
+                    "moon run app:test",
+                    {
+                      "agent": "main",
+                      "asleep_seconds": "30.000",
+                      "awake_seconds": "30.001",
+                      "backgrounded": "false",
+                      "branch": "main",
+                      "call_id": "t7",
+                      "commands": "moon run app:test",
+                      "group": "moon run app:test",
+                      "result": "failure",
+                      "seconds": "60.001",
+                      "session_id": "s1",
+                      "sleep": "known"
+                    }
+                  ],
+                  [
+                    "1797936665000000000",
+                    "cat | pnpm build",
+                    {
+                      "agent": "main",
+                      "asleep_seconds": "0.000",
+                      "awake_seconds": "420.000",
+                      "backgrounded": "false",
+                      "branch": "feature",
+                      "call_id": "t8",
+                      "commands": "cat | pnpm build",
+                      "group": "pnpm build",
+                      "result": "success",
+                      "seconds": "420.000",
+                      "session_id": "s1",
+                      "sleep": "known"
+                    }
+                  ],
+                  [
+                    "1797937086000000000",
+                    "<builtin>",
+                    {
+                      "agent": "main",
+                      "asleep_seconds": "0.000",
+                      "awake_seconds": "1.000",
+                      "backgrounded": "false",
+                      "branch": "main",
+                      "call_id": "t9",
+                      "commands": "<builtin>",
+                      "group": "(quick)",
+                      "result": "success",
+                      "seconds": "1.000",
+                      "session_id": "s1",
+                      "sleep": "known"
+                    }
+                  ],
+                  [
+                    "1797937088000000000",
+                    "<unparsed>",
+                    {
+                      "agent": "main",
+                      "asleep_seconds": "0.000",
+                      "awake_seconds": "1.000",
+                      "backgrounded": "false",
+                      "branch": "main",
+                      "call_id": "t10",
+                      "commands": "<unparsed>",
+                      "group": "<unparsed>",
+                      "result": "success",
+                      "seconds": "1.000",
+                      "session_id": "s1",
+                      "sleep": "known"
+                    }
+                  ],
+                  [
+                    "1797937090000000000",
+                    "tool000 | tool001 | tool002 | tool003 | tool004 | tool005 | tool006 | tool007 | tool008 | tool009 | tool010 | tool011 | tool012 | tool013 | tool014 | tool015 | tool016 | tool017 | tool018 | tool019 | tool020 | tool021 | tool022 | tool023 | tool024 | tool025 | tool026 | tool027 | tool028 | tool029 | tool030 | tool031 | tool032 | tool033 | tool034 | tool035 | tool036 | tool037 | tool038 | tool039 | tool040 | tool041 | tool042 | tool043 | tool044 | tool045 | tool046 | tool047 | tool048 | tool049 | ",
+                    {
+                      "agent": "main",
+                      "asleep_seconds": "0.000",
+                      "awake_seconds": "10.000",
+                      "backgrounded": "false",
+                      "branch": "main",
+                      "call_id": "t11",
+                      "commands": "tool000 | tool001 | tool002 | tool003 | tool004 | tool005 | tool006 | tool007 | tool008 | tool009 | tool010 | tool011 | tool012 | tool013 | tool014 | tool015 | tool016 | tool017 | tool018 | tool019 | tool020 | tool021 | tool022 | tool023 | tool024 | tool025 | tool026 | tool027 | tool028 | tool029 | tool030 | tool031 | tool032 | tool033 | tool034 | tool035 | tool036 | tool037 | tool038 | tool039 | tool040 | tool041 | tool042 | tool043 | tool044 | tool045 | tool046 | tool047 | tool048 | tool049 | ",
+                      "group": "tool000 + tool001 + tool002 + tool003 + tool004 + tool005 + tool006 + tool007 + tool008 + tool009 + tool010 + tool011 + tool012 + tool013 + tool014 + tool015 + tool016 + tool017 + tool018 + tool019 + tool020 + tool021 + tool022 + tool023 + tool024 + tool025 + tool026 + tool027 + tool028 + tool029 + tool030 + tool031 + tool032 + tool033 + tool034 + tool035 + tool036 + tool037 + tool038 + tool039 + tool040 + tool041 + tool042 + tool043 + tool044 + tool045 + tool046 + tool047 + tool048 + tool049 + tool050 + tool051 + tool052 + tool053 + tool054 + tool055 + tool056 + tool057 + tool058 + tool059 + tool060 + tool061 + tool062 + tool063 + tool064 + tool065 + tool066 + tool067 + tool068 + tool069 + tool070 + tool071 + tool072 + tool073 + tool074 + tool075 + tool076 + tool077 + tool078 + tool079",
+                      "result": "success",
+                      "seconds": "10.000",
+                      "session_id": "s1",
+                      "sleep": "known"
+                    }
+                  ],
+                  [
+                    "1797937101000000000",
+                    "ls | grep",
+                    {
+                      "agent": "main",
+                      "asleep_seconds": "0.000",
+                      "awake_seconds": "0.500",
+                      "backgrounded": "false",
+                      "branch": "main",
+                      "call_id": "t12",
+                      "commands": "ls | grep",
+                      "group": "(quick)",
+                      "result": "success",
+                      "seconds": "0.500",
+                      "session_id": "s1",
+                      "sleep": "known"
+                    }
+                  ]
+                ]
+              },
+              {
+                "stream": {
+                  "host": "mac",
+                  "kind": "command",
+                  "project": "other",
+                  "service_name": "agent-time"
+                },
+                "values": [
+                  [
+                    "1797930030000000000",
+                    "make all",
+                    {
+                      "agent": "subagent",
+                      "asleep_seconds": "0.000",
+                      "awake_seconds": "1.000",
+                      "backgrounded": "false",
+                      "branch": "main",
+                      "call_id": "d1",
+                      "commands": "make all",
+                      "group": "make all",
+                      "result": "success",
+                      "seconds": "1.000",
+                      "session_id": "s1",
+                      "sleep": "known"
+                    }
+                  ]
+                ]
+              }
+            ]
+          },
+          "content-type": "application/json",
+          "request": "POST /loki/api/v1/push HTTP/1.1"
+        }
+      ],
+      "sent": "sent 11 events, but not all\n\nCaused by:\n    Loki answered 400 Bad Request: reason",
+      "step": "states rejected",
+      "tables": {
+        "commands": [
+          "[\"a1\",\"s1\",\"subagent\",1797930020000,1000,0,1,1,0,\"rg\",\"rg secret src\",\"app\",\"main\",\"sent\"]",
+          "[\"a2\",\"s1\",\"subagent\",1797930022000,22000,0,1,1,0,\"cargo build\",\"cargo build --release\",\"app\",\"main\",\"sent\"]",
+          "[\"d1\",\"s1\",\"subagent\",1797930030000,1000,0,1,1,0,\"make all\",\"make all\",\"other\",\"main\",\"sent\"]",
+          "[\"o1\",\"s2\",\"main\",1796889601000,30500,0,0,1,0,\"docker compose up\",\"docker compose up\",\"web\",\"main\",\"too_old\"]",
+          "[\"t1\",\"s1\",\"main\",1797930007000,2123,0,1,1,0,\"git status | head\",\"cd app && git -C /x status --short | head -5\",\"app\",\"main\",\"sent\"]",
+          "[\"t10\",\"s1\",\"main\",1797937088000,1000,0,1,1,0,\"<unparsed>\",\"echo 'unbalanced\",\"app\",\"main\",\"sent\"]",
+          "[\"t11\",\"s1\",\"main\",1797937090000,10000,0,1,1,0,\"tool000 | tool001 | tool002 | tool003 | tool004 | tool005 | tool006 | tool007 | tool008 | tool009 | tool010 | tool011 | tool012 | tool013 | tool014 | tool015 | tool016 | tool017 | tool018 | tool019 | tool020 | tool021 | tool022 | tool023 | tool024 | tool025 | tool026 | tool027 | tool028 | tool029 | tool030 | tool031 | tool032 | tool033 | tool034 | tool035 | tool036 | tool037 | tool038 | tool039 | tool040 | tool041 | tool042 | tool043 | tool044 | tool045 | tool046 | tool047 | tool048 | tool049 | tool050 | tool051 | tool052 | tool053 | tool054 | tool055 | tool056 | tool057 | tool058 | tool059 | tool060 | tool061 | tool062 | tool063 | tool064 | tool065 | tool066 | tool067 | tool068 | tool069 | tool070 | tool071 | tool072 | tool073 | tool074 | tool075 | tool076 | tool077 | tool078 | tool079\",\"tool000 ; tool001 ; tool002 ; tool003 ; tool004 ; tool005 ; tool006 ; tool007 ; tool008 ; tool009 ; tool010 ; tool011 ; tool012 ; tool013 ; tool014 ; tool015 ; tool016 ; tool017 ; tool018 ; tool019 ; tool020 ; tool021 ; tool022 ; tool023 ; tool024 ; tool025 ; tool026 ; tool027 ; tool028 ; tool029 ; tool030 ; tool031 ; tool032 ; tool033 ; tool034 ; tool035 ; tool036 ; tool037 ; tool038 ; tool039 ; tool040 ; tool041 ; tool042 ; tool043 ; tool044 ; tool045 ; tool046 ; tool047 ; tool048 ; tool049 ; tool050 ; tool051 ; tool052 ; tool053 ; tool054 ; tool055 ; tool056 ; tool057 ; tool058 ; tool059 ; tool060 ; tool061 ; tool062 ; tool063 ; tool064 ; tool065 ; tool066 ; tool067 ; tool068 ; tool069 ; tool070 ; tool071 ; tool072 ; tool073 ; tool074 ; tool075 ; tool076 ; tool077 ; tool078 ; tool079\",\"app\",\"main\",\"sent\"]",
+          "[\"t12\",\"s1\",\"main\",1797937101000,500,0,1,1,0,\"ls | grep\",\"ls | grep secret\",\"app\",\"main\",\"sent\"]",
+          "[\"t3\",\"s1\",\"main\",1797930012500,2500,0,1,1,1,\"pytest | tail\",\"uv run --frozen pytest -x secret | tail\",\"app\",\"main\",\"sent\"]",
+          "[\"t7\",\"s1\",\"main\",1797930119000,60001,30000,1,0,0,\"moon run app:test\",\"moon run app:test\",\"app\",\"main\",\"sent\"]",
+          "[\"t8\",\"s1\",\"main\",1797936665000,420000,0,1,1,0,\"cat | pnpm build\",\"cat <<'EOF' > x\\nsecret\\nEOF\\npnpm --filter app build\",\"app\",\"feature\",\"sent\"]",
+          "[\"t9\",\"s1\",\"main\",1797937086000,1000,0,1,1,0,\"\",\"cd x\",\"app\",\"main\",\"sent\"]"
+        ],
+        "files": [
+          "[\"-app/s1.jsonl\",10168,1790000010168,0]",
+          "[\"-app/s1/subagents/agent-x.jsonl\",1120,1790000001120,1]",
+          "[\"-app/s1/subagents/deep/agent-y.jsonl\",465,1790000000465,1]",
+          "[\"-web/s2.jsonl\",852,1790000000852,1]"
+        ],
+        "sleep_coverage": ["[1797926400000,1797937120000]"],
+        "sleep_events": [
+          "[1797930120000,\"sleep\"]",
+          "[1797930150000,\"wake\"]",
+          "[1797932700000,\"sleep\"]",
+          "[1797934500000,\"wake\"]"
+        ],
+        "states": [
+          "[\"s1\",1797930000000,1797930007000,\"model\",7000,\"app\",\"main\",1,\"pending\",\"\"]",
+          "[\"s1\",1797930007000,1797930009123,\"command\",2123,\"app\",\"main\",1,\"pending\",\"\"]",
+          "[\"s1\",1797930009123,1797930010000,\"model\",877,\"app\",\"main\",1,\"pending\",\"\"]",
+          "[\"s1\",1797930010000,1797930010523,\"retry\",523,\"app\",\"main\",1,\"pending\",\"\"]",
+          "[\"s1\",1797930010523,1797930012000,\"model\",1477,\"app\",\"main\",1,\"pending\",\"\"]",
+          "[\"s1\",1797930012000,1797930012500,\"tool\",500,\"app\",\"main\",1,\"pending\",\"\"]",
+          "[\"s1\",1797930012500,1797930015000,\"command\",2500,\"app\",\"main\",1,\"pending\",\"\"]",
+          "[\"s1\",1797930015000,1797930016000,\"model\",1000,\"app\",\"main\",1,\"pending\",\"\"]",
+          "[\"s1\",1797930016000,1797930046000,\"subagent\",30000,\"app\",\"main\",1,\"pending\",\"\"]",
+          "[\"s1\",1797930046000,1797930047000,\"model\",1000,\"app\",\"main\",1,\"pending\",\"\"]",
+          "[\"s1\",1797930047000,1797930107000,\"human\",60000,\"app\",\"main\",1,\"pending\",\"\"]",
+          "[\"s1\",1797930107000,1797930108000,\"model\",1000,\"app\",\"main\",1,\"pending\",\"\"]",
+          "[\"s1\",1797930108000,1797930118000,\"background\",10000,\"app\",\"main\",1,\"pending\",\"\"]",
+          "[\"s1\",1797930118000,1797930119000,\"model\",1000,\"app\",\"main\",1,\"pending\",\"\"]",
+          "[\"s1\",1797930119000,1797930120000,\"command\",60001,\"app\",\"main\",1,\"pending\",\"\"]",
+          "[\"s1\",1797930120000,1797930150000,\"asleep\",60001,\"app\",\"main\",1,\"pending\",\"\"]",
+          "[\"s1\",1797930150000,1797930179001,\"command\",60001,\"app\",\"main\",1,\"pending\",\"\"]",
+          "[\"s1\",1797930179001,1797930180000,\"model\",999,\"app\",\"main\",1,\"pending\",\"\"]",
+          "[\"s1\",1797930180000,1797931200000,\"background\",1020000,\"app\",\"main\",1,\"pending\",\"pytest | tail | (subagent)\"]",
+          "[\"s1\",1797931200000,1797931210000,\"model\",10000,\"app\",\"main\",1,\"pending\",\"\"]",
+          "[\"s1\",1797931210000,1797932700000,\"human\",4190000,\"app\",\"main\",1,\"pending\",\"\"]",
+          "[\"s1\",1797932700000,1797933600000,\"asleep\",4190000,\"app\",\"main\",1,\"pending\",\"\"]",
+          "[\"s1\",1797933600000,1797934500000,\"asleep\",4190000,\"app\",\"main\",1,\"pending\",\"\"]",
+          "[\"s1\",1797934500000,1797935400000,\"human\",4190000,\"app\",\"main\",1,\"pending\",\"\"]",
+          "[\"s1\",1797935400000,1797935405000,\"model\",5000,\"app\",\"main\",1,\"pending\",\"\"]",
+          "[\"s1\",1797935405000,1797936000000,\"external\",595000,\"app\",\"main\",1,\"pending\",\"\"]",
+          "[\"s1\",1797936000000,1797936005000,\"model\",5000,\"app\",\"feature\",1,\"pending\",\"\"]",
+          "[\"s2\",1796889600000,1796889601000,\"model\",1000,\"web\",\"main\",0,\"too_old\",\"\"]",
+          "[\"s2\",1796889601000,1796889631500,\"command\",30500,\"web\",\"main\",0,\"too_old\",\"\"]"
+        ]
+      }
+    },
+    {
+      "collected": "Read 1 files with 8 commands",
+      "requests": [
+        {
+          "authorization": "Basic NDI6dG9rZW4=",
+          "body": {
+            "streams": [
+              {
+                "stream": {
+                  "host": "mac",
+                  "kind": "state",
+                  "project": "app",
+                  "service_name": "agent-time",
+                  "state": "asleep"
+                },
+                "values": [
+                  [
+                    "1797930120001000000",
+                    "asleep 30.000s",
+                    {
+                      "branch": "main",
+                      "seconds": "30.000",
+                      "session_id": "s1",
+                      "sleep": "known",
+                      "wait_seconds": "60.001"
+                    }
+                  ],
+                  [
+                    "1797932700001000000",
+                    "asleep 900.000s",
+                    {
+                      "branch": "main",
+                      "seconds": "900.000",
+                      "session_id": "s1",
+                      "sleep": "known",
+                      "wait_seconds": "4190.000"
+                    }
+                  ],
+                  [
+                    "1797933600001000000",
+                    "asleep 900.000s",
+                    {
+                      "branch": "main",
+                      "seconds": "900.000",
+                      "session_id": "s1",
+                      "sleep": "known",
+                      "wait_seconds": "4190.000"
+                    }
+                  ]
+                ]
+              },
+              {
+                "stream": {
+                  "host": "mac",
+                  "kind": "state",
+                  "project": "app",
+                  "service_name": "agent-time",
+                  "state": "background"
+                },
+                "values": [
+                  [
+                    "1797930108001000000",
+                    "background 10.000s",
+                    {
+                      "branch": "main",
+                      "seconds": "10.000",
+                      "session_id": "s1",
+                      "sleep": "known",
+                      "wait_seconds": "10.000"
+                    }
+                  ],
+                  [
+                    "1797930180001000000",
+                    "background 1020.000s",
+                    {
+                      "branch": "main",
+                      "commands": "pytest | tail | (subagent)",
+                      "seconds": "1020.000",
+                      "session_id": "s1",
+                      "sleep": "known",
+                      "wait_seconds": "1020.000"
+                    }
+                  ]
+                ]
+              },
+              {
+                "stream": {
+                  "host": "mac",
+                  "kind": "state",
+                  "project": "app",
+                  "service_name": "agent-time",
+                  "state": "command"
+                },
+                "values": [
+                  [
+                    "1797930007001000000",
+                    "command 2.123s",
+                    {
+                      "branch": "main",
+                      "seconds": "2.123",
+                      "session_id": "s1",
+                      "sleep": "known",
+                      "wait_seconds": "2.123"
+                    }
+                  ],
+                  [
+                    "1797930012501000000",
+                    "command 2.500s",
+                    {
+                      "branch": "main",
+                      "seconds": "2.500",
+                      "session_id": "s1",
+                      "sleep": "known",
+                      "wait_seconds": "2.500"
+                    }
+                  ],
+                  [
+                    "1797930119001000000",
+                    "command 1.000s",
+                    {
+                      "branch": "main",
+                      "seconds": "1.000",
+                      "session_id": "s1",
+                      "sleep": "known",
+                      "wait_seconds": "60.001"
+                    }
+                  ],
+                  [
+                    "1797930150001000000",
+                    "command 29.001s",
+                    {
+                      "branch": "main",
+                      "seconds": "29.001",
+                      "session_id": "s1",
+                      "sleep": "known",
+                      "wait_seconds": "60.001"
+                    }
+                  ]
+                ]
+              },
+              {
+                "stream": {
+                  "host": "mac",
+                  "kind": "state",
+                  "project": "app",
+                  "service_name": "agent-time",
+                  "state": "external"
+                },
+                "values": [
+                  [
+                    "1797935405001000000",
+                    "external 595.000s",
+                    {
+                      "branch": "main",
+                      "seconds": "595.000",
+                      "session_id": "s1",
+                      "sleep": "known",
+                      "wait_seconds": "595.000"
+                    }
+                  ]
+                ]
+              },
+              {
+                "stream": {
+                  "host": "mac",
+                  "kind": "state",
+                  "project": "app",
+                  "service_name": "agent-time",
+                  "state": "human"
+                },
+                "values": [
+                  [
+                    "1797930047001000000",
+                    "human 60.000s",
+                    {
+                      "branch": "main",
+                      "seconds": "60.000",
+                      "session_id": "s1",
+                      "sleep": "known",
+                      "wait_seconds": "60.000"
+                    }
+                  ],
+                  [
+                    "1797931210001000000",
+                    "human 1490.000s",
+                    {
+                      "branch": "main",
+                      "seconds": "1490.000",
+                      "session_id": "s1",
+                      "sleep": "known",
+                      "wait_seconds": "4190.000"
+                    }
+                  ],
+                  [
+                    "1797934500001000000",
+                    "human 900.000s",
+                    {
+                      "branch": "main",
+                      "seconds": "900.000",
+                      "session_id": "s1",
+                      "sleep": "known",
+                      "wait_seconds": "4190.000"
+                    }
+                  ]
+                ]
+              },
+              {
+                "stream": {
+                  "host": "mac",
+                  "kind": "state",
+                  "project": "app",
+                  "service_name": "agent-time",
+                  "state": "model"
+                },
+                "values": [
+                  [
+                    "1797930000001000000",
+                    "model 7.000s",
+                    {
+                      "branch": "main",
+                      "seconds": "7.000",
+                      "session_id": "s1",
+                      "sleep": "known",
+                      "wait_seconds": "7.000"
+                    }
+                  ],
+                  [
+                    "1797930009124000000",
+                    "model 0.877s",
+                    {
+                      "branch": "main",
+                      "seconds": "0.877",
+                      "session_id": "s1",
+                      "sleep": "known",
+                      "wait_seconds": "0.877"
+                    }
+                  ],
+                  [
+                    "1797930010524000000",
+                    "model 1.477s",
+                    {
+                      "branch": "main",
+                      "seconds": "1.477",
+                      "session_id": "s1",
+                      "sleep": "known",
+                      "wait_seconds": "1.477"
+                    }
+                  ],
+                  [
+                    "1797930015001000000",
+                    "model 1.000s",
+                    {
+                      "branch": "main",
+                      "seconds": "1.000",
+                      "session_id": "s1",
+                      "sleep": "known",
+                      "wait_seconds": "1.000"
+                    }
+                  ],
+                  [
+                    "1797930046001000000",
+                    "model 1.000s",
+                    {
+                      "branch": "main",
+                      "seconds": "1.000",
+                      "session_id": "s1",
+                      "sleep": "known",
+                      "wait_seconds": "1.000"
+                    }
+                  ],
+                  [
+                    "1797930107001000000",
+                    "model 1.000s",
+                    {
+                      "branch": "main",
+                      "seconds": "1.000",
+                      "session_id": "s1",
+                      "sleep": "known",
+                      "wait_seconds": "1.000"
+                    }
+                  ],
+                  [
+                    "1797930118001000000",
+                    "model 1.000s",
+                    {
+                      "branch": "main",
+                      "seconds": "1.000",
+                      "session_id": "s1",
+                      "sleep": "known",
+                      "wait_seconds": "1.000"
+                    }
+                  ],
+                  [
+                    "1797930179002000000",
+                    "model 0.999s",
+                    {
+                      "branch": "main",
+                      "seconds": "0.999",
+                      "session_id": "s1",
+                      "sleep": "known",
+                      "wait_seconds": "0.999"
+                    }
+                  ],
+                  [
+                    "1797931200001000000",
+                    "model 10.000s",
+                    {
+                      "branch": "main",
+                      "seconds": "10.000",
+                      "session_id": "s1",
+                      "sleep": "known",
+                      "wait_seconds": "10.000"
+                    }
+                  ],
+                  [
+                    "1797935400001000000",
+                    "model 5.000s",
+                    {
+                      "branch": "main",
+                      "seconds": "5.000",
+                      "session_id": "s1",
+                      "sleep": "known",
+                      "wait_seconds": "5.000"
+                    }
+                  ],
+                  [
+                    "1797936000001000000",
+                    "model 5.000s",
+                    {
+                      "branch": "feature",
+                      "seconds": "5.000",
+                      "session_id": "s1",
+                      "sleep": "known",
+                      "wait_seconds": "5.000"
+                    }
+                  ]
+                ]
+              },
+              {
+                "stream": {
+                  "host": "mac",
+                  "kind": "state",
+                  "project": "app",
+                  "service_name": "agent-time",
+                  "state": "retry"
+                },
+                "values": [
+                  [
+                    "1797930010001000000",
+                    "retry 0.523s",
+                    {
+                      "branch": "main",
+                      "seconds": "0.523",
+                      "session_id": "s1",
+                      "sleep": "known",
+                      "wait_seconds": "0.523"
+                    }
+                  ]
+                ]
+              },
+              {
+                "stream": {
+                  "host": "mac",
+                  "kind": "state",
+                  "project": "app",
+                  "service_name": "agent-time",
+                  "state": "subagent"
+                },
+                "values": [
+                  [
+                    "1797930016001000000",
+                    "subagent 30.000s",
+                    {
+                      "branch": "main",
+                      "seconds": "30.000",
+                      "session_id": "s1",
+                      "sleep": "known",
+                      "wait_seconds": "30.000"
+                    }
+                  ]
+                ]
+              },
+              {
+                "stream": {
+                  "host": "mac",
+                  "kind": "state",
+                  "project": "app",
+                  "service_name": "agent-time",
+                  "state": "tool"
+                },
+                "values": [
+                  [
+                    "1797930012001000000",
+                    "tool 0.500s",
+                    {
+                      "branch": "main",
+                      "seconds": "0.500",
+                      "session_id": "s1",
+                      "sleep": "known",
+                      "wait_seconds": "0.500"
+                    }
+                  ]
+                ]
+              }
+            ]
+          },
+          "content-type": "application/json",
+          "request": "POST /loki/api/v1/push HTTP/1.1"
+        }
+      ],
+      "sent": "27",
+      "step": "commands offline",
+      "tables": {
+        "commands": [
+          "[\"a1\",\"s1\",\"subagent\",1797930020000,1000,0,1,1,0,\"rg\",\"rg secret src\",\"app\",\"main\",\"sent\"]",
+          "[\"a2\",\"s1\",\"subagent\",1797930022000,22000,0,1,1,0,\"cargo build\",\"cargo build --release\",\"app\",\"main\",\"sent\"]",
+          "[\"d1\",\"s1\",\"subagent\",1797930030000,1000,0,1,1,0,\"make all\",\"make all\",\"other\",\"main\",\"sent\"]",
+          "[\"o1\",\"s2\",\"main\",1796889601000,30500,0,0,1,0,\"docker compose up\",\"docker compose up\",\"web\",\"main\",\"too_old\"]",
+          "[\"t1\",\"s1\",\"main\",1797930007000,2123,0,1,1,0,\"git status | head\",\"cd app && git -C /x status --short | head -5\",\"app\",\"main\",\"sent\"]",
+          "[\"t10\",\"s1\",\"main\",1797937088000,1000,0,1,1,0,\"<unparsed>\",\"echo 'unbalanced\",\"app\",\"main\",\"sent\"]",
+          "[\"t11\",\"s1\",\"main\",1797937090000,10000,0,1,1,0,\"tool000 | tool001 | tool002 | tool003 | tool004 | tool005 | tool006 | tool007 | tool008 | tool009 | tool010 | tool011 | tool012 | tool013 | tool014 | tool015 | tool016 | tool017 | tool018 | tool019 | tool020 | tool021 | tool022 | tool023 | tool024 | tool025 | tool026 | tool027 | tool028 | tool029 | tool030 | tool031 | tool032 | tool033 | tool034 | tool035 | tool036 | tool037 | tool038 | tool039 | tool040 | tool041 | tool042 | tool043 | tool044 | tool045 | tool046 | tool047 | tool048 | tool049 | tool050 | tool051 | tool052 | tool053 | tool054 | tool055 | tool056 | tool057 | tool058 | tool059 | tool060 | tool061 | tool062 | tool063 | tool064 | tool065 | tool066 | tool067 | tool068 | tool069 | tool070 | tool071 | tool072 | tool073 | tool074 | tool075 | tool076 | tool077 | tool078 | tool079\",\"tool000 ; tool001 ; tool002 ; tool003 ; tool004 ; tool005 ; tool006 ; tool007 ; tool008 ; tool009 ; tool010 ; tool011 ; tool012 ; tool013 ; tool014 ; tool015 ; tool016 ; tool017 ; tool018 ; tool019 ; tool020 ; tool021 ; tool022 ; tool023 ; tool024 ; tool025 ; tool026 ; tool027 ; tool028 ; tool029 ; tool030 ; tool031 ; tool032 ; tool033 ; tool034 ; tool035 ; tool036 ; tool037 ; tool038 ; tool039 ; tool040 ; tool041 ; tool042 ; tool043 ; tool044 ; tool045 ; tool046 ; tool047 ; tool048 ; tool049 ; tool050 ; tool051 ; tool052 ; tool053 ; tool054 ; tool055 ; tool056 ; tool057 ; tool058 ; tool059 ; tool060 ; tool061 ; tool062 ; tool063 ; tool064 ; tool065 ; tool066 ; tool067 ; tool068 ; tool069 ; tool070 ; tool071 ; tool072 ; tool073 ; tool074 ; tool075 ; tool076 ; tool077 ; tool078 ; tool079\",\"app\",\"main\",\"sent\"]",
+          "[\"t12\",\"s1\",\"main\",1797937101000,500,0,1,1,0,\"ls | grep\",\"ls | grep secret\",\"app\",\"main\",\"sent\"]",
+          "[\"t3\",\"s1\",\"main\",1797930012500,2500,0,1,1,1,\"pytest | tail\",\"uv run --frozen pytest -x secret | tail\",\"app\",\"main\",\"sent\"]",
+          "[\"t7\",\"s1\",\"main\",1797930119000,60001,30000,1,0,0,\"moon run app:test\",\"moon run app:test\",\"app\",\"main\",\"sent\"]",
+          "[\"t8\",\"s1\",\"main\",1797936665000,420000,0,1,1,0,\"cat | pnpm build\",\"cat <<'EOF' > x\\nsecret\\nEOF\\npnpm --filter app build\",\"app\",\"feature\",\"sent\"]",
+          "[\"t9\",\"s1\",\"main\",1797937086000,1000,0,1,1,0,\"\",\"cd x\",\"app\",\"main\",\"sent\"]"
+        ],
+        "files": [
+          "[\"-app/s1.jsonl\",10168,1790000010168,0]",
+          "[\"-app/s1/subagents/agent-x.jsonl\",1120,1790000001120,1]",
+          "[\"-app/s1/subagents/deep/agent-y.jsonl\",465,1790000000465,1]",
+          "[\"-web/s2.jsonl\",852,1790000000852,1]"
+        ],
+        "sleep_coverage": ["[1797926400000,1797937120000]"],
+        "sleep_events": [
+          "[1797930120000,\"sleep\"]",
+          "[1797930150000,\"wake\"]",
+          "[1797932700000,\"sleep\"]",
+          "[1797934500000,\"wake\"]"
+        ],
+        "states": [
+          "[\"s1\",1797930000000,1797930007000,\"model\",7000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930007000,1797930009123,\"command\",2123,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930009123,1797930010000,\"model\",877,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930010000,1797930010523,\"retry\",523,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930010523,1797930012000,\"model\",1477,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930012000,1797930012500,\"tool\",500,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930012500,1797930015000,\"command\",2500,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930015000,1797930016000,\"model\",1000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930016000,1797930046000,\"subagent\",30000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930046000,1797930047000,\"model\",1000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930047000,1797930107000,\"human\",60000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930107000,1797930108000,\"model\",1000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930108000,1797930118000,\"background\",10000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930118000,1797930119000,\"model\",1000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930119000,1797930120000,\"command\",60001,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930120000,1797930150000,\"asleep\",60001,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930150000,1797930179001,\"command\",60001,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930179001,1797930180000,\"model\",999,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930180000,1797931200000,\"background\",1020000,\"app\",\"main\",1,\"sent\",\"pytest | tail | (subagent)\"]",
+          "[\"s1\",1797931200000,1797931210000,\"model\",10000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797931210000,1797932700000,\"human\",4190000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797932700000,1797933600000,\"asleep\",4190000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797933600000,1797934500000,\"asleep\",4190000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797934500000,1797935400000,\"human\",4190000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797935400000,1797935405000,\"model\",5000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797935405000,1797936000000,\"external\",595000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797936000000,1797936005000,\"model\",5000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s2\",1796889600000,1796889601000,\"model\",1000,\"web\",\"main\",0,\"too_old\",\"\"]",
+          "[\"s2\",1796889601000,1796889631500,\"command\",30500,\"web\",\"main\",0,\"too_old\",\"\"]"
+        ]
+      }
+    },
+    {
+      "collected": "Read 1 files with 8 commands",
+      "requests": [],
+      "sent": "0",
+      "step": "nothing new",
+      "tables": {
+        "commands": [
+          "[\"a1\",\"s1\",\"subagent\",1797930020000,1000,0,1,1,0,\"rg\",\"rg secret src\",\"app\",\"main\",\"sent\"]",
+          "[\"a2\",\"s1\",\"subagent\",1797930022000,22000,0,1,1,0,\"cargo build\",\"cargo build --release\",\"app\",\"main\",\"sent\"]",
+          "[\"d1\",\"s1\",\"subagent\",1797930030000,1000,0,1,1,0,\"make all\",\"make all\",\"other\",\"main\",\"sent\"]",
+          "[\"o1\",\"s2\",\"main\",1796889601000,30500,0,0,1,0,\"docker compose up\",\"docker compose up\",\"web\",\"main\",\"too_old\"]",
+          "[\"t1\",\"s1\",\"main\",1797930007000,2123,0,1,1,0,\"git status | head\",\"cd app && git -C /x status --short | head -5\",\"app\",\"main\",\"sent\"]",
+          "[\"t10\",\"s1\",\"main\",1797937088000,1000,0,1,1,0,\"<unparsed>\",\"echo 'unbalanced\",\"app\",\"main\",\"sent\"]",
+          "[\"t11\",\"s1\",\"main\",1797937090000,10000,0,1,1,0,\"tool000 | tool001 | tool002 | tool003 | tool004 | tool005 | tool006 | tool007 | tool008 | tool009 | tool010 | tool011 | tool012 | tool013 | tool014 | tool015 | tool016 | tool017 | tool018 | tool019 | tool020 | tool021 | tool022 | tool023 | tool024 | tool025 | tool026 | tool027 | tool028 | tool029 | tool030 | tool031 | tool032 | tool033 | tool034 | tool035 | tool036 | tool037 | tool038 | tool039 | tool040 | tool041 | tool042 | tool043 | tool044 | tool045 | tool046 | tool047 | tool048 | tool049 | tool050 | tool051 | tool052 | tool053 | tool054 | tool055 | tool056 | tool057 | tool058 | tool059 | tool060 | tool061 | tool062 | tool063 | tool064 | tool065 | tool066 | tool067 | tool068 | tool069 | tool070 | tool071 | tool072 | tool073 | tool074 | tool075 | tool076 | tool077 | tool078 | tool079\",\"tool000 ; tool001 ; tool002 ; tool003 ; tool004 ; tool005 ; tool006 ; tool007 ; tool008 ; tool009 ; tool010 ; tool011 ; tool012 ; tool013 ; tool014 ; tool015 ; tool016 ; tool017 ; tool018 ; tool019 ; tool020 ; tool021 ; tool022 ; tool023 ; tool024 ; tool025 ; tool026 ; tool027 ; tool028 ; tool029 ; tool030 ; tool031 ; tool032 ; tool033 ; tool034 ; tool035 ; tool036 ; tool037 ; tool038 ; tool039 ; tool040 ; tool041 ; tool042 ; tool043 ; tool044 ; tool045 ; tool046 ; tool047 ; tool048 ; tool049 ; tool050 ; tool051 ; tool052 ; tool053 ; tool054 ; tool055 ; tool056 ; tool057 ; tool058 ; tool059 ; tool060 ; tool061 ; tool062 ; tool063 ; tool064 ; tool065 ; tool066 ; tool067 ; tool068 ; tool069 ; tool070 ; tool071 ; tool072 ; tool073 ; tool074 ; tool075 ; tool076 ; tool077 ; tool078 ; tool079\",\"app\",\"main\",\"sent\"]",
+          "[\"t12\",\"s1\",\"main\",1797937101000,500,0,1,1,0,\"ls | grep\",\"ls | grep secret\",\"app\",\"main\",\"sent\"]",
+          "[\"t3\",\"s1\",\"main\",1797930012500,2500,0,1,1,1,\"pytest | tail\",\"uv run --frozen pytest -x secret | tail\",\"app\",\"main\",\"sent\"]",
+          "[\"t7\",\"s1\",\"main\",1797930119000,60001,30000,1,0,0,\"moon run app:test\",\"moon run app:test\",\"app\",\"main\",\"sent\"]",
+          "[\"t8\",\"s1\",\"main\",1797936665000,420000,0,1,1,0,\"cat | pnpm build\",\"cat <<'EOF' > x\\nsecret\\nEOF\\npnpm --filter app build\",\"app\",\"feature\",\"sent\"]",
+          "[\"t9\",\"s1\",\"main\",1797937086000,1000,0,1,1,0,\"\",\"cd x\",\"app\",\"main\",\"sent\"]"
+        ],
+        "files": [
+          "[\"-app/s1.jsonl\",10168,1790000010168,0]",
+          "[\"-app/s1/subagents/agent-x.jsonl\",1120,1790000001120,1]",
+          "[\"-app/s1/subagents/deep/agent-y.jsonl\",465,1790000000465,1]",
+          "[\"-web/s2.jsonl\",852,1790000000852,1]"
+        ],
+        "sleep_coverage": ["[1797926400000,1797937120000]"],
+        "sleep_events": [
+          "[1797930120000,\"sleep\"]",
+          "[1797930150000,\"wake\"]",
+          "[1797932700000,\"sleep\"]",
+          "[1797934500000,\"wake\"]"
+        ],
+        "states": [
+          "[\"s1\",1797930000000,1797930007000,\"model\",7000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930007000,1797930009123,\"command\",2123,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930009123,1797930010000,\"model\",877,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930010000,1797930010523,\"retry\",523,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930010523,1797930012000,\"model\",1477,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930012000,1797930012500,\"tool\",500,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930012500,1797930015000,\"command\",2500,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930015000,1797930016000,\"model\",1000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930016000,1797930046000,\"subagent\",30000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930046000,1797930047000,\"model\",1000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930047000,1797930107000,\"human\",60000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930107000,1797930108000,\"model\",1000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930108000,1797930118000,\"background\",10000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930118000,1797930119000,\"model\",1000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930119000,1797930120000,\"command\",60001,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930120000,1797930150000,\"asleep\",60001,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930150000,1797930179001,\"command\",60001,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930179001,1797930180000,\"model\",999,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930180000,1797931200000,\"background\",1020000,\"app\",\"main\",1,\"sent\",\"pytest | tail | (subagent)\"]",
+          "[\"s1\",1797931200000,1797931210000,\"model\",10000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797931210000,1797932700000,\"human\",4190000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797932700000,1797933600000,\"asleep\",4190000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797933600000,1797934500000,\"asleep\",4190000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797934500000,1797935400000,\"human\",4190000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797935400000,1797935405000,\"model\",5000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797935405000,1797936000000,\"external\",595000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797936000000,1797936005000,\"model\",5000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s2\",1796889600000,1796889601000,\"model\",1000,\"web\",\"main\",0,\"too_old\",\"\"]",
+          "[\"s2\",1796889601000,1796889631500,\"command\",30500,\"web\",\"main\",0,\"too_old\",\"\"]"
+        ]
+      }
+    },
+    {
+      "collected": "Read 2 files with 10 commands",
+      "requests": [
+        {
+          "authorization": "Basic NDI6dG9rZW4=",
+          "body": {
+            "streams": [
+              {
+                "stream": {
+                  "host": "mac",
+                  "kind": "state",
+                  "project": "app",
+                  "service_name": "agent-time",
+                  "state": "command"
+                },
+                "values": [
+                  [
+                    "1797936665001000000",
+                    "command 420.000s",
+                    {
+                      "branch": "feature",
+                      "seconds": "420.000",
+                      "session_id": "s1",
+                      "sleep": "known",
+                      "wait_seconds": "420.000"
+                    }
+                  ],
+                  [
+                    "1797937086001000000",
+                    "command 1.000s",
+                    {
+                      "branch": "feature",
+                      "seconds": "1.000",
+                      "session_id": "s1",
+                      "sleep": "known",
+                      "wait_seconds": "1.000"
+                    }
+                  ],
+                  [
+                    "1797937088001000000",
+                    "command 1.000s",
+                    {
+                      "branch": "feature",
+                      "seconds": "1.000",
+                      "session_id": "s1",
+                      "sleep": "known",
+                      "wait_seconds": "1.000"
+                    }
+                  ],
+                  [
+                    "1797937090001000000",
+                    "command 10.000s",
+                    {
+                      "branch": "feature",
+                      "seconds": "10.000",
+                      "session_id": "s1",
+                      "sleep": "known",
+                      "wait_seconds": "10.000"
+                    }
+                  ],
+                  [
+                    "1797937101001000000",
+                    "command 0.500s",
+                    {
+                      "branch": "feature",
+                      "seconds": "0.500",
+                      "session_id": "s1",
+                      "sleep": "known",
+                      "wait_seconds": "0.500"
+                    }
+                  ],
+                  [
+                    "1797937105001000000",
+                    "command 95.000s",
+                    {
+                      "branch": "feature",
+                      "seconds": "95.000",
+                      "session_id": "s1",
+                      "sleep": "known",
+                      "wait_seconds": "3693.000"
+                    }
+                  ],
+                  [
+                    "1797937200001000000",
+                    "command 3598.000s",
+                    {
+                      "branch": "feature",
+                      "seconds": "3598.000",
+                      "session_id": "s1",
+                      "sleep": "known",
+                      "wait_seconds": "3693.000"
+                    }
+                  ]
+                ]
+              },
+              {
+                "stream": {
+                  "host": "mac",
+                  "kind": "state",
+                  "project": "app",
+                  "service_name": "agent-time",
+                  "state": "external"
+                },
+                "values": [
+                  [
+                    "1797936605001000000",
+                    "external 55.000s",
+                    {
+                      "branch": "feature",
+                      "seconds": "55.000",
+                      "session_id": "s1",
+                      "sleep": "known",
+                      "wait_seconds": "55.000"
+                    }
+                  ]
+                ]
+              },
+              {
+                "stream": {
+                  "host": "mac",
+                  "kind": "state",
+                  "project": "app",
+                  "service_name": "agent-time",
+                  "state": "human"
+                },
+                "values": [
+                  [
+                    "1797940810001000000",
+                    "human 3590.000s",
+                    {
+                      "branch": "feature",
+                      "seconds": "3590.000",
+                      "session_id": "s1",
+                      "sleep": "unknown",
+                      "wait_seconds": "12590.000"
+                    }
+                  ],
+                  [
+                    "1797944400001000000",
+                    "human 3600.000s",
+                    {
+                      "branch": "feature",
+                      "seconds": "3600.000",
+                      "session_id": "s1",
+                      "sleep": "unknown",
+                      "wait_seconds": "12590.000"
+                    }
+                  ],
+                  [
+                    "1797948000001000000",
+                    "human 3600.000s",
+                    {
+                      "branch": "feature",
+                      "seconds": "3600.000",
+                      "session_id": "s1",
+                      "sleep": "unknown",
+                      "wait_seconds": "12590.000"
+                    }
+                  ],
+                  [
+                    "1797951600001000000",
+                    "human 1800.000s",
+                    {
+                      "branch": "feature",
+                      "seconds": "1800.000",
+                      "session_id": "s1",
+                      "sleep": "unknown",
+                      "wait_seconds": "12590.000"
+                    }
+                  ]
+                ]
+              },
+              {
+                "stream": {
+                  "host": "mac",
+                  "kind": "state",
+                  "project": "app",
+                  "service_name": "agent-time",
+                  "state": "model"
+                },
+                "values": [
+                  [
+                    "1797936600001000000",
+                    "model 5.000s",
+                    {
+                      "branch": "feature",
+                      "seconds": "5.000",
+                      "session_id": "s1",
+                      "sleep": "known",
+                      "wait_seconds": "5.000"
+                    }
+                  ],
+                  [
+                    "1797936660001000000",
+                    "model 5.000s",
+                    {
+                      "branch": "feature",
+                      "seconds": "5.000",
+                      "session_id": "s1",
+                      "sleep": "known",
+                      "wait_seconds": "5.000"
+                    }
+                  ],
+                  [
+                    "1797937085001000000",
+                    "model 1.000s",
+                    {
+                      "branch": "feature",
+                      "seconds": "1.000",
+                      "session_id": "s1",
+                      "sleep": "known",
+                      "wait_seconds": "1.000"
+                    }
+                  ],
+                  [
+                    "1797937087001000000",
+                    "model 1.000s",
+                    {
+                      "branch": "feature",
+                      "seconds": "1.000",
+                      "session_id": "s1",
+                      "sleep": "known",
+                      "wait_seconds": "1.000"
+                    }
+                  ],
+                  [
+                    "1797937089001000000",
+                    "model 1.000s",
+                    {
+                      "branch": "feature",
+                      "seconds": "1.000",
+                      "session_id": "s1",
+                      "sleep": "known",
+                      "wait_seconds": "1.000"
+                    }
+                  ],
+                  [
+                    "1797937100001000000",
+                    "model 1.000s",
+                    {
+                      "branch": "feature",
+                      "seconds": "1.000",
+                      "session_id": "s1",
+                      "sleep": "known",
+                      "wait_seconds": "1.000"
+                    }
+                  ],
+                  [
+                    "1797937101501000000",
+                    "model 3.500s",
+                    {
+                      "branch": "feature",
+                      "seconds": "3.500",
+                      "session_id": "s1",
+                      "sleep": "known",
+                      "wait_seconds": "3.500"
+                    }
+                  ],
+                  [
+                    "1797940805001000000",
+                    "model 5.000s",
+                    {
+                      "branch": "feature",
+                      "seconds": "5.000",
+                      "session_id": "s1",
+                      "sleep": "known",
+                      "wait_seconds": "5.000"
+                    }
+                  ],
+                  [
+                    "1797953400001000000",
+                    "model 1.000s",
+                    {
+                      "branch": "feature",
+                      "seconds": "1.000",
+                      "session_id": "s1",
+                      "sleep": "unknown",
+                      "wait_seconds": "1.000"
+                    }
+                  ]
+                ]
+              },
+              {
+                "stream": {
+                  "host": "mac",
+                  "kind": "state",
+                  "project": "app",
+                  "service_name": "agent-time",
+                  "state": "unknown"
+                },
+                "values": [
+                  [
+                    "1797936005001000000",
+                    "unknown 595.000s",
+                    {
+                      "branch": "feature",
+                      "seconds": "595.000",
+                      "session_id": "s1",
+                      "sleep": "known",
+                      "wait_seconds": "595.000"
+                    }
+                  ],
+                  [
+                    "1797940798001000000",
+                    "unknown 2.000s",
+                    {
+                      "branch": "feature",
+                      "seconds": "2.000",
+                      "session_id": "s1",
+                      "sleep": "known",
+                      "wait_seconds": "7.000"
+                    }
+                  ],
+                  [
+                    "1797940800001000000",
+                    "unknown 5.000s",
+                    {
+                      "branch": "feature",
+                      "seconds": "5.000",
+                      "session_id": "s1",
+                      "sleep": "known",
+                      "wait_seconds": "7.000"
+                    }
+                  ]
+                ]
+              }
+            ]
+          },
+          "content-type": "application/json",
+          "request": "POST /loki/api/v1/push HTTP/1.1"
+        },
+        {
+          "authorization": "Basic NDI6dG9rZW4=",
+          "body": {
+            "streams": [
+              {
+                "stream": {
+                  "host": "mac",
+                  "kind": "command",
+                  "project": "app",
+                  "service_name": "agent-time"
+                },
+                "values": [
+                  [
+                    "1797937105000000000",
+                    "cargo test",
+                    {
+                      "agent": "main",
+                      "asleep_seconds": "0.000",
+                      "awake_seconds": "3693.000",
+                      "backgrounded": "false",
+                      "branch": "main",
+                      "call_id": "t13",
+                      "commands": "cargo test",
+                      "group": "cargo test",
+                      "result": "success",
+                      "seconds": "3693.000",
+                      "session_id": "s1",
+                      "sleep": "known"
+                    }
+                  ],
+                  [
+                    "1797953401000000000",
+                    "git push",
+                    {
+                      "agent": "main",
+                      "asleep_seconds": "0.000",
+                      "awake_seconds": "2.000",
+                      "backgrounded": "false",
+                      "branch": "main",
+                      "call_id": "t14",
+                      "commands": "git push",
+                      "group": "git push",
+                      "result": "success",
+                      "seconds": "2.000",
+                      "session_id": "s1",
+                      "sleep": "unknown"
+                    }
+                  ]
+                ]
+              }
+            ]
+          },
+          "content-type": "application/json",
+          "request": "POST /loki/api/v1/push HTTP/1.1"
+        }
+      ],
+      "sent": "26",
+      "step": "sender pending",
+      "tables": {
+        "commands": [
+          "[\"a1\",\"s1\",\"subagent\",1797930020000,1000,0,1,1,0,\"rg\",\"rg secret src\",\"app\",\"main\",\"sent\"]",
+          "[\"a2\",\"s1\",\"subagent\",1797930022000,22000,0,1,1,0,\"cargo build\",\"cargo build --release\",\"app\",\"main\",\"sent\"]",
+          "[\"d1\",\"s1\",\"subagent\",1797930030000,1000,0,1,1,0,\"make all\",\"make all\",\"other\",\"main\",\"sent\"]",
+          "[\"o1\",\"s2\",\"main\",1796889601000,30500,0,0,1,0,\"docker compose up\",\"docker compose up\",\"web\",\"main\",\"too_old\"]",
+          "[\"t1\",\"s1\",\"main\",1797930007000,2123,0,1,1,0,\"git status | head\",\"cd app && git -C /x status --short | head -5\",\"app\",\"main\",\"sent\"]",
+          "[\"t10\",\"s1\",\"main\",1797937088000,1000,0,1,1,0,\"<unparsed>\",\"echo 'unbalanced\",\"app\",\"main\",\"sent\"]",
+          "[\"t11\",\"s1\",\"main\",1797937090000,10000,0,1,1,0,\"tool000 | tool001 | tool002 | tool003 | tool004 | tool005 | tool006 | tool007 | tool008 | tool009 | tool010 | tool011 | tool012 | tool013 | tool014 | tool015 | tool016 | tool017 | tool018 | tool019 | tool020 | tool021 | tool022 | tool023 | tool024 | tool025 | tool026 | tool027 | tool028 | tool029 | tool030 | tool031 | tool032 | tool033 | tool034 | tool035 | tool036 | tool037 | tool038 | tool039 | tool040 | tool041 | tool042 | tool043 | tool044 | tool045 | tool046 | tool047 | tool048 | tool049 | tool050 | tool051 | tool052 | tool053 | tool054 | tool055 | tool056 | tool057 | tool058 | tool059 | tool060 | tool061 | tool062 | tool063 | tool064 | tool065 | tool066 | tool067 | tool068 | tool069 | tool070 | tool071 | tool072 | tool073 | tool074 | tool075 | tool076 | tool077 | tool078 | tool079\",\"tool000 ; tool001 ; tool002 ; tool003 ; tool004 ; tool005 ; tool006 ; tool007 ; tool008 ; tool009 ; tool010 ; tool011 ; tool012 ; tool013 ; tool014 ; tool015 ; tool016 ; tool017 ; tool018 ; tool019 ; tool020 ; tool021 ; tool022 ; tool023 ; tool024 ; tool025 ; tool026 ; tool027 ; tool028 ; tool029 ; tool030 ; tool031 ; tool032 ; tool033 ; tool034 ; tool035 ; tool036 ; tool037 ; tool038 ; tool039 ; tool040 ; tool041 ; tool042 ; tool043 ; tool044 ; tool045 ; tool046 ; tool047 ; tool048 ; tool049 ; tool050 ; tool051 ; tool052 ; tool053 ; tool054 ; tool055 ; tool056 ; tool057 ; tool058 ; tool059 ; tool060 ; tool061 ; tool062 ; tool063 ; tool064 ; tool065 ; tool066 ; tool067 ; tool068 ; tool069 ; tool070 ; tool071 ; tool072 ; tool073 ; tool074 ; tool075 ; tool076 ; tool077 ; tool078 ; tool079\",\"app\",\"main\",\"sent\"]",
+          "[\"t12\",\"s1\",\"main\",1797937101000,500,0,1,1,0,\"ls | grep\",\"ls | grep secret\",\"app\",\"main\",\"sent\"]",
+          "[\"t13\",\"s1\",\"main\",1797937105000,3693000,0,1,1,0,\"cargo test\",\"cargo test\",\"app\",\"main\",\"sent\"]",
+          "[\"t14\",\"s1\",\"main\",1797953401000,2000,0,0,1,0,\"git push\",\"git push origin secret\",\"app\",\"main\",\"sent\"]",
+          "[\"t3\",\"s1\",\"main\",1797930012500,2500,0,1,1,1,\"pytest | tail\",\"uv run --frozen pytest -x secret | tail\",\"app\",\"main\",\"sent\"]",
+          "[\"t7\",\"s1\",\"main\",1797930119000,60001,30000,1,0,0,\"moon run app:test\",\"moon run app:test\",\"app\",\"main\",\"sent\"]",
+          "[\"t8\",\"s1\",\"main\",1797936665000,420000,0,1,1,0,\"cat | pnpm build\",\"cat <<'EOF' > x\\nsecret\\nEOF\\npnpm --filter app build\",\"app\",\"feature\",\"sent\"]",
+          "[\"t9\",\"s1\",\"main\",1797937086000,1000,0,1,1,0,\"\",\"cd x\",\"app\",\"main\",\"sent\"]"
+        ],
+        "files": [
+          "[\"-api/s3.jsonl\",345,1790000000345,0]",
+          "[\"-app/s1.jsonl\",11541,1790000011541,0]",
+          "[\"-app/s1/subagents/agent-x.jsonl\",1120,1790000001120,1]",
+          "[\"-app/s1/subagents/deep/agent-y.jsonl\",465,1790000000465,1]",
+          "[\"-web/s2.jsonl\",852,1790000000852,1]"
+        ],
+        "sleep_coverage": ["[1797926400000,1797940820000]"],
+        "sleep_events": [
+          "[1797930120000,\"sleep\"]",
+          "[1797930150000,\"wake\"]",
+          "[1797932700000,\"sleep\"]",
+          "[1797934500000,\"wake\"]",
+          "[1797944400000,\"sleep\"]",
+          "[1797953340000,\"wake\"]"
+        ],
+        "states": [
+          "[\"s1\",1797930000000,1797930007000,\"model\",7000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930007000,1797930009123,\"command\",2123,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930009123,1797930010000,\"model\",877,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930010000,1797930010523,\"retry\",523,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930010523,1797930012000,\"model\",1477,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930012000,1797930012500,\"tool\",500,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930012500,1797930015000,\"command\",2500,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930015000,1797930016000,\"model\",1000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930016000,1797930046000,\"subagent\",30000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930046000,1797930047000,\"model\",1000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930047000,1797930107000,\"human\",60000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930107000,1797930108000,\"model\",1000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930108000,1797930118000,\"background\",10000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930118000,1797930119000,\"model\",1000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930119000,1797930120000,\"command\",60001,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930120000,1797930150000,\"asleep\",60001,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930150000,1797930179001,\"command\",60001,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930179001,1797930180000,\"model\",999,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930180000,1797931200000,\"background\",1020000,\"app\",\"main\",1,\"sent\",\"pytest | tail | (subagent)\"]",
+          "[\"s1\",1797931200000,1797931210000,\"model\",10000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797931210000,1797932700000,\"human\",4190000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797932700000,1797933600000,\"asleep\",4190000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797933600000,1797934500000,\"asleep\",4190000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797934500000,1797935400000,\"human\",4190000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797935400000,1797935405000,\"model\",5000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797935405000,1797936000000,\"external\",595000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797936000000,1797936005000,\"model\",5000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797936005000,1797936600000,\"unknown\",595000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797936600000,1797936605000,\"model\",5000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797936605000,1797936660000,\"external\",55000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797936660000,1797936665000,\"model\",5000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797936665000,1797937085000,\"command\",420000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797937085000,1797937086000,\"model\",1000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797937086000,1797937087000,\"command\",1000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797937087000,1797937088000,\"model\",1000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797937088000,1797937089000,\"command\",1000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797937089000,1797937090000,\"model\",1000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797937090000,1797937100000,\"command\",10000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797937100000,1797937101000,\"model\",1000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797937101000,1797937101500,\"command\",500,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797937101500,1797937105000,\"model\",3500,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797937105000,1797937200000,\"command\",3693000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797937200000,1797940798000,\"command\",3693000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797940798000,1797940800000,\"unknown\",7000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797940800000,1797940805000,\"unknown\",7000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797940805000,1797940810000,\"model\",5000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797940810000,1797944400000,\"human\",12590000,\"app\",\"feature\",0,\"sent\",\"\"]",
+          "[\"s1\",1797944400000,1797948000000,\"human\",12590000,\"app\",\"feature\",0,\"sent\",\"\"]",
+          "[\"s1\",1797948000000,1797951600000,\"human\",12590000,\"app\",\"feature\",0,\"sent\",\"\"]",
+          "[\"s1\",1797951600000,1797953400000,\"human\",12590000,\"app\",\"feature\",0,\"sent\",\"\"]",
+          "[\"s1\",1797953400000,1797953401000,\"model\",1000,\"app\",\"feature\",0,\"sent\",\"\"]",
+          "[\"s2\",1796889600000,1796889601000,\"model\",1000,\"web\",\"main\",0,\"too_old\",\"\"]",
+          "[\"s2\",1796889601000,1796889631500,\"command\",30500,\"web\",\"main\",0,\"too_old\",\"\"]"
+        ]
+      }
+    },
+    {
+      "collected": "Read 2 files with 10 commands",
+      "requests": [
+        {
+          "authorization": "Basic NDI6dG9rZW4=",
+          "body": {
+            "streams": [
+              {
+                "stream": {
+                  "host": "mac",
+                  "kind": "state",
+                  "project": "api",
+                  "service_name": "agent-time",
+                  "state": "model"
+                },
+                "values": [
+                  [
+                    "1797941400001000000",
+                    "model 30.000s",
+                    {
+                      "branch": "",
+                      "seconds": "30.000",
+                      "session_id": "s3",
+                      "sleep": "known",
+                      "wait_seconds": "30.000"
+                    }
+                  ]
+                ]
+              }
+            ]
+          },
+          "content-type": "application/json",
+          "request": "POST /loki/api/v1/push HTTP/1.1"
+        }
+      ],
+      "sent": "1",
+      "step": "sender known",
+      "tables": {
+        "commands": [
+          "[\"a1\",\"s1\",\"subagent\",1797930020000,1000,0,1,1,0,\"rg\",\"rg secret src\",\"app\",\"main\",\"sent\"]",
+          "[\"a2\",\"s1\",\"subagent\",1797930022000,22000,0,1,1,0,\"cargo build\",\"cargo build --release\",\"app\",\"main\",\"sent\"]",
+          "[\"d1\",\"s1\",\"subagent\",1797930030000,1000,0,1,1,0,\"make all\",\"make all\",\"other\",\"main\",\"sent\"]",
+          "[\"o1\",\"s2\",\"main\",1796889601000,30500,0,0,1,0,\"docker compose up\",\"docker compose up\",\"web\",\"main\",\"too_old\"]",
+          "[\"t1\",\"s1\",\"main\",1797930007000,2123,0,1,1,0,\"git status | head\",\"cd app && git -C /x status --short | head -5\",\"app\",\"main\",\"sent\"]",
+          "[\"t10\",\"s1\",\"main\",1797937088000,1000,0,1,1,0,\"<unparsed>\",\"echo 'unbalanced\",\"app\",\"main\",\"sent\"]",
+          "[\"t11\",\"s1\",\"main\",1797937090000,10000,0,1,1,0,\"tool000 | tool001 | tool002 | tool003 | tool004 | tool005 | tool006 | tool007 | tool008 | tool009 | tool010 | tool011 | tool012 | tool013 | tool014 | tool015 | tool016 | tool017 | tool018 | tool019 | tool020 | tool021 | tool022 | tool023 | tool024 | tool025 | tool026 | tool027 | tool028 | tool029 | tool030 | tool031 | tool032 | tool033 | tool034 | tool035 | tool036 | tool037 | tool038 | tool039 | tool040 | tool041 | tool042 | tool043 | tool044 | tool045 | tool046 | tool047 | tool048 | tool049 | tool050 | tool051 | tool052 | tool053 | tool054 | tool055 | tool056 | tool057 | tool058 | tool059 | tool060 | tool061 | tool062 | tool063 | tool064 | tool065 | tool066 | tool067 | tool068 | tool069 | tool070 | tool071 | tool072 | tool073 | tool074 | tool075 | tool076 | tool077 | tool078 | tool079\",\"tool000 ; tool001 ; tool002 ; tool003 ; tool004 ; tool005 ; tool006 ; tool007 ; tool008 ; tool009 ; tool010 ; tool011 ; tool012 ; tool013 ; tool014 ; tool015 ; tool016 ; tool017 ; tool018 ; tool019 ; tool020 ; tool021 ; tool022 ; tool023 ; tool024 ; tool025 ; tool026 ; tool027 ; tool028 ; tool029 ; tool030 ; tool031 ; tool032 ; tool033 ; tool034 ; tool035 ; tool036 ; tool037 ; tool038 ; tool039 ; tool040 ; tool041 ; tool042 ; tool043 ; tool044 ; tool045 ; tool046 ; tool047 ; tool048 ; tool049 ; tool050 ; tool051 ; tool052 ; tool053 ; tool054 ; tool055 ; tool056 ; tool057 ; tool058 ; tool059 ; tool060 ; tool061 ; tool062 ; tool063 ; tool064 ; tool065 ; tool066 ; tool067 ; tool068 ; tool069 ; tool070 ; tool071 ; tool072 ; tool073 ; tool074 ; tool075 ; tool076 ; tool077 ; tool078 ; tool079\",\"app\",\"main\",\"sent\"]",
+          "[\"t12\",\"s1\",\"main\",1797937101000,500,0,1,1,0,\"ls | grep\",\"ls | grep secret\",\"app\",\"main\",\"sent\"]",
+          "[\"t13\",\"s1\",\"main\",1797937105000,3693000,0,1,1,0,\"cargo test\",\"cargo test\",\"app\",\"main\",\"sent\"]",
+          "[\"t14\",\"s1\",\"main\",1797953401000,2000,0,1,1,0,\"git push\",\"git push origin secret\",\"app\",\"main\",\"sent\"]",
+          "[\"t3\",\"s1\",\"main\",1797930012500,2500,0,1,1,1,\"pytest | tail\",\"uv run --frozen pytest -x secret | tail\",\"app\",\"main\",\"sent\"]",
+          "[\"t7\",\"s1\",\"main\",1797930119000,60001,30000,1,0,0,\"moon run app:test\",\"moon run app:test\",\"app\",\"main\",\"sent\"]",
+          "[\"t8\",\"s1\",\"main\",1797936665000,420000,0,1,1,0,\"cat | pnpm build\",\"cat <<'EOF' > x\\nsecret\\nEOF\\npnpm --filter app build\",\"app\",\"feature\",\"sent\"]",
+          "[\"t9\",\"s1\",\"main\",1797937086000,1000,0,1,1,0,\"\",\"cd x\",\"app\",\"main\",\"sent\"]"
+        ],
+        "files": [
+          "[\"-api/s3.jsonl\",345,1790000000345,1]",
+          "[\"-app/s1.jsonl\",11541,1790000011541,0]",
+          "[\"-app/s1/subagents/agent-x.jsonl\",1120,1790000001120,1]",
+          "[\"-app/s1/subagents/deep/agent-y.jsonl\",465,1790000000465,1]",
+          "[\"-web/s2.jsonl\",852,1790000000852,1]"
+        ],
+        "sleep_coverage": ["[1797926400000,1797953404000]"],
+        "sleep_events": [
+          "[1797930120000,\"sleep\"]",
+          "[1797930150000,\"wake\"]",
+          "[1797932700000,\"sleep\"]",
+          "[1797934500000,\"wake\"]",
+          "[1797944400000,\"sleep\"]",
+          "[1797953340000,\"wake\"]"
+        ],
+        "states": [
+          "[\"s1\",1797930000000,1797930007000,\"model\",7000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930007000,1797930009123,\"command\",2123,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930009123,1797930010000,\"model\",877,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930010000,1797930010523,\"retry\",523,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930010523,1797930012000,\"model\",1477,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930012000,1797930012500,\"tool\",500,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930012500,1797930015000,\"command\",2500,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930015000,1797930016000,\"model\",1000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930016000,1797930046000,\"subagent\",30000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930046000,1797930047000,\"model\",1000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930047000,1797930107000,\"human\",60000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930107000,1797930108000,\"model\",1000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930108000,1797930118000,\"background\",10000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930118000,1797930119000,\"model\",1000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930119000,1797930120000,\"command\",60001,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930120000,1797930150000,\"asleep\",60001,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930150000,1797930179001,\"command\",60001,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930179001,1797930180000,\"model\",999,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930180000,1797931200000,\"background\",1020000,\"app\",\"main\",1,\"sent\",\"pytest | tail | (subagent)\"]",
+          "[\"s1\",1797931200000,1797931210000,\"model\",10000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797931210000,1797932700000,\"human\",4190000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797932700000,1797933600000,\"asleep\",4190000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797933600000,1797934500000,\"asleep\",4190000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797934500000,1797935400000,\"human\",4190000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797935400000,1797935405000,\"model\",5000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797935405000,1797936000000,\"external\",595000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797936000000,1797936005000,\"model\",5000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797936005000,1797936600000,\"unknown\",595000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797936600000,1797936605000,\"model\",5000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797936605000,1797936660000,\"external\",55000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797936660000,1797936665000,\"model\",5000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797936665000,1797937085000,\"command\",420000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797937085000,1797937086000,\"model\",1000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797937086000,1797937087000,\"command\",1000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797937087000,1797937088000,\"model\",1000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797937088000,1797937089000,\"command\",1000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797937089000,1797937090000,\"model\",1000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797937090000,1797937100000,\"command\",10000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797937100000,1797937101000,\"model\",1000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797937101000,1797937101500,\"command\",500,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797937101500,1797937105000,\"model\",3500,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797937105000,1797937200000,\"command\",3693000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797937200000,1797940798000,\"command\",3693000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797940798000,1797940800000,\"unknown\",7000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797940800000,1797940805000,\"unknown\",7000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797940805000,1797940810000,\"model\",5000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797940810000,1797944400000,\"human\",12590000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797944400000,1797948000000,\"asleep\",12590000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797948000000,1797951600000,\"asleep\",12590000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797951600000,1797953340000,\"asleep\",12590000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797953340000,1797953400000,\"human\",12590000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797953400000,1797953401000,\"model\",1000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s2\",1796889600000,1796889601000,\"model\",1000,\"web\",\"main\",0,\"too_old\",\"\"]",
+          "[\"s2\",1796889601000,1796889631500,\"command\",30500,\"web\",\"main\",0,\"too_old\",\"\"]",
+          "[\"s3\",1797941400000,1797941430000,\"model\",30000,\"api\",\"\",1,\"sent\",\"\"]"
+        ]
+      }
+    },
+    {
+      "collected": "Read 5 files with 14 commands",
+      "requests": [
+        {
+          "authorization": "Basic NDI6dG9rZW4=",
+          "body": {
+            "streams": [
+              {
+                "stream": {
+                  "host": "mac",
+                  "kind": "state",
+                  "project": "app",
+                  "service_name": "agent-time",
+                  "state": "command"
+                },
+                "values": [
+                  [
+                    "1797953401001000000",
+                    "command 2.000s",
+                    {
+                      "branch": "feature",
+                      "seconds": "2.000",
+                      "session_id": "s1",
+                      "sleep": "known",
+                      "wait_seconds": "2.000"
+                    }
+                  ]
+                ]
+              }
+            ]
+          },
+          "content-type": "application/json",
+          "request": "POST /loki/api/v1/push HTTP/1.1"
+        }
+      ],
+      "sent": "1",
+      "step": "rebuild",
+      "tables": {
+        "commands": [
+          "[\"a1\",\"s1\",\"subagent\",1797930020000,1000,0,1,1,0,\"rg\",\"rg secret src\",\"app\",\"main\",\"sent\"]",
+          "[\"a2\",\"s1\",\"subagent\",1797930022000,22000,0,1,1,0,\"cargo build\",\"cargo build --release\",\"app\",\"main\",\"sent\"]",
+          "[\"d1\",\"s1\",\"subagent\",1797930030000,1000,0,1,1,0,\"make all\",\"make all\",\"other\",\"main\",\"sent\"]",
+          "[\"o1\",\"s2\",\"main\",1796889601000,30500,0,0,1,0,\"docker compose up\",\"docker compose up\",\"web\",\"main\",\"too_old\"]",
+          "[\"t1\",\"s1\",\"main\",1797930007000,2123,0,1,1,0,\"git status | head\",\"cd app && git -C /x status --short | head -5\",\"app\",\"main\",\"sent\"]",
+          "[\"t10\",\"s1\",\"main\",1797937088000,1000,0,1,1,0,\"<unparsed>\",\"echo 'unbalanced\",\"app\",\"main\",\"sent\"]",
+          "[\"t11\",\"s1\",\"main\",1797937090000,10000,0,1,1,0,\"tool000 | tool001 | tool002 | tool003 | tool004 | tool005 | tool006 | tool007 | tool008 | tool009 | tool010 | tool011 | tool012 | tool013 | tool014 | tool015 | tool016 | tool017 | tool018 | tool019 | tool020 | tool021 | tool022 | tool023 | tool024 | tool025 | tool026 | tool027 | tool028 | tool029 | tool030 | tool031 | tool032 | tool033 | tool034 | tool035 | tool036 | tool037 | tool038 | tool039 | tool040 | tool041 | tool042 | tool043 | tool044 | tool045 | tool046 | tool047 | tool048 | tool049 | tool050 | tool051 | tool052 | tool053 | tool054 | tool055 | tool056 | tool057 | tool058 | tool059 | tool060 | tool061 | tool062 | tool063 | tool064 | tool065 | tool066 | tool067 | tool068 | tool069 | tool070 | tool071 | tool072 | tool073 | tool074 | tool075 | tool076 | tool077 | tool078 | tool079\",\"tool000 ; tool001 ; tool002 ; tool003 ; tool004 ; tool005 ; tool006 ; tool007 ; tool008 ; tool009 ; tool010 ; tool011 ; tool012 ; tool013 ; tool014 ; tool015 ; tool016 ; tool017 ; tool018 ; tool019 ; tool020 ; tool021 ; tool022 ; tool023 ; tool024 ; tool025 ; tool026 ; tool027 ; tool028 ; tool029 ; tool030 ; tool031 ; tool032 ; tool033 ; tool034 ; tool035 ; tool036 ; tool037 ; tool038 ; tool039 ; tool040 ; tool041 ; tool042 ; tool043 ; tool044 ; tool045 ; tool046 ; tool047 ; tool048 ; tool049 ; tool050 ; tool051 ; tool052 ; tool053 ; tool054 ; tool055 ; tool056 ; tool057 ; tool058 ; tool059 ; tool060 ; tool061 ; tool062 ; tool063 ; tool064 ; tool065 ; tool066 ; tool067 ; tool068 ; tool069 ; tool070 ; tool071 ; tool072 ; tool073 ; tool074 ; tool075 ; tool076 ; tool077 ; tool078 ; tool079\",\"app\",\"main\",\"sent\"]",
+          "[\"t12\",\"s1\",\"main\",1797937101000,500,0,1,1,0,\"ls | grep\",\"ls | grep secret\",\"app\",\"main\",\"sent\"]",
+          "[\"t13\",\"s1\",\"main\",1797937105000,3693000,0,1,1,0,\"cargo test\",\"cargo test\",\"app\",\"main\",\"sent\"]",
+          "[\"t14\",\"s1\",\"main\",1797953401000,2000,0,1,1,0,\"git push\",\"git push origin secret\",\"app\",\"main\",\"sent\"]",
+          "[\"t3\",\"s1\",\"main\",1797930012500,2500,0,1,1,1,\"pytest | tail\",\"uv run --frozen pytest -x secret | tail\",\"app\",\"main\",\"sent\"]",
+          "[\"t7\",\"s1\",\"main\",1797930119000,60001,30000,1,0,0,\"moon run app:test\",\"moon run app:test\",\"app\",\"main\",\"sent\"]",
+          "[\"t8\",\"s1\",\"main\",1797936665000,420000,0,1,1,0,\"cat | pnpm build\",\"cat <<'EOF' > x\\nsecret\\nEOF\\npnpm --filter app build\",\"app\",\"feature\",\"sent\"]",
+          "[\"t9\",\"s1\",\"main\",1797937086000,1000,0,1,1,0,\"\",\"cd x\",\"app\",\"main\",\"sent\"]"
+        ],
+        "files": [
+          "[\"-api/s3.jsonl\",345,1790000000345,1]",
+          "[\"-app/s1.jsonl\",11541,1790000011541,1]",
+          "[\"-app/s1/subagents/agent-x.jsonl\",1120,1790000001120,1]",
+          "[\"-app/s1/subagents/deep/agent-y.jsonl\",465,1790000000465,1]",
+          "[\"-web/s2.jsonl\",852,1790000000852,1]"
+        ],
+        "sleep_coverage": ["[1797926400000,1797958800000]"],
+        "sleep_events": [
+          "[1797930120000,\"sleep\"]",
+          "[1797930150000,\"wake\"]",
+          "[1797932700000,\"sleep\"]",
+          "[1797934500000,\"wake\"]",
+          "[1797944400000,\"sleep\"]",
+          "[1797953340000,\"wake\"]"
+        ],
+        "states": [
+          "[\"s1\",1797930000000,1797930007000,\"model\",7000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930007000,1797930009123,\"command\",2123,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930009123,1797930010000,\"model\",877,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930010000,1797930010523,\"retry\",523,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930010523,1797930012000,\"model\",1477,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930012000,1797930012500,\"tool\",500,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930012500,1797930015000,\"command\",2500,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930015000,1797930016000,\"model\",1000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930016000,1797930046000,\"subagent\",30000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930046000,1797930047000,\"model\",1000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930047000,1797930107000,\"human\",60000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930107000,1797930108000,\"model\",1000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930108000,1797930118000,\"background\",10000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930118000,1797930119000,\"model\",1000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930119000,1797930120000,\"command\",60001,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930120000,1797930150000,\"asleep\",60001,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930150000,1797930179001,\"command\",60001,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930179001,1797930180000,\"model\",999,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930180000,1797931200000,\"background\",1020000,\"app\",\"main\",1,\"sent\",\"pytest | tail | (subagent)\"]",
+          "[\"s1\",1797931200000,1797931210000,\"model\",10000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797931210000,1797932700000,\"human\",4190000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797932700000,1797933600000,\"asleep\",4190000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797933600000,1797934500000,\"asleep\",4190000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797934500000,1797935400000,\"human\",4190000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797935400000,1797935405000,\"model\",5000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797935405000,1797936000000,\"external\",595000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797936000000,1797936005000,\"model\",5000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797936005000,1797936600000,\"unknown\",595000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797936600000,1797936605000,\"model\",5000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797936605000,1797936660000,\"external\",55000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797936660000,1797936665000,\"model\",5000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797936665000,1797937085000,\"command\",420000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797937085000,1797937086000,\"model\",1000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797937086000,1797937087000,\"command\",1000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797937087000,1797937088000,\"model\",1000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797937088000,1797937089000,\"command\",1000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797937089000,1797937090000,\"model\",1000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797937090000,1797937100000,\"command\",10000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797937100000,1797937101000,\"model\",1000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797937101000,1797937101500,\"command\",500,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797937101500,1797937105000,\"model\",3500,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797937105000,1797937200000,\"command\",3693000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797937200000,1797940798000,\"command\",3693000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797940798000,1797940800000,\"unknown\",7000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797940800000,1797940805000,\"unknown\",7000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797940805000,1797940810000,\"model\",5000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797940810000,1797944400000,\"human\",12590000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797944400000,1797948000000,\"asleep\",12590000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797948000000,1797951600000,\"asleep\",12590000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797951600000,1797953340000,\"asleep\",12590000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797953340000,1797953400000,\"human\",12590000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797953400000,1797953401000,\"model\",1000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797953401000,1797953403000,\"command\",2000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s2\",1796889600000,1796889601000,\"model\",1000,\"web\",\"main\",0,\"too_old\",\"\"]",
+          "[\"s2\",1796889601000,1796889631500,\"command\",30500,\"web\",\"main\",0,\"too_old\",\"\"]",
+          "[\"s3\",1797941400000,1797941430000,\"model\",30000,\"api\",\"\",1,\"sent\",\"\"]"
+        ]
+      }
+    },
+    {
+      "collected": "Read 5 files with 14 commands",
+      "requests": [],
+      "sent": "0",
+      "step": "too old",
+      "tables": {
+        "commands": [
+          "[\"a1\",\"s1\",\"subagent\",1797930020000,1000,0,1,1,0,\"rg\",\"rg secret src\",\"app\",\"main\",\"sent\"]",
+          "[\"a2\",\"s1\",\"subagent\",1797930022000,22000,0,1,1,0,\"cargo build\",\"cargo build --release\",\"app\",\"main\",\"sent\"]",
+          "[\"d1\",\"s1\",\"subagent\",1797930030000,1000,0,1,1,0,\"make all\",\"make all\",\"other\",\"main\",\"sent\"]",
+          "[\"o1\",\"s2\",\"main\",1796889601000,30500,0,0,1,0,\"docker compose up\",\"docker compose up\",\"web\",\"main\",\"too_old\"]",
+          "[\"t1\",\"s1\",\"main\",1797930007000,2123,0,1,1,0,\"git status | head\",\"cd app && git -C /x status --short | head -5\",\"app\",\"main\",\"sent\"]",
+          "[\"t10\",\"s1\",\"main\",1797937088000,1000,0,1,1,0,\"<unparsed>\",\"echo 'unbalanced\",\"app\",\"main\",\"sent\"]",
+          "[\"t11\",\"s1\",\"main\",1797937090000,10000,0,1,1,0,\"tool000 | tool001 | tool002 | tool003 | tool004 | tool005 | tool006 | tool007 | tool008 | tool009 | tool010 | tool011 | tool012 | tool013 | tool014 | tool015 | tool016 | tool017 | tool018 | tool019 | tool020 | tool021 | tool022 | tool023 | tool024 | tool025 | tool026 | tool027 | tool028 | tool029 | tool030 | tool031 | tool032 | tool033 | tool034 | tool035 | tool036 | tool037 | tool038 | tool039 | tool040 | tool041 | tool042 | tool043 | tool044 | tool045 | tool046 | tool047 | tool048 | tool049 | tool050 | tool051 | tool052 | tool053 | tool054 | tool055 | tool056 | tool057 | tool058 | tool059 | tool060 | tool061 | tool062 | tool063 | tool064 | tool065 | tool066 | tool067 | tool068 | tool069 | tool070 | tool071 | tool072 | tool073 | tool074 | tool075 | tool076 | tool077 | tool078 | tool079\",\"tool000 ; tool001 ; tool002 ; tool003 ; tool004 ; tool005 ; tool006 ; tool007 ; tool008 ; tool009 ; tool010 ; tool011 ; tool012 ; tool013 ; tool014 ; tool015 ; tool016 ; tool017 ; tool018 ; tool019 ; tool020 ; tool021 ; tool022 ; tool023 ; tool024 ; tool025 ; tool026 ; tool027 ; tool028 ; tool029 ; tool030 ; tool031 ; tool032 ; tool033 ; tool034 ; tool035 ; tool036 ; tool037 ; tool038 ; tool039 ; tool040 ; tool041 ; tool042 ; tool043 ; tool044 ; tool045 ; tool046 ; tool047 ; tool048 ; tool049 ; tool050 ; tool051 ; tool052 ; tool053 ; tool054 ; tool055 ; tool056 ; tool057 ; tool058 ; tool059 ; tool060 ; tool061 ; tool062 ; tool063 ; tool064 ; tool065 ; tool066 ; tool067 ; tool068 ; tool069 ; tool070 ; tool071 ; tool072 ; tool073 ; tool074 ; tool075 ; tool076 ; tool077 ; tool078 ; tool079\",\"app\",\"main\",\"sent\"]",
+          "[\"t12\",\"s1\",\"main\",1797937101000,500,0,1,1,0,\"ls | grep\",\"ls | grep secret\",\"app\",\"main\",\"sent\"]",
+          "[\"t13\",\"s1\",\"main\",1797937105000,3693000,0,1,1,0,\"cargo test\",\"cargo test\",\"app\",\"main\",\"sent\"]",
+          "[\"t14\",\"s1\",\"main\",1797953401000,2000,0,1,1,0,\"git push\",\"git push origin secret\",\"app\",\"main\",\"sent\"]",
+          "[\"t3\",\"s1\",\"main\",1797930012500,2500,0,1,1,1,\"pytest | tail\",\"uv run --frozen pytest -x secret | tail\",\"app\",\"main\",\"sent\"]",
+          "[\"t7\",\"s1\",\"main\",1797930119000,60001,30000,1,0,0,\"moon run app:test\",\"moon run app:test\",\"app\",\"main\",\"sent\"]",
+          "[\"t8\",\"s1\",\"main\",1797936665000,420000,0,1,1,0,\"cat | pnpm build\",\"cat <<'EOF' > x\\nsecret\\nEOF\\npnpm --filter app build\",\"app\",\"feature\",\"sent\"]",
+          "[\"t9\",\"s1\",\"main\",1797937086000,1000,0,1,1,0,\"\",\"cd x\",\"app\",\"main\",\"sent\"]"
+        ],
+        "files": [
+          "[\"-api/s3.jsonl\",345,1790000000345,1]",
+          "[\"-app/s1.jsonl\",11541,1790000011541,1]",
+          "[\"-app/s1/subagents/agent-x.jsonl\",1120,1790000001120,1]",
+          "[\"-app/s1/subagents/deep/agent-y.jsonl\",465,1790000000465,1]",
+          "[\"-web/s2.jsonl\",852,1790000000852,1]"
+        ],
+        "sleep_coverage": ["[1797926400000,1797958800000]"],
+        "sleep_events": [
+          "[1797930120000,\"sleep\"]",
+          "[1797930150000,\"wake\"]",
+          "[1797932700000,\"sleep\"]",
+          "[1797934500000,\"wake\"]",
+          "[1797944400000,\"sleep\"]",
+          "[1797953340000,\"wake\"]"
+        ],
+        "states": [
+          "[\"s1\",1797930000000,1797930007000,\"model\",7000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930007000,1797930009123,\"command\",2123,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930009123,1797930010000,\"model\",877,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930010000,1797930010523,\"retry\",523,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930010523,1797930012000,\"model\",1477,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930012000,1797930012500,\"tool\",500,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930012500,1797930015000,\"command\",2500,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930015000,1797930016000,\"model\",1000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930016000,1797930046000,\"subagent\",30000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930046000,1797930047000,\"model\",1000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930047000,1797930107000,\"human\",60000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930107000,1797930108000,\"model\",1000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930108000,1797930118000,\"background\",10000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930118000,1797930119000,\"model\",1000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930119000,1797930120000,\"command\",60001,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930120000,1797930150000,\"asleep\",60001,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930150000,1797930179001,\"command\",60001,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930179001,1797930180000,\"model\",999,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797930180000,1797931200000,\"background\",1020000,\"app\",\"main\",1,\"sent\",\"pytest | tail | (subagent)\"]",
+          "[\"s1\",1797931200000,1797931210000,\"model\",10000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797931210000,1797932700000,\"human\",4190000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797932700000,1797933600000,\"asleep\",4190000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797933600000,1797934500000,\"asleep\",4190000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797934500000,1797935400000,\"human\",4190000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797935400000,1797935405000,\"model\",5000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797935405000,1797936000000,\"external\",595000,\"app\",\"main\",1,\"sent\",\"\"]",
+          "[\"s1\",1797936000000,1797936005000,\"model\",5000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797936005000,1797936600000,\"unknown\",595000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797936600000,1797936605000,\"model\",5000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797936605000,1797936660000,\"external\",55000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797936660000,1797936665000,\"model\",5000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797936665000,1797937085000,\"command\",420000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797937085000,1797937086000,\"model\",1000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797937086000,1797937087000,\"command\",1000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797937087000,1797937088000,\"model\",1000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797937088000,1797937089000,\"command\",1000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797937089000,1797937090000,\"model\",1000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797937090000,1797937100000,\"command\",10000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797937100000,1797937101000,\"model\",1000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797937101000,1797937101500,\"command\",500,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797937101500,1797937105000,\"model\",3500,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797937105000,1797937200000,\"command\",3693000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797937200000,1797940798000,\"command\",3693000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797940798000,1797940800000,\"unknown\",7000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797940800000,1797940805000,\"unknown\",7000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797940805000,1797940810000,\"model\",5000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797940810000,1797944400000,\"human\",12590000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797944400000,1797948000000,\"asleep\",12590000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797948000000,1797951600000,\"asleep\",12590000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797951600000,1797953340000,\"asleep\",12590000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797953340000,1797953400000,\"human\",12590000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797953400000,1797953401000,\"model\",1000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s1\",1797953401000,1797953403000,\"command\",2000,\"app\",\"feature\",1,\"sent\",\"\"]",
+          "[\"s2\",1796889600000,1796889601000,\"model\",1000,\"web\",\"main\",0,\"too_old\",\"\"]",
+          "[\"s2\",1796889601000,1796889631500,\"command\",30500,\"web\",\"main\",0,\"too_old\",\"\"]",
+          "[\"s3\",1797941400000,1797941430000,\"model\",30000,\"api\",\"\",1,\"sent\",\"\"]"
+        ]
+      }
+    }
+  ]
+}

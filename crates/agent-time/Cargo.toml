@@ -1,0 +1,38 @@
+[package]
+name = "agent-time"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+description = "Shows where coding agents spend their time."
+keywords = ["agents", "time-tracking", "loki", "cli"]
+categories = ["development-tools"]
+readme = "docs/README.md"
+
+[dependencies]
+base64 = "0.23.1"
+clap = { version = "4.6.10", features = ["derive", "env"] }
+derive_more = { version = "2.1.1", features = [
+  "as_ref",
+  "display",
+  "from",
+  "into",
+  "into_iterator",
+] }
+glob = "0.3.4"
+jiff = "1.1.1"
+rayon = "1.12.0"
+# Without `cache`, whose hashlink adds a licence that deny.toml does not allow.
+rusqlite = { version = "0.44.0", default-features = false, features = ["bundled"] }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = { version = "1.0.157", features = ["raw_value"] }
+thiserror = "2.0.27"
+ureq = "3.6.1"
+
+[dev-dependencies]
+tempfile = "3.27.0"
+
+[lints]
+workspace = true

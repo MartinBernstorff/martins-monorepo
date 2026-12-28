@@ -97,10 +97,6 @@ The root `Cargo.toml` denies every rustc and clippy group, including `clippy::re
 - Integration tests are one target: `tests/integration/main.rs`, whose modules are each marked `#[cfg(test)]`. Without the marker clippy treats them as production code and rejects `unwrap`.
 - Tests follow the same rules on primitives and comments.
 
-## Exception
-
-`packages/agent-time` predates these rules. Until it moves to `crates/`, `rust-policy` skips it, it stays out of the Cargo workspace, and it runs its own lint, format and test tasks with its own `clippy.toml`. Do not add others.
-
 ## Adding a crate
 
 1. Create `crates/<name>` with `Cargo.toml` (copy `crates/documator`'s, keep `[lints] workspace = true`), `src/` and `docs/README.md`.

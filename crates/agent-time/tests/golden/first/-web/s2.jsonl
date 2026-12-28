@@ -1,0 +1,4 @@
+{"type": "user", "timestamp": "2026-12-10T08:00:00Z", "sessionId": "s2", "cwd": "/U/m/Git/t3code/.t3/worktrees/web/t3-1", "gitBranch": "main", "turnOrigin": "human", "message": {"content": "secret prompt"}}
+{"type": "assistant", "timestamp": "2026-12-10T08:00:01Z", "sessionId": "s2", "cwd": "/U/m/Git/t3code/.t3/worktrees/web/t3-1", "gitBranch": "main", "message": {"content": [{"type": "text", "text": "hidden"}, {"type": "tool_use", "id": "o1", "name": "Bash", "input": {"command": "docker compose up"}}]}}
+{"type": "user", "timestamp": "2026-12-10T08:00:31.5Z", "sessionId": "s2", "cwd": "/U/m/Git/app", "gitBranch": "main", "message": {"content": [{"type": "tool_result", "tool_use_id": "o1"}]}}
+{"type": "system", "timestamp": "2026-12-10T08:00:32Z", "sessionId": "s2", "cwd": "/U/m/Git/app", "gitBranch": "main", "subtype": "stop_hook_summary"}
