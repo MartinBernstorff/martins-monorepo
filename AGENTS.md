@@ -1,10 +1,10 @@
 # Agent instructions
 
-TypeScript-only monorepo of purely-frontend web apps and shared packages. moon + pnpm.
+TypeScript-only monorepo of web apps and shared packages. moon + pnpm.
 
 ## Layout
 
-- `apps/<app>`: deployable web apps (React + Vite).
+- `apps/<app>`: deployable web apps (React + Vite). An app that needs a backend keeps it in `apps/<app>/server`.
 - `packages/<pkg>`: shared packages (e.g. `packages/ui-lib`). Source-only: apps import package TypeScript source directly via the package's `exports`; there is no build step.
 - `docs/`: repo-wide docs. Each project also has its own `docs/` folder.
 

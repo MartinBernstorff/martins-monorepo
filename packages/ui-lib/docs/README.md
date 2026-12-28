@@ -10,6 +10,23 @@ Tailwind v4 is configured in CSS. `src/styles.css` is the shared config: theme t
 2. `import "@web-monorepo/ui-lib/styles.css";` in the app entry (`src/app/main.tsx`).
 3. Add `"types": ["vite/client"]` to the app's `tsconfig.json` so the CSS import typechecks.
 
+### Themes
+
+Components take every colour, font, radius and card shadow from the variables in `src/styles.css`. A theme is a CSS file in `src/themes/` that overrides those variables, for light (`:root`) and dark (`.dark`). An app opts in by importing it after the shared styles:
+
+```ts
+import "@web-monorepo/ui-lib/styles.css";
+import "@web-monorepo/ui-lib/themes/honey.css";
+```
+
+Without a theme, an app keeps the default look. To add one, copy `honey.css`, change the values and add the file to `exports` in `package.json`. Set every variable in both blocks: a value missing from `.dark` falls back to the theme's light one.
+
+- `--typeface-body` and `--typeface-heading` set the fonts. Give titles the `font-heading` class.
+- `--highlight` (`bg-highlight`, `text-highlight-foreground`) marks the one thing that matters most on a page.
+- `--card-shadow` (`shadow-card`) is the shadow of cards; `--on-destructive` is the text on a red button.
+
+Dark mode is on when `<html>` has the class `dark`. The app decides when to set it; `apps/courses/index.html` follows the device.
+
 ## Components
 
 - `src/components/ui/`: [coss ui](https://coss.com/ui/docs) components (Base UI, shadcn registry). The theme tokens in `src/styles.css` come from coss too. Add new primitives from coss, not plain shadcn, so the look stays consistent.

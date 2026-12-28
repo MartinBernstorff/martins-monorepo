@@ -62,22 +62,29 @@ export function useHotkeyPress(hotkey: HotkeyChord, enabled: boolean) {
 
 export type HotkeyButtonProps = Omit<ComponentProps<typeof Button>, "ref"> & {
   hotkey: HotkeyChord;
+  hotkeyEnabled?: boolean;
   showHint?: boolean;
 };
 
 export function HotkeyButton({
   hotkey,
+  hotkeyEnabled = true,
   showHint = true,
   children,
   disabled,
   ...props
 }: HotkeyButtonProps) {
-  const { buttonProps, hint } = useHotkeyPress(hotkey, disabled !== true);
+  const { buttonProps, hint } = useHotkeyPress(hotkey, hotkeyEnabled && disabled !== true);
 
   return (
-    <Button disabled={disabled} {...buttonProps} {...props}>
+    <Button
+      disabled={disabled}
+      {...buttonProps}
+      aria-keyshortcuts={hotkeyEnabled ? buttonProps["aria-keyshortcuts"] : undefined}
+      {...props}
+    >
       {children}
-      {showHint ? hint : undefined}
+      {showHint && hotkeyEnabled ? hint : undefined}
     </Button>
   );
 }
