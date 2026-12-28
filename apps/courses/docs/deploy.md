@@ -1,7 +1,11 @@
 # Deploying courses
 
-Courses runs on nero, my VPS, as the systemd user service `courses`. `tailscale serve` opens it to the tailnet on
-port 3790.
+Courses runs on nero, my VPS, as the systemd user service `courses`. `tailscale serve` opens it to the tailnet at
+`https://courses.<tailnet>.ts.net`, and on nero's own port 3790.
+
+The first address is a [Tailscale Service](https://tailscale.com/docs/features/tailscale-services). For a new tailnet,
+define `courses` with `tcp:443` and `tcp:80` under [Services](https://console.tailscale.com/admin/services). For a new
+server, deploy and then approve it there as a host.
 
 Pushing to `main` deploys it when something in the app changed: CI runs `courses:deploy`. To deploy the current commit
 yourself, run `moon run courses:deploy` on a device in the tailnet.
