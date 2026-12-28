@@ -5,7 +5,9 @@ suggests topics further out.
 
 - `src/`: the web app. `entities/course` holds the data, `widgets/what-next` the suggestions, `pages/map` the map and
   `pages/lesson` the exercises.
-- `server/`: a Node server without a framework or build step. It serves the API and the built app from `dist/`.
+- `server/`: a Node server written with [Effect](https://effect.website) 4, without a build step. It serves the API and
+  the built app from `dist/`.
+- `deploy/`: how it gets to nero, explained in [deploy.md](deploy.md).
 - The lesson markup is described in [`packages/course-format`](../../../packages/course-format/docs/README.md).
 
 ## Run it
@@ -19,6 +21,16 @@ suggests topics further out.
 | `COURSES_DIR`    | `courses/` here   | Folder with the courses            |
 | `COURSES_CLAUDE` | `claude`          | Path of the Claude Code executable |
 | `COURSES_MODEL`  | `claude-opus-5-6` | Model that writes the lessons      |
+
+`server/main.ts` wires these services together:
+
+- `store.ts`: `CourseStore`, the only code that reads and writes courses. `stored-course.ts` holds its logic, without I/O.
+- `claude-code.ts`: `ClaudeCode`, which runs the Claude Code executable.
+- `lesson-writer.ts`: `LessonWriter`, which writes lessons in the background and knows which are in progress.
+- `api.ts` and `static-files.ts`: the routes. `errors.ts` lists every way a request can fail.
+
+The schemas in `course-format` stay zod, because the web app uses them too. `decode.ts` turns their failures into
+Effect errors.
 
 The server has no login and only listens on localhost. Put it behind something that decides who gets in, such as
 `tailscale serve`. Never expose it to the internet: anyone who can open it can use your Claude plan.

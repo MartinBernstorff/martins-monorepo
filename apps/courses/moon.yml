@@ -54,6 +54,21 @@ tasks:
       - "src/**/*"
       - "steiger.config.ts"
 
+  # Sends the current commit and the built app to nero; see docs/deploy.md. In CI, only pushes to
+  # main deploy, once the workflow has joined the tailnet.
+  deploy:
+    script: 'if [ "$CI" = true ] && [ "$TAILNET" != joined ]; then echo "Not deploying: not on main, or not on the tailnet."; else bash deploy/deploy.sh; fi'
+    deps:
+      - "~:full"
+    inputs:
+      - "deploy/**/*"
+      - "courses/**/*"
+      - "@group(sources)"
+      - "@group(configs)"
+      - "/.prototools"
+    options:
+      cache: false
+
   # Serves the API and the built app. Settings are in docs/README.md.
   serve:
     command: "node server/main.ts"
