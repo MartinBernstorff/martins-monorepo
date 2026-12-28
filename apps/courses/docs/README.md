@@ -16,7 +16,7 @@ suggests topics further out.
 | Variable         | Default           | Meaning                            |
 | ---------------- | ----------------- | ---------------------------------- |
 | `COURSES_PORT`   | `3790`            | Port on localhost                  |
-| `COURSES_DIR`    | `~/courses`       | Folder with the courses            |
+| `COURSES_DIR`    | `courses/` here   | Folder with the courses            |
 | `COURSES_CLAUDE` | `claude`          | Path of the Claude Code executable |
 | `COURSES_MODEL`  | `claude-opus-5-6` | Model that writes the lessons      |
 
@@ -25,14 +25,20 @@ The server has no login and only listens on localhost. Put it behind something t
 
 ## Data
 
-This repository is public, so courses live outside it:
+```
+apps/courses/courses/<course>/
+  course.json          title and topics with their prerequisites
+  sources/*.md         what Claude teaches from: scope, notes and references
+  lessons/*.md         one lesson per topic
+  progress.json        what you have done and your destination (not in git)
+  sources/*.private.md sources for Claude that stay out of git, such as why you are learning this
+```
 
-```
-~/courses/<course>/
-  course.json      title, destination, topics with their prerequisites and your progress
-  sources/*.md     what Claude teaches from: your goal, notes and references
-  lessons/*.md     one lesson per topic
-```
+This repository is public. Progress and `*.private.md` are ignored by git, but Claude reads the private sources, so a
+lesson can hint at them. Read new lessons before you commit them.
+
+The server writes lessons and topics into this folder and never commits. `server/courses.test.ts` checks that every
+course and lesson in it is valid.
 
 To start a course, create `course.json` and at least one source. The server fills in the rest:
 

@@ -23,24 +23,53 @@ import type {
 } from "@web-monorepo/course-format";
 import { z } from "zod";
 
-const StoredTopicSchema = TopicSchema.pick({
-  id: true,
-  title: true,
-  question: true,
-  requires: true,
-}).extend({
-  completed: z.boolean().default(false),
-  chapter: ChapterIndexSchema.default(ChapterIndexSchema.parse(0)),
-  own: z.boolean().default(false),
-});
-
-const StoredCourseSchema = z.object({
+const CourseContentSchema = z.strictObject({
   title: z.string(),
-  destination: TopicIdSchema.nullable().default(null),
-  topics: z.array(StoredTopicSchema),
+  topics: z.array(
+    z.strictObject({
+      ...TopicSchema.pick({ id: true, title: true, question: true, requires: true }).shape,
+      own: z.boolean().default(false),
+    }),
+  ),
 });
-type StoredCourse = z.infer<typeof StoredCourseSchema>;
-export type StoredTopic = z.infer<typeof StoredTopicSchema>;
+type CourseContent = z.infer<typeof CourseContentSchema>;
+
+const TopicProgressSchema = TopicSchema.pick({ completed: true, chapter: true });
+type TopicProgress = z.infer<typeof TopicProgressSchema>;
+
+const ProgressSchema = z.object({
+  destination: TopicIdSchema.nullable(),
+  topics: z.record(z.string(), TopicProgressSchema),
+});
+type Progress = z.infer<typeof ProgressSchema>;
+
+export type StoredTopic = CourseContent["topics"][number] & TopicProgress;
+type StoredCourse = Pick<CourseContent, "title"> &
+  Pick<Progress, "destination"> & { topics: StoredTopic[] };
+
+const NOT_STARTED: TopicProgress = { completed: false, chapter: ChapterIndexSchema.parse(0) };
+
+function contentOf({ title, topics }: StoredCourse): CourseContent {
+  return {
+    title,
+    topics: topics.map(({ completed: _completed, chapter: _chapter, ...topic }) => topic),
+  };
+}
+
+function progressOf({ destination, topics }: StoredCourse): Progress {
+  return {
+    destination,
+    topics: Object.fromEntries(
+      topics
+        .filter(({ completed, chapter }) => completed || chapter > 0)
+        .map(({ id, completed, chapter }) => [id, { completed, chapter }]),
+    ),
+  };
+}
+
+function toJson(value: CourseContent | Progress) {
+  return `${JSON.stringify(value, null, 2)}\n`;
+}
 
 export class NotFoundError extends Error {}
 
@@ -135,15 +164,30 @@ export function createCourseStore(root: string) {
   const pending = new Map<CourseId, Promise<unknown>>();
 
   const courseFile = (courseId: CourseId) => path.join(root, courseId, "course.json");
+  const progressFile = (courseId: CourseId) => path.join(root, courseId, "progress.json");
   const lessonFile = (courseId: CourseId, topicId: TopicId) =>
     path.join(root, courseId, "lessons", `${topicId}.md`);
 
   const read = async (courseId: CourseId): Promise<StoredCourse> => {
-    const content = await readIfPresent(courseFile(courseId));
-    if (content === null) {
+    const [course, saved] = await Promise.all([
+      readIfPresent(courseFile(courseId)),
+      readIfPresent(progressFile(courseId)),
+    ]);
+    if (course === null) {
       throw new NotFoundError(`There is no course ${courseId}`);
     }
-    return StoredCourseSchema.parse(JSON.parse(content));
+    const { title, topics } = CourseContentSchema.parse(JSON.parse(course));
+    const progress =
+      saved === null ? { destination: null, topics: {} } : ProgressSchema.parse(JSON.parse(saved));
+    const progressByTopic = new Map(Object.entries(progress.topics));
+    return {
+      title,
+      destination: progress.destination,
+      topics: topics.map(({ id, title: topicTitle, question, requires, own }) => {
+        const { completed, chapter } = progressByTopic.get(id) ?? NOT_STARTED;
+        return { id, title: topicTitle, question, requires, own, completed, chapter };
+      }),
+    };
   };
 
   const update = async <T>(
@@ -158,8 +202,17 @@ export function createCourseStore(root: string) {
         pending.delete(courseId);
       }
       const course = await read(courseId);
+      const contentBefore = toJson(contentOf(course));
+      const progressBefore = toJson(progressOf(course));
       const result = await change(course);
-      await writeAtomically(courseFile(courseId), `${JSON.stringify(course, null, 2)}\n`);
+      const content = toJson(contentOf(course));
+      const progress = toJson(progressOf(course));
+      if (content !== contentBefore) {
+        await writeAtomically(courseFile(courseId), content);
+      }
+      if (progress !== progressBefore) {
+        await writeAtomically(progressFile(courseId), progress);
+      }
       return result;
     };
     const current = run();
@@ -194,7 +247,7 @@ export function createCourseStore(root: string) {
           const content = await readIfPresent(courseFile(id));
           return content === null
             ? []
-            : [{ id, title: StoredCourseSchema.parse(JSON.parse(content)).title }];
+            : [{ id, title: CourseContentSchema.parse(JSON.parse(content)).title }];
         }),
       );
       return summaries.flat();

@@ -82,7 +82,7 @@ beforeEach(async () => {
 
 afterEach(async () => {
   vi.unstubAllGlobals();
-  await rm(root, { recursive: true, force: true });
+  await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 20 });
 });
 
 export function openApp(url: string, ask: AskClaude = async () => await Promise.resolve(LESSON)) {

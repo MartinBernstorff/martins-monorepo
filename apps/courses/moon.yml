@@ -35,6 +35,7 @@ tasks:
   test:
     command: "vitest run"
     inputs:
+      - "courses/**/*"
       - "@group(sources)"
       - "@group(configs)"
 

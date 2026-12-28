@@ -70,6 +70,10 @@ function setUp(ask: AskClaude = async () => await Promise.resolve(LESSON)) {
   return { store, writer, reportError, send, topics };
 }
 
+async function stored(file: string) {
+  return await readFile(path.join(root, COURSE, file), "utf8");
+}
+
 describe("writing a lesson", () => {
   it("gives Claude the sources and the map, then saves the lesson and its new ideas", async () => {
     const ask = vi.fn<AskClaude>(async () => await Promise.resolve(LESSON));
@@ -205,6 +209,18 @@ describe("changing a topic", () => {
       { completed: true, chapter: 3, destination: false },
       { completed: false, destination: true },
     ]);
+  });
+
+  it("keeps progress out of the course file, which is public", async () => {
+    const { send } = setUp();
+    const before = await stored("course.json");
+    await send("PATCH", "/topics/kinds", { completed: true, chapter: 1 });
+    await send("PATCH", "/topics/little", { destination: true });
+    expect(await stored("course.json")).toBe(before);
+    expect(JSON.parse(await stored("progress.json"))).toStrictEqual({
+      destination: "little",
+      topics: { kinds: { completed: true, chapter: 1 } },
+    });
   });
 
   it("clears the destination once it is reached", async () => {

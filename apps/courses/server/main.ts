@@ -1,7 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { homedir } from "node:os";
 import path from "node:path";
 import { buffer } from "node:stream/consumers";
 
@@ -18,7 +17,7 @@ const LOCALHOST = "127.0.0.1";
 const settings = z
   .object({
     COURSES_PORT: z.coerce.number().int().default(3790),
-    COURSES_DIR: z.string().default(path.join(homedir(), "courses")),
+    COURSES_DIR: z.string().default(path.resolve(import.meta.dirname, "../courses")),
     COURSES_CLAUDE: z.string().default("claude"),
     COURSES_MODEL: z.string().default("claude-opus-5-6"),
   })
