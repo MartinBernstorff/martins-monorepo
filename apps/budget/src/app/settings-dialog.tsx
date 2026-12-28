@@ -10,7 +10,7 @@ import {
   DialogTitle,
   HotkeyButton,
   Input,
-} from "@web-monorepo/ui-lib";
+} from "@martins-monorepo/ui-lib";
 import { useState } from "react";
 import type { ReactNode } from "react";
 

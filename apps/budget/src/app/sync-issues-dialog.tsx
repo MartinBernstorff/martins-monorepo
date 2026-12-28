@@ -7,7 +7,7 @@ import {
   DialogPanel,
   DialogPopup,
   DialogTitle,
-} from "@web-monorepo/ui-lib";
+} from "@martins-monorepo/ui-lib";
 
 import type { SyncIssues } from "../entities/budget/index.ts";
 

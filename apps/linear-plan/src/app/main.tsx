@@ -1,7 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "@xyflow/react/dist/style.css";
-import "@web-monorepo/ui-lib/styles.css";
+import "@martins-monorepo/ui-lib/styles.css";
 
 import { App } from "./app.tsx";
 

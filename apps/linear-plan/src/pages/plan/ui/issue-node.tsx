@@ -1,7 +1,7 @@
 import { Handle, Position } from "@xyflow/react";
 import type { Node, NodeProps } from "@xyflow/react";
-import { cn, formatIsoDate } from "@web-monorepo/ui-lib";
-import type { IsoDate } from "@web-monorepo/ui-lib";
+import { cn, formatIsoDate } from "@martins-monorepo/ui-lib";
+import type { IsoDate } from "@martins-monorepo/ui-lib";
 import {
   BoxIcon,
   CalendarIcon,

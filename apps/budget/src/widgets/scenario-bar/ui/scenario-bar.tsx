@@ -17,7 +17,7 @@ import {
   PopoverTrigger,
   cn,
   showActionToast,
-} from "@web-monorepo/ui-lib";
+} from "@martins-monorepo/ui-lib";
 import { EllipsisIcon, PencilIcon, Trash2Icon } from "lucide-react";
 import { useState } from "react";
 

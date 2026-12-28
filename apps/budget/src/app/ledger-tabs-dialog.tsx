@@ -10,7 +10,7 @@ import {
   DialogTitle,
   HotkeyButton,
   SelectCombobox,
-} from "@web-monorepo/ui-lib";
+} from "@martins-monorepo/ui-lib";
 import { Suspense, use, useState } from "react";
 import { z } from "zod";
 

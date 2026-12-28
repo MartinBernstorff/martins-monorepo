@@ -1,4 +1,4 @@
-import { formatDkk, runUndoable } from "@web-monorepo/ui-lib";
+import { formatDkk, runUndoable } from "@martins-monorepo/ui-lib";
 
 import { CATEGORY_TYPE_LABELS, HORIZONS, nextSheetOrder } from "../model/category.ts";
 import { invertRowChanges, recategorizeChanges } from "../model/row-change.ts";

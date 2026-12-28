@@ -14,7 +14,7 @@ import {
   Kbd,
   SelectCombobox,
   useIsMobile,
-} from "@web-monorepo/ui-lib";
+} from "@martins-monorepo/ui-lib";
 import { useState } from "react";
 
 import {

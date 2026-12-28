@@ -1,7 +1,7 @@
 import { QueryCache, QueryClient } from "@tanstack/query-core";
 import { queryCollectionOptions } from "@tanstack/query-db-collection";
 import { createCollection, createOptimisticAction } from "@tanstack/react-db";
-import { showActionToast } from "@web-monorepo/ui-lib";
+import { showActionToast } from "@martins-monorepo/ui-lib";
 
 import { LinearRequestError } from "../../../shared/api/index.ts";
 import type {
