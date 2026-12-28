@@ -31,7 +31,7 @@ struct NewName(String);
 fn rename(from: &OldName, to: &NewName) {} // Good
 ```
 
-This covers function parameters and return types, struct fields, enum variants, type aliases, constants, trait definitions and generic bounds (`impl Into<String>`). Primitives are numbers, `bool`, `char`, strings, paths, collections, slices, arrays, tuples, `Duration`, `Instant`, `SystemTime`, `NonZero*` and raw pointers.
+This covers function parameters and return types, struct fields, enum variants, type aliases, constants, trait definitions and generic bounds (`impl Into<String>`). Primitives are numbers, `bool`, `char`, strings, paths, collections, slices, arrays, tuples, `Duration`, `Instant`, `SystemTime`, `NonZero*`, atomics (`AtomicBool`), C types (`c_int`) and raw pointers.
 
 A newtype is a tuple struct with one **private** field. The privacy is the point: the only way in is a constructor, so an invalid value cannot exist. A collection newtype holds other newtypes (`struct Users(Vec<User>)`), except that `u8` is allowed for raw bytes.
 

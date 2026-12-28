@@ -265,3 +265,97 @@ fn closed(written: Text<'_>) -> HeadingText {
     let is_closed = opened.len() < text.len() && opened.ends_with([' ', '\t']);
     HeadingText::from(Text::from(if is_closed { opened } else { text }))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{SectionError, emitted, section};
+    use crate::heading::HeadingText;
+    use crate::path::{NotePath, RelativePath};
+    use crate::target::Target;
+    use crate::text::{Markdown, Text};
+
+    fn assert_emitted(source: Text<'_>, expected: Text<'_>) {
+        assert_eq!(emitted(source), Markdown::from(expected), "in {source}");
+    }
+
+    fn note() -> Target {
+        Target::whole(NotePath::from(RelativePath::default()))
+    }
+
+    fn under(target: Target, heading: Text<'_>) -> Target {
+        target.into_section(HeadingText::from(heading))
+    }
+
+    #[test]
+    fn a_note_without_scratch_is_emitted_untouched() {
+        assert_emitted("# Plan\n\nbody\n\n\n".into(), "# Plan\n\nbody\n\n\n".into());
+    }
+
+    #[test]
+    fn scratch_runs_to_the_next_heading_at_its_level() {
+        assert_emitted(
+            "# Plan\n## _Notes\nidea\n### Deeper\nidea\n## Next\nbody\n".into(),
+            "# Plan\n## Next\nbody\n".into(),
+        );
+    }
+
+    #[test]
+    fn a_divider_closes_scratch() {
+        assert_emitted(
+            "# Plan\n## _Notes\nidea\n\n---\n\nbody\n".into(),
+            "# Plan\nbody\n".into(),
+        );
+    }
+
+    #[test]
+    fn an_underline_names_a_section_instead_of_closing_one() {
+        assert_emitted(
+            "# _Notes\nDeeper\n---\nidea\n# Next\n".into(),
+            "# Next\n".into(),
+        );
+    }
+
+    #[test]
+    fn a_heading_inside_a_fence_is_code() {
+        let source = "```\n# _Notes\n```\nbody\n";
+        assert_emitted(source.into(), source.into());
+    }
+
+    #[test]
+    fn a_section_is_found_by_its_path() {
+        let source = "# One\n## Steps\nfirst\n# Two\n## Steps\nsecond\n";
+        let target = under(under(note(), "two".into()), "steps".into());
+        assert_eq!(
+            section(source.into(), &target),
+            Ok("## Steps\nsecond\n".into())
+        );
+    }
+
+    #[test]
+    fn a_heading_that_appears_twice_is_ambiguous() {
+        let target = under(note(), "Steps".into());
+        assert_eq!(
+            section("# Steps\n# Steps\n".into(), &target),
+            Err(SectionError::Ambiguous(target))
+        );
+    }
+
+    #[test]
+    fn a_missing_section_is_reported_with_what_is_there() {
+        let error = section("# One\n# Two\n".into(), &under(note(), "Three".into())).unwrap_err();
+        assert!(error.to_string().ends_with("it has One, Two"), "{error}");
+    }
+
+    #[test]
+    fn scratch_is_lent_only_when_asked_for_by_name() {
+        let source = "# Plan\nbody\n## _Notes\nidea\n";
+        assert_eq!(
+            section(source.into(), &under(note(), "Plan".into())),
+            Ok("# Plan\nbody\n".into())
+        );
+        assert_eq!(
+            section(source.into(), &under(note(), "_Notes".into())),
+            Ok("## _Notes\nidea\n".into())
+        );
+    }
+}

@@ -8,9 +8,10 @@ use crate::execution::{Executed, Marker, Shell};
 use crate::failure::{Failure, Failures, Note, Outcome};
 use crate::frontmatter::partition;
 use crate::journal::Journal;
+use crate::ledger::Artifact;
 use crate::link::{Href, Link, LinkError, resolve_link};
 use crate::parsing::{Block, parse};
-use crate::path::{AttachmentPath, DestinationPath};
+use crate::path::{AttachmentPath, DestinationPath, NotePath, RelativePath};
 use crate::sections::{emitted, section};
 use crate::target::Target;
 use crate::text::{Markdown, Text};
@@ -76,6 +77,30 @@ pub(crate) struct Renderer<'run> {
 }
 
 impl Renderer<'_> {
+    pub(crate) fn artifact(
+        &self,
+        source: &RelativePath,
+        document: &DestinationPath,
+        landings: &Landings,
+        failures: &mut Failures,
+    ) -> Result<Artifact, RunError> {
+        if !source.is_markdown() {
+            return Artifact::copy_of(&self.vault.site_of(source));
+        }
+        let note = NotePath::from(source.clone());
+        let written = self.vault.read(&note)?;
+        let authored = partition(written.text());
+        let kept = format!("{}{}", authored.preamble, emitted(authored.body));
+        let origin = Origin {
+            chain: Chain::starting_at(note),
+            document,
+            landings,
+        };
+        let rendered = self.render(kept.as_str().into(), &origin)?;
+        failures.extend(rendered.failures);
+        Ok(Artifact::from(with_notice(rendered.text.text(), source)))
+    }
+
     pub(crate) fn render(
         &self,
         source: Text<'_>,

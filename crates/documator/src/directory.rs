@@ -97,18 +97,27 @@ impl InputDir {
             .map(RelativePaths::sorted)
     }
 
+    pub(crate) fn trail(&self) -> Result<Trail, RunError> {
+        Trail::starting_at(&self.root())
+    }
+
     pub(crate) fn files_below(&self, folder: &RelativePath) -> Result<RelativePaths, RunError> {
+        let trail = Trail::starting_at(&self.at(folder))?;
+        self.files_along(folder, &trail).map(RelativePaths::sorted)
+    }
+
+    fn files_along(&self, folder: &RelativePath, trail: &Trail) -> Result<RelativePaths, RunError> {
         let mut files = RelativePaths::default();
         for entry in self.entries(folder)? {
             let site = self.at(&entry);
-            if site.is_unlinked_directory() {
-                files.extend(self.files_below(&entry)?);
+            if let Some(entered) = trail.entering(&site)? {
+                files.extend(self.files_along(&entry, &entered)?);
             }
             if site.is_file() {
                 files.extend([entry]);
             }
         }
-        Ok(files.sorted())
+        Ok(files)
     }
 
     pub(crate) fn files(&self) -> Result<RelativePaths, RunError> {
@@ -126,6 +135,32 @@ impl OutputDir {
     }
 }
 
+#[derive(Clone, Debug)]
+pub(crate) struct Trail(Vec<Site>);
+
+impl Trail {
+    fn starting_at(folder: &Site) -> Result<Self, RunError> {
+        Ok(Self(vec![folder.resolved()?]))
+    }
+
+    pub(crate) fn entering(&self, folder: &Site) -> Result<Option<Self>, RunError> {
+        if !folder.is_dir() {
+            return Ok(None);
+        }
+        let resolved = folder.resolved()?;
+        let leads_back = self
+            .0
+            .iter()
+            .any(|visited| visited.0.starts_with(&resolved.0));
+        if leads_back {
+            return Ok(None);
+        }
+        let mut entered = self.clone();
+        entered.0.push(resolved);
+        Ok(Some(entered))
+    }
+}
+
 impl Site {
     pub(crate) fn is_occupied(&self) -> bool {
         self.0.exists() || self.0.is_symlink()
@@ -137,10 +172,6 @@ impl Site {
 
     pub(crate) fn is_dir(&self) -> bool {
         self.0.is_dir()
-    }
-
-    fn is_unlinked_directory(&self) -> bool {
-        self.is_dir() && !self.0.is_symlink()
     }
 
     pub(crate) fn is_editor_or_tool_file(&self) -> bool {

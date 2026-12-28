@@ -131,7 +131,13 @@ fn resolve_attachment<'source>(
         Match::None if has_file_suffix(addressed) => {
             Err(LinkError::NoAttachment(reference.clone()))
         }
-        Match::None => Ok(Link::Prose(wording.of_path(&unwritten_note(addressed)))),
+        Match::None => {
+            let unwritten = unwritten_note(addressed);
+            if unwritten.name().is_marked() {
+                return Err(LinkError::NoNote(reference.clone()));
+            }
+            Ok(Link::Prose(wording.of_path(&unwritten)))
+        }
     }
 }
 

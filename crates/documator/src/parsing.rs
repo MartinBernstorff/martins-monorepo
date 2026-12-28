@@ -242,3 +242,123 @@ fn unescaped(fenced: Text<'_>) -> Markdown {
     }
     unescaped
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{Block, Blocks, StructuralError, parse};
+    use crate::text::Text;
+    use crate::variables::{Declaration, DeclarationWithoutValue};
+    use crate::vault::Reference;
+
+    fn assert_parsed(source: Text<'_>, expected: impl IntoIterator<Item = Block>) {
+        assert_eq!(parse(source), Blocks(expected.into_iter().collect()));
+    }
+
+    fn assert_prose(source: Text<'_>, expected: Text<'_>) {
+        assert_parsed(source, [Block::Passthrough(expected.into())]);
+    }
+
+    fn assert_invalid(source: Text<'_>, reason: StructuralError) {
+        assert_parsed(
+            source,
+            [Block::Invalid {
+                source: source.into(),
+                reason,
+            }],
+        );
+    }
+
+    #[test]
+    fn prose_and_code_without_commands_pass_through() {
+        assert_prose("plain\n".into(), "plain\n".into());
+        assert_prose("```sh\nls\n```\n".into(), "```sh\nls\n```\n".into());
+        assert_parsed("".into(), []);
+    }
+
+    #[test]
+    fn a_fenced_command_is_executable() {
+        assert_parsed(
+            "before\n```\n!ls -l\n```\nafter\n".into(),
+            [
+                Block::Passthrough("before\n".into()),
+                Block::Executable {
+                    source: "```\n!ls -l\n```\n".into(),
+                    command: "ls -l".into(),
+                },
+                Block::Passthrough("after\n".into()),
+            ],
+        );
+    }
+
+    #[test]
+    fn a_command_in_a_code_span_is_executable() {
+        assert_parsed(
+            "at `!date`".into(),
+            [
+                Block::Passthrough("at ".into()),
+                Block::Span {
+                    source: "`!date`".into(),
+                    command: "date".into(),
+                },
+            ],
+        );
+    }
+
+    #[test]
+    fn a_doubled_mark_escapes_a_command() {
+        assert_prose("`!!date`".into(), "`!date`".into());
+        assert_prose("```\n!!date\n```\n".into(), "```\n!date\n```\n".into());
+    }
+
+    #[test]
+    fn a_fenced_variable_is_a_declaration() {
+        let source = "```\n!var name = value\n```\n";
+        let declaration = Declaration::parse(&"var name = value".into())
+            .unwrap()
+            .unwrap();
+        assert_parsed(
+            source.into(),
+            [Block::Declaration {
+                source: source.into(),
+                declaration,
+            }],
+        );
+    }
+
+    #[test]
+    fn a_malformed_block_is_invalid() {
+        assert_invalid(
+            "```\n!ls\n!pwd\n```\n".into(),
+            StructuralError::MultipleCommands,
+        );
+        assert_invalid(
+            "```\n!ls\nprose\n```\n".into(),
+            StructuralError::CommandWithOtherContent,
+        );
+        assert_invalid("```\n!ls\n".into(), StructuralError::UnterminatedFence);
+        assert_invalid(
+            "```\n!var name =\n```\n".into(),
+            StructuralError::DeclarationWithoutValue(DeclarationWithoutValue),
+        );
+    }
+
+    #[test]
+    fn links_and_embeds_are_told_apart() {
+        assert_parsed(
+            "[[Plan|the plan]]![[Spec#Goal]]".into(),
+            [
+                Block::Link {
+                    source: "[[Plan|the plan]]".into(),
+                    reference: Reference::from(Text::from("Plan|the plan")),
+                },
+                Block::Transclusion(Reference::from(Text::from("Spec#Goal"))),
+            ],
+        );
+    }
+
+    #[test]
+    fn a_link_in_code_is_quoted() {
+        assert_prose("`[[Plan]]`".into(), "`[[Plan]]`".into());
+        assert_prose("```\n[[Plan]]\n```\n".into(), "```\n[[Plan]]\n```\n".into());
+    }
+}

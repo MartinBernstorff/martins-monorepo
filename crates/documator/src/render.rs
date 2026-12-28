@@ -1,15 +1,12 @@
 use core::fmt::Display;
 use std::collections::BTreeMap;
 
-use crate::embed::Chain;
 use crate::error::RunError;
 use crate::failure::{Failure, Failures, Note, Outcome};
-use crate::frontmatter::partition;
 use crate::job::Job;
-use crate::ledger::{Admission, Artifact, Claim, Ledger, Mode};
-use crate::path::{NotePath, RelativePath, RelativePaths};
-use crate::renderer::{Landing, Landings, Origin, Renderer, with_notice};
-use crate::sections::emitted;
+use crate::ledger::{Admission, Claim, Ledger, Mode};
+use crate::path::{RelativePath, RelativePaths};
+use crate::renderer::{Landing, Renderer};
 use crate::structural::{Claimants, misplacement};
 use crate::summary::{Noun, Summary, Tally};
 use crate::vault::Vault;
@@ -67,34 +64,6 @@ fn refused(job: &Job, site: RelativePath, reason: &impl Display) -> Failure {
     failure
 }
 
-fn render_artifact(
-    job: &Job,
-    claim: &Claim,
-    renderer: &Renderer<'_>,
-    landings: &Landings,
-    failures: &mut Failures,
-) -> Result<Artifact, RunError> {
-    let template: &RelativePath = claim.source.as_ref();
-    if !template.is_markdown() {
-        return Artifact::copy_of(&job.input_dir.at(template));
-    }
-    let note = NotePath::from(template.clone());
-    let written = renderer.vault.read(&note)?;
-    let authored = partition(written.text());
-    let origin = Origin {
-        chain: Chain::starting_at(note),
-        document: &claim.target,
-        landings,
-    };
-    let body = renderer.render(emitted(authored.body).text(), &origin)?;
-    failures.extend(body.failures);
-    let whole = format!("{}{}", authored.preamble, body.text);
-    Ok(Artifact::from(with_notice(
-        whole.as_str().into(),
-        &claim.source,
-    )))
-}
-
 pub(crate) fn render(job: &Job) -> Result<Outcome, RunError> {
     let files = job.input_dir.files()?;
     let mut summary = Summary::default();
@@ -128,7 +97,12 @@ pub(crate) fn render(job: &Job) -> Result<Outcome, RunError> {
         if ledger.admit(&claim.target, &mut failures) == Admission::Refused {
             continue;
         }
-        let artifact = render_artifact(job, claim, &renderer, &landings, &mut failures)?;
+        let artifact = renderer.artifact(
+            claim.source.as_ref(),
+            &claim.target,
+            &landings,
+            &mut failures,
+        )?;
         ledger.land(claim, &artifact, &mut failures)?;
         written.push(claim);
         let verb = match job.policy.mode {

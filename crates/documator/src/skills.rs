@@ -2,6 +2,7 @@ use std::collections::BTreeMap;
 
 use derive_more::{Display, IntoIterator};
 
+use crate::directory::Trail;
 use crate::embed::Chain;
 use crate::error::RunError;
 use crate::failure::{Failures, Outcome};
@@ -29,7 +30,7 @@ struct Template {
 #[derive(Debug, Default, IntoIterator)]
 struct Templates(Vec<Template>);
 
-fn templates(job: &Job, folder: &RelativePath) -> Result<Templates, RunError> {
+fn templates(job: &Job, folder: &RelativePath, trail: &Trail) -> Result<Templates, RunError> {
     let entries = job
         .input_dir
         .entries(folder)?
@@ -46,8 +47,8 @@ fn templates(job: &Job, folder: &RelativePath) -> Result<Templates, RunError> {
     }
     let mut found = Templates::default();
     for entry in &entries {
-        if job.input_dir.at(entry).is_dir() {
-            found.0.extend(templates(job, entry)?);
+        if let Some(entered) = trail.entering(&job.input_dir.at(entry))? {
+            found.0.extend(templates(job, entry, &entered)?);
         }
     }
     found.0.extend(
@@ -241,22 +242,9 @@ impl Compiler<'_> {
         target: DestinationPath,
         landings: &Landings,
     ) -> Result<(), RunError> {
-        let artifact = if path.is_markdown() {
-            let note = NotePath::from(path.clone());
-            let written = self.renderer.vault.read(&note)?;
-            let authored = partition(written.text());
-            let kept = format!("{}{}", authored.preamble, emitted(authored.body));
-            let origin = Origin {
-                chain: Chain::starting_at(note),
-                document: &target,
-                landings,
-            };
-            let rendered = self.renderer.render(kept.as_str().into(), &origin)?;
-            self.failures.extend(rendered.failures);
-            Artifact::from(with_notice(rendered.text.text(), path))
-        } else {
-            Artifact::verbatim(self.renderer.vault.read_attachment(&path.clone().into())?)
-        };
+        let artifact = self
+            .renderer
+            .artifact(path, &target, landings, &mut self.failures)?;
         self.outputs.0.push(Output {
             verb: Verb::Bundled,
             artifact,
@@ -292,7 +280,7 @@ fn validated(job: &Job, files: &RelativePaths, vault: &Vault<'_>) -> Result<Vali
             .filter_map(misplacement)
             .map(StructuralFailure::Misplaced),
     );
-    let found = templates(job, &RelativePath::default())?;
+    let found = templates(job, &RelativePath::default(), &job.input_dir.trail()?)?;
     let named = without_invalid_names(found, &mut structural);
     let unique = without_collisions(named, &mut structural);
     let mut skills = Vec::new();

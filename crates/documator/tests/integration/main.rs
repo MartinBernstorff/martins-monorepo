@@ -1,6 +1,8 @@
 #[cfg(test)]
 mod golden;
 #[cfg(test)]
+mod layouts;
+#[cfg(test)]
 mod ownership;
 #[cfg(test)]
 mod readme;

@@ -1,6 +1,6 @@
 # documator
 
-A documentation CLI: it renders a tree of Markdown templates, resolving links, embeds, variables and command output. A Rust rewrite of [the Python documator](https://github.com/MartinBernstorff/documator), and the reference example of the [Rust conventions](../../../docs/rust.md).
+A documentation CLI: it renders a tree of Markdown templates, resolving links, embeds, variables and command output. It replaces [the Python documator](https://github.com/MartinBernstorff/documator), and is the reference example of the [Rust conventions](../../../docs/rust.md).
 
 ## Install
 
@@ -15,7 +15,7 @@ documator [--quiet] render INPUT_DIR OUTPUT_DIR [--watch | --check] [--adopt] [-
 documator [--quiet] skills INPUT_DIR OUTPUT_DIR [--watch | --check] [--adopt] [--timeout SECONDS]
 ```
 
-`render` mirrors the input tree.
+`render` mirrors the input tree. Links, embeds and commands in a note's frontmatter are rendered like those in its body.
 
 ```
 Mirror the input tree into the output directory
@@ -100,7 +100,7 @@ A plain `[[wikilink]]` is resolved and replaced; only an embed — the same brac
 
 The `@` and `_` prefixes are input-side vocabulary and never reach the reader. `[[Target|display]]` sets the wording for a term or an attachment; a skill ignores it, because `/grill` is a call rather than prose, and the call is emitted in a code span so it reads as one. A `#fragment` rides along on whatever the link emits.
 
-Renaming a note is therefore a rename everywhere it is mentioned, and a link that matches two notes at once, or names a file that is not there (`[[missing.png]]`), is reported and fails the run with exit 1, leaving the source `[[link]]` in place so the author can see what they wrote. A link to a note that does not exist is not an error: it emits its name, as a term would, and `[[@missing]]` emits `` `/missing` ``. A link inside a fence or a code span is quoted rather than resolved, which is how this table is written; so is anything a command prints.
+Renaming a note is therefore a rename everywhere it is mentioned, and a link that matches two notes at once, or names a file that is not there (`[[missing.png]]`), is reported and fails the run with exit 1, leaving the source `[[link]]` in place so the author can see what they wrote. A link to a note that does not exist is not an error: it emits its name, as a term would. A call to a skill that does not exist (`[[@missing]]`) is reported, and fails the run with exit 1. A link inside a fence or a code span is quoted rather than resolved, which is how this table is written; so is anything a command prints.
 
 ### Output
 
@@ -124,9 +124,16 @@ Two layouts over one tree. `render` mirrors it into `out/`, so `guides/@review.m
 
 `tests/integration/readme.rs` extracts this block verbatim and runs it.
 
-## Parity with the Python version
+## Recorded runs
 
-`tests/scenarios/*.json` holds 388 runs recorded from the Python CLI: the input tree, the arguments, and the exit code, log and output tree they produced. `tests/integration/golden.rs` replays every file in that folder against the Rust binary and compares all of it. Edit a scenario by hand only when the behaviour is meant to differ from Python, and list the difference here:
+`tests/scenarios/*.json` holds 388 runs recorded from the Python CLI: the input tree, the arguments, and the exit code, log and output tree they produced. `tests/integration/golden.rs` replays every file in that folder against the Rust binary and compares all of it. They guard against regressions, so edit one by hand only when its behaviour is meant to change.
+
+The Rust version differs from Python 1.5.2 in these ways:
+
+- `[[@missing]]`, a call to a skill that does not exist, fails the run. Python emitted the call.
+- `skills` keeps the permissions and modification time of a bundled file, as `render` does.
+- `render` follows directory symlinks, as `skills` does. Both skip a link that leads back to a folder they are already inside.
+- `render` resolves links, embeds and commands in the frontmatter of a note, as `skills` does for a bundled note.
 
 - A file that is not UTF-8 is reported as `<path> is not UTF-8`, where Python printed a traceback or a codec error.
 - Commands run with an empty stdin, so one that reads it cannot hang the run.

@@ -21,7 +21,7 @@ pub(crate) struct EntryPath(String);
 #[serde(transparent)]
 pub(crate) struct Content(String);
 
-#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, Deserialize, From, PartialEq, Eq)]
 #[serde(transparent)]
 pub(crate) struct IsExecutable(bool);
 

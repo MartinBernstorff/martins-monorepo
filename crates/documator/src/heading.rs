@@ -104,3 +104,43 @@ fn unlinked(text: Text<'_>) -> Plain {
     plain.push_str(remaining.as_ref());
     Plain(plain)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::HeadingText;
+    use crate::text::Text;
+
+    fn heading(written: Text<'_>) -> HeadingText {
+        HeadingText::from(written)
+    }
+
+    #[test]
+    fn headings_that_read_the_same_are_equal() {
+        for written in [
+            "  open   questions ",
+            "OPEN QUESTIONS",
+            "**Open** `questions`",
+            "[[Open]] questions",
+            "[[notes/open|Open]] questions",
+            "[Open](https://example.com) questions",
+            "![Open](open.png) questions",
+        ] {
+            assert_eq!(heading(written.into()), heading("Open questions".into()));
+        }
+    }
+
+    #[test]
+    fn headings_that_read_differently_are_not_equal() {
+        assert_ne!(heading("Open".into()), heading("Open questions".into()));
+        assert_ne!(heading("[Open".into()), heading("Open".into()));
+    }
+
+    #[test]
+    fn a_leading_character_marks_scratch_and_block_references() {
+        assert!(heading("_Notes".into()).is_marked());
+        assert!(!heading("`_private`".into()).is_marked());
+        assert!(heading("^block".into()).is_block_reference());
+        assert!(!heading("Notes".into()).is_block_reference());
+        assert!(heading("  ".into()).is_empty());
+    }
+}

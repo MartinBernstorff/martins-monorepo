@@ -4,7 +4,7 @@ use derive_more::{AsRef, Display, From};
 
 use crate::directory::{InputDir, Site};
 use crate::error::RunError;
-use crate::path::{AttachmentPath, NotePath, PathClass, RelativePaths};
+use crate::path::{AttachmentPath, NotePath, PathClass, RelativePath, RelativePaths};
 use crate::text::{Markdown, Text, with_unix_newlines};
 
 #[derive(AsRef, Clone, Debug, Display, PartialEq, Eq)]
@@ -131,6 +131,10 @@ impl<'run> Vault<'run> {
         )
     }
 
+    pub(crate) fn site_of(&self, path: &RelativePath) -> Site {
+        self.input_dir.at(path)
+    }
+
     pub(crate) fn folder_of(&self, note: &NotePath) -> Site {
         self.input_dir.at(&note.as_ref().parent())
     }
@@ -141,16 +145,6 @@ impl<'run> Vault<'run> {
         String::from_utf8(bytes)
             .map(|text| with_unix_newlines(Markdown::from(text)))
             .map_err(|_error| RunError::NotUnicode(site))
-    }
-
-    pub(crate) fn read_attachment(
-        &self,
-        attachment: &AttachmentPath,
-    ) -> Result<FileContent, RunError> {
-        let site = self.input_dir.at(attachment.as_ref());
-        read(&site)
-            .map(FileContent)
-            .map_err(|error| RunError::unreadable(&site, error))
     }
 }
 

@@ -77,6 +77,14 @@ fn primitives_in_signatures_are_rejected() {
         "fn wait(attempts: core::num::NonZeroU8) {}".into(),
         "1:19 Primitive(TypeName(\"NonZeroU8\"))".into(),
     );
+    assert_found(
+        "fn run(stop: &AtomicBool) {}".into(),
+        "1:14 Primitive(TypeName(\"AtomicBool\"))".into(),
+    );
+    assert_found(
+        "fn status() -> core::ffi::c_int { 0 }".into(),
+        "1:16 Primitive(TypeName(\"c_int\"))".into(),
+    );
 }
 
 #[test]
@@ -148,6 +156,7 @@ fn a_newtype_wraps_exactly_one_primitive_and_keeps_it_private() {
     assert_accepted("struct Name(String);".into());
     assert_accepted("struct Name<'text>(&'text str);".into());
     assert_accepted("struct Name(Box<str>);".into());
+    assert_accepted("struct Interrupt(Arc<AtomicBool>);".into());
     assert_accepted("struct Content(Vec<u8>);".into());
     assert_accepted("struct Users(BTreeMap<Name, User>);".into());
     assert_found(

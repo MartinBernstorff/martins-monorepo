@@ -227,6 +227,12 @@ fn is_primitive_name(ident: &Ident) -> bool {
             | "Instant"
             | "SystemTime"
     );
+    let is_atomic = name.strip_prefix("Atomic").is_some_and(|held| {
+        [
+            "Bool", "Ptr", "I8", "I16", "I32", "I64", "Isize", "U8", "U16", "U32", "U64", "Usize",
+        ]
+        .contains(&held)
+    });
     let is_collection = matches!(
         name.as_str(),
         "Vec"
@@ -238,7 +244,13 @@ fn is_primitive_name(ident: &Ident) -> bool {
             | "HashMap"
             | "HashSet"
     );
-    is_number || is_scalar || is_system || is_collection || name.starts_with("NonZero")
+    is_number
+        || is_scalar
+        || is_system
+        || is_atomic
+        || is_collection
+        || name.starts_with("NonZero")
+        || name.starts_with("c_")
 }
 
 pub(crate) fn primitives(file: &File) -> Findings {
