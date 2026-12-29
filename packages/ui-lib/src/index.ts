@@ -4,6 +4,13 @@ export { SidebarMenuHotkeyButton } from "./components/sidebar-menu-hotkey-button
 export type { SidebarMenuHotkeyButtonProps } from "./components/sidebar-menu-hotkey-button.tsx";
 export { DestructiveActionButton } from "./components/destructive-action-button.tsx";
 export type { DestructiveActionButtonProps } from "./components/destructive-action-button.tsx";
+export { DestructiveActionDialog } from "./components/destructive-action-dialog.tsx";
+export type { DestructiveActionDialogProps } from "./components/destructive-action-dialog.tsx";
+export {
+  HotkeyContextMenuItem,
+  HotkeyContextMenuPopup,
+} from "./components/hotkey-context-menu.tsx";
+export type { HotkeyContextMenuItemProps } from "./components/hotkey-context-menu.tsx";
 export { useIsMobile } from "./hooks/use-is-mobile.ts";
 export {
   ACTION_TOAST_HOTKEY_SCOPE,
@@ -112,3 +119,8 @@ export {
   PopoverTitle,
   PopoverTrigger,
 } from "./components/ui/popover.tsx";
+export {
+  ContextMenu,
+  ContextMenuSeparator,
+  ContextMenuTrigger,
+} from "./components/ui/context-menu.tsx";

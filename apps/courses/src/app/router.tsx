@@ -48,32 +48,20 @@ const mapRoute = createRoute({
     const { topic } = mapRoute.useSearch();
     const navigate = mapRoute.useNavigate();
     return (
-      <>
-        <div className={COLUMN}>
-          <HotkeyButton
-            className="mb-4 -ml-2"
-            variant="ghost"
-            size="sm"
-            hotkey="Escape"
-            onClick={() => {
-              void navigate({ to: "/" });
-            }}
-          >
-            All courses
-          </HotkeyButton>
-        </div>
-        <MapPage
-          key={courseId}
-          courseId={courseId}
-          selectedId={topic}
-          onSelect={(selected) => {
-            void navigate({ search: { topic: selected }, replace: true, resetScroll: false });
-          }}
-          onOpen={(topicId) => {
-            void navigate({ to: "/$courseId/$topicId", params: { courseId, topicId } });
-          }}
-        />
-      </>
+      <MapPage
+        key={courseId}
+        courseId={courseId}
+        selectedId={topic}
+        onSelect={(selected) => {
+          void navigate({ search: { topic: selected }, replace: true, resetScroll: false });
+        }}
+        onBack={() => {
+          void navigate({ to: "/" });
+        }}
+        onOpen={(topicId) => {
+          void navigate({ to: "/$courseId/$topicId", params: { courseId, topicId } });
+        }}
+      />
     );
   },
 });

@@ -6,6 +6,19 @@ import { FLOW, KINDS, LESSON, openApp } from "./testing.tsx";
 
 const map = async () => await screen.findByRole("button", { name: /^Kinds/u });
 
+const openMenu = async (user: ReturnType<typeof openApp>["user"], name: RegExp) => {
+  await user.pointer({
+    keys: "[MouseRight]",
+    target: await screen.findByRole("button", { name }),
+  });
+  return await screen.findByRole("menu");
+};
+const selectedTitle = () =>
+  within(screen.getByRole("region", { name: "Selected topic", hidden: true })).getByRole(
+    "heading",
+    { hidden: true },
+  ).textContent;
+
 describe("the map", () => {
   it("opens a course from the list", async () => {
     const { user } = openApp("/");
@@ -17,7 +30,6 @@ describe("the map", () => {
     const { user } = openApp("/flow");
     await map();
     await user.click(screen.getByRole("button", { name: /^Limits/u }));
-    expect(screen.getByText(/2 lessons before it: Kinds, then Little's law/u)).toBeDefined();
     await user.keyboard("g");
     expect(await screen.findByText("On the way to Limits")).toBeDefined();
     expect(screen.getByRole("button", { name: "Limits Goal" })).toBeDefined();
@@ -144,6 +156,76 @@ describe("the map", () => {
     await waitFor(async () => {
       await expect(store.lesson(FLOW, KINDS)).rejects.toThrow("There is no lesson for kinds");
     });
+  });
+
+  it("offers the same actions on right-click as below the map", async () => {
+    const { user } = openApp("/flow");
+    await map();
+    const menu = await openMenu(user, /^Limits/u);
+    const offered = within(menu)
+      .getAllByRole("menuitem")
+      .map((item) => item.textContent);
+    expect(selectedTitle()).toBe("Limits");
+    await user.keyboard("{Escape}");
+    await waitFor(() => {
+      expect(screen.queryByRole("menu")).toBeNull();
+    });
+    const detail = screen.getByRole("region", { name: "Selected topic" });
+    expect(offered).toStrictEqual(
+      within(detail)
+        .getAllByRole("button")
+        .map((button) => button.textContent),
+    );
+  });
+
+  it("runs a menu action by its hotkey and closes the menu", async () => {
+    const { user } = openApp("/flow");
+    await map();
+    await openMenu(user, /^Limits/u);
+    await user.keyboard("g");
+    expect(await screen.findByRole("button", { name: "Limits Goal" })).toBeDefined();
+    await waitFor(() => {
+      expect(screen.queryByRole("menu")).toBeNull();
+    });
+  });
+
+  it("keeps the selection while the arrow keys move through the menu", async () => {
+    const { user } = openApp("/flow");
+    await map();
+    await openMenu(user, /^Limits/u);
+    await user.keyboard("{ArrowUp}");
+    expect(selectedTitle()).toBe("Limits");
+  });
+
+  it("opens a lesson from the menu", async () => {
+    const { user } = openApp("/flow");
+    await map();
+    const menu = await openMenu(user, /^Kinds/u);
+    await user.click(within(menu).getByRole("menuitem", { name: "Open" }));
+    expect(await screen.findByRole("heading", { name: "Monday, 07:00" })).toBeDefined();
+  });
+
+  it("renames from the menu, ready to type", async () => {
+    const { user } = openApp("/flow");
+    await map();
+    const menu = await openMenu(user, /^Limits/u);
+    await user.click(within(menu).getByRole("menuitem", { name: "Rename" }));
+    const input = await screen.findByRole("textbox", { name: "Topic title" });
+    await waitFor(() => {
+      expect(screen.queryByRole("menu")).toBeNull();
+    });
+    expect(document.activeElement).toBe(input);
+  });
+
+  it("asks before deleting a lesson from the menu", async () => {
+    const { user, store } = openApp("/flow");
+    await map();
+    const menu = await openMenu(user, /^Kinds/u);
+    await user.click(within(menu).getByRole("menuitem", { name: "Delete lesson" }));
+    const dialog = await screen.findByRole("alertdialog");
+    expect(await store.lesson(FLOW, KINDS)).toContain("Monday, 07:00");
+    await user.click(within(dialog).getByRole("button", { name: "Delete lesson" }));
+    expect(await screen.findByRole("button", { name: "Kinds Next" })).toBeDefined();
   });
 
   it("explains when the course cannot be loaded", async () => {

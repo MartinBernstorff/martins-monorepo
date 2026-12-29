@@ -2,6 +2,7 @@ import type { CourseId, Topic } from "@martins-monorepo/course-format";
 import { DestructiveActionButton } from "@martins-monorepo/ui-lib";
 
 import { useCourse } from "../../../entities/course/index.ts";
+import { confirmation } from "./confirmation.ts";
 
 export function DeleteLessonButton({
   courseId,
@@ -17,9 +18,7 @@ export function DeleteLessonButton({
     <DestructiveActionButton
       variant="destructive-ghost"
       hotkey="Shift+D"
-      confirmTitle={`Delete the lesson “${topic.title}”?`}
-      confirmDescription="The text is gone for good, and so are the ideas on the map that only this lesson suggested. Your progress and your other lessons stay."
-      confirmLabel="Delete lesson"
+      {...confirmation(topic.title)}
       onConfirm={() => {
         deleteLesson(topic.id);
         onDeleted?.();

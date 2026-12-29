@@ -1,14 +1,26 @@
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { pathTo, standing } from "@martins-monorepo/course-format";
 import type { Topic, TopicId, TopicStanding } from "@martins-monorepo/course-format";
-import { Button, HotkeyButton, cn } from "@martins-monorepo/ui-lib";
+import {
+  Button,
+  ContextMenu,
+  ContextMenuSeparator,
+  ContextMenuTrigger,
+  HotkeyButton,
+  HotkeyContextMenuItem,
+  HotkeyContextMenuPopup,
+  cn,
+} from "@martins-monorepo/ui-lib";
 import { ReactFlow, ReactFlowProvider, useReactFlow } from "@xyflow/react";
 import type { Node, NodeProps } from "@xyflow/react";
-import { useEffect, useRef } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 
+import { topicActions } from "../model/actions.ts";
+import type { TopicAction } from "../model/actions.ts";
 import { layoutMap, neighbour } from "../model/layout.ts";
 import type { Direction, Edge, MapLayout } from "../model/layout.ts";
+import { MAP_CONTROL } from "./map-control.ts";
 
 const COLUMN_WIDTH = 188;
 const ROW_HEIGHT = 112;
@@ -19,7 +31,7 @@ const MAX_ZOOM = 2;
 const MOVE_MS = 200;
 const START = { x: 0, y: 0, zoom: 0.9 };
 const SELECTION_HEIGHT = 0.3;
-const CONTROL = "dark:bg-popover dark:data-pressed:bg-accent dark:hover:bg-accent";
+const WHOLE_MAP_PADDING = { x: "16px", top: "56px", bottom: "56px" } as const;
 const PATHS_ID = "paths";
 
 const LOOKS: Record<TopicStanding, { label: string; className: string }> = {
@@ -47,7 +59,10 @@ type TopicNode = Node<
     isSelected: boolean;
     foldedCount: number;
     isOpened: boolean;
+    actions: readonly TopicAction[];
     onSelect: (topicId: TopicId) => void;
+    onAction: (action: TopicAction["id"], topic: Topic) => void;
+    onMenuOpenChange: (isOpen: boolean) => void;
     onToggle: (topicId: TopicId) => void;
   },
   "topic"
@@ -83,26 +98,52 @@ function nodeLabel(topic: Topic, topics: readonly Topic[]) {
 }
 
 function TopicBox({ data }: NodeProps<TopicNode>) {
-  const { topic, label, look, isSelected, onSelect } = data;
+  const { topic, label, look, isSelected, actions, onSelect, onAction, onMenuOpenChange } = data;
   return (
     <>
-      <button
-        type="button"
-        aria-pressed={isSelected}
-        title={topic.question}
-        className={cn(
-          "nopan size-full cursor-pointer overflow-hidden rounded-lg border px-2.5 py-1 text-left font-semibold text-sm leading-tight outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring",
-          look,
-          topic.goal &&
-            "border-2 border-highlight-foreground border-solid bg-highlight text-highlight-foreground hover:bg-highlight/80",
-          isSelected && "outline-2 outline-foreground",
-        )}
-        onClick={() => {
-          onSelect(topic.id);
+      <ContextMenu
+        disabled={actions.length === 0}
+        onOpenChange={(isOpen) => {
+          onMenuOpenChange(isOpen);
+          if (isOpen) {
+            onSelect(topic.id);
+          }
         }}
       >
-        {topic.title} <span className="block font-medium text-xs opacity-80">{label}</span>
-      </button>
+        <ContextMenuTrigger
+          render={(props) => <button type="button" {...props} />}
+          aria-pressed={isSelected}
+          title={topic.question}
+          className={cn(
+            "nopan size-full cursor-pointer overflow-hidden rounded-lg border px-2.5 py-1 text-left font-semibold text-sm leading-tight outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring",
+            look,
+            topic.goal &&
+              "border-2 border-highlight-foreground border-solid bg-highlight text-highlight-foreground hover:bg-highlight/80",
+            isSelected && "outline-2 outline-foreground",
+          )}
+          onClick={() => {
+            onSelect(topic.id);
+          }}
+        >
+          {topic.title} <span className="block font-medium text-xs opacity-80">{label}</span>
+        </ContextMenuTrigger>
+        <HotkeyContextMenuPopup aria-label={topic.title} className="w-56">
+          {actions.map(({ id, hotkey, label: actionLabel }, index) => (
+            <Fragment key={id}>
+              {id === "delete" && index > 0 ? <ContextMenuSeparator /> : undefined}
+              <HotkeyContextMenuItem
+                hotkey={hotkey}
+                variant={id === "delete" ? "destructive" : "default"}
+                onClick={() => {
+                  onAction(id, topic);
+                }}
+              >
+                {actionLabel}
+              </HotkeyContextMenuItem>
+            </Fragment>
+          ))}
+        </HotkeyContextMenuPopup>
+      </ContextMenu>
       <FoldButton {...data} />
     </>
   );
@@ -115,7 +156,7 @@ function FoldButton({ topic, foldedCount, isOpened, isSelected, onToggle }: Topi
   const props = {
     variant: "outline",
     size: "xs",
-    className: cn("nopan absolute -bottom-3 left-1/2 -translate-x-1/2 rounded-full", CONTROL),
+    className: cn("nopan absolute -bottom-3 left-1/2 -translate-x-1/2 rounded-full", MAP_CONTROL),
     "aria-label": isOpened
       ? `Fold what follows ${topic.title}`
       : `Show ${foldedCount} more after ${topic.title}`,
@@ -163,6 +204,7 @@ type TopicMapProps = {
   selectedId: TopicId | undefined;
   onSelect: (topicId: TopicId) => void;
   onToggle: (topicId: TopicId) => void;
+  onAction: (action: TopicAction["id"], topic: Topic) => void;
 };
 
 export function TopicMap(props: TopicMapProps) {
@@ -173,7 +215,16 @@ export function TopicMap(props: TopicMapProps) {
   );
 }
 
-function MapCanvas({ topics, visible, opened, selectedId, onSelect, onToggle }: TopicMapProps) {
+function MapCanvas({
+  topics,
+  visible,
+  opened,
+  selectedId,
+  onSelect,
+  onToggle,
+  onAction,
+}: TopicMapProps) {
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
   const container = useRef<HTMLElement>(null);
   const layout = layoutMap(visible);
   const selected = layout.nodes.find(({ topic }) => topic.id === selectedId);
@@ -207,8 +258,11 @@ function MapCanvas({ topics, visible, opened, selectedId, onSelect, onToggle }: 
         isSelected: topic.id === selectedId,
         foldedCount: foldedAfter(topic.id),
         isOpened: opened.has(topic.id),
+        actions: topicActions(topic, topics),
         onSelect,
         onToggle,
+        onAction,
+        onMenuOpenChange: setIsMenuOpen,
       },
     })),
   ];
@@ -236,7 +290,7 @@ function MapCanvas({ topics, visible, opened, selectedId, onSelect, onToggle }: 
     <section
       ref={container}
       aria-label="Topic map"
-      className="relative h-[62svh] min-h-96 w-full border-y bg-muted/50"
+      className="relative h-[calc(100svh-19rem)] min-h-80 w-full border-y bg-muted/50 sm:h-[calc(100svh-14rem)]"
     >
       <ReactFlow
         className="[--xy-attribution-background-color:transparent] [--xy-background-color:transparent]"
@@ -262,6 +316,7 @@ function MapCanvas({ topics, visible, opened, selectedId, onSelect, onToggle }: 
             : { x: selected.x * COLUMN_WIDTH, y: selected.row * ROW_HEIGHT + NODE_HEIGHT / 2 }
         }
         container={container}
+        isHeld={isMenuOpen}
       />
     </section>
   );
@@ -270,9 +325,11 @@ function MapCanvas({ topics, visible, opened, selectedId, onSelect, onToggle }: 
 function MapControls({
   centre,
   container,
+  isHeld,
 }: {
   centre: { x: number; y: number } | undefined;
   container: RefObject<HTMLElement | null>;
+  isHeld: boolean;
 }) {
   const { fitView, zoomIn, zoomOut, getViewport, setViewport, viewportInitialized } =
     useReactFlow();
@@ -281,7 +338,13 @@ function MapControls({
   const centreY = centre?.y;
   useEffect(() => {
     const map = container.current;
-    if (!viewportInitialized || centreX === undefined || centreY === undefined || map === null) {
+    if (
+      isHeld ||
+      !viewportInitialized ||
+      centreX === undefined ||
+      centreY === undefined ||
+      map === null
+    ) {
       return;
     }
     const { zoom } = getViewport();
@@ -293,14 +356,14 @@ function MapControls({
       },
       { duration: MOVE_MS },
     );
-  }, [centreX, centreY, viewportInitialized, getViewport, setViewport, container]);
+  }, [isHeld, centreX, centreY, viewportInitialized, getViewport, setViewport, container]);
 
   return (
     <div className="absolute right-3 bottom-3 flex gap-2">
       <HotkeyButton
         variant="outline"
         size="sm"
-        className={CONTROL}
+        className={MAP_CONTROL}
         hotkey="-"
         aria-label="Zoom out"
         onClick={() => {
@@ -312,7 +375,7 @@ function MapControls({
       <HotkeyButton
         variant="outline"
         size="sm"
-        className={CONTROL}
+        className={MAP_CONTROL}
         hotkey="="
         aria-label="Zoom in"
         onClick={() => {
@@ -324,10 +387,10 @@ function MapControls({
       <HotkeyButton
         variant="outline"
         size="sm"
-        className={CONTROL}
+        className={MAP_CONTROL}
         hotkey="0"
         onClick={() => {
-          void fitView({ duration: MOVE_MS, padding: 0.05 });
+          void fitView({ duration: MOVE_MS, padding: WHOLE_MAP_PADDING });
         }}
       >
         Whole map
