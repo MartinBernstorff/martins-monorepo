@@ -22,6 +22,11 @@ jobs:
     name: checks
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      # moonrepo renamed itself to titon, which broke plugin downloads from ghcr.io. GitHub releases
+      # still work. Remove once moon and proto use the new name: https://titon.dev/blog/titon-github-rename
+      MOON_PLUGINS_USE_URL_DIST: "true"
+      PROTO_PLUGINS_USE_URL_DIST: "true"
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
