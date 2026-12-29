@@ -1,10 +1,12 @@
 import { alsoSetAside, aroundGoals } from "@martins-monorepo/course-format";
 import type { CourseId, Topic, TopicId } from "@martins-monorepo/course-format";
-import { cn, runUndoable } from "@martins-monorepo/ui-lib";
+import { HotkeyButton, cn, runUndoable } from "@martins-monorepo/ui-lib";
 import { useState } from "react";
 
 import { LoadProblem, useCourse, useCourses } from "../../../entities/course/index.ts";
+import { DeleteLessonDialog } from "../../../features/delete-lesson/index.ts";
 import { WhatNext, nextSteps } from "../../../widgets/what-next/index.ts";
+import type { TopicAction } from "../model/actions.ts";
 import { countOf, progressText } from "../model/progress.ts";
 import { Goals } from "./goals.tsx";
 import { MissionStatement } from "./mission.tsx";
@@ -20,11 +22,13 @@ export function MapPage({
   selectedId,
   onSelect,
   onOpen,
+  onBack,
 }: {
   courseId: CourseId;
   selectedId: TopicId | undefined;
   onSelect: (topicId: TopicId) => void;
   onOpen: (topicId: TopicId) => void;
+  onBack: () => void;
 }) {
   const {
     topics,
@@ -40,23 +44,43 @@ export function MapPage({
   const { courses, saveMission } = useCourses();
   const [opened, setOpened] = useState(NOTHING_OPENED);
   const [showsAll, setShowsAll] = useState(false);
+  const [renamingId, setRenamingId] = useState<TopicId>();
+  const [isDeleting, setIsDeleting] = useState(false);
+  const course = courses.find(({ id }) => id === courseId);
 
+  const topBar = (
+    <div className={cn(COLUMN, "flex items-center gap-2")}>
+      <HotkeyButton className="-ml-2" variant="ghost" size="sm" hotkey="Escape" onClick={onBack}>
+        All courses
+      </HotkeyButton>
+      <p className="truncate font-semibold">{course?.title}</p>
+    </div>
+  );
   if (failed) {
     return (
-      <div className={COLUMN}>
-        <LoadProblem what="this course" onRetry={retry} />
+      <div className="flex flex-col gap-4">
+        {topBar}
+        <div className={COLUMN}>
+          <LoadProblem what="this course" onRetry={retry} />
+        </div>
       </div>
     );
   }
   if (isLoading) {
-    return <output className="block min-h-96 px-4 text-muted-foreground">Loading the map…</output>;
+    return (
+      <div className="flex flex-col gap-4">
+        {topBar}
+        <output className={cn(COLUMN, "block min-h-96 text-muted-foreground")}>
+          Loading the map…
+        </output>
+      </div>
+    );
   }
 
   const { ready, unwritten } = nextSteps(topics);
   const selected =
     topics.find(({ id }) => id === selectedId) ?? ready[0] ?? unwritten[0] ?? topics[0];
   const isFolding = !showsAll && topics.some(({ goal }) => goal);
-  const course = courses.find(({ id }) => id === courseId);
 
   const toggle = (topicId: TopicId) => {
     const next = new Set(opened);
@@ -84,60 +108,96 @@ export function MapPage({
     });
   };
 
+  const act = (action: TopicAction["id"], topic: Topic) => {
+    const run: Record<TopicAction["id"], () => void> = {
+      open: () => {
+        onOpen(topic.id);
+      },
+      write: () => {
+        writeLesson(topic.id);
+      },
+      goal: () => {
+        setGoal(topic.id, !topic.goal);
+      },
+      rename: () => {
+        setRenamingId(topic.id);
+      },
+      "set-aside": () => {
+        setTopicAside(topic);
+      },
+      delete: () => {
+        setIsDeleting(true);
+      },
+    };
+    run[action]();
+  };
+  const select = (topicId: TopicId) => {
+    setRenamingId(undefined);
+    onSelect(topicId);
+  };
+
   return (
-    <div className="flex flex-col gap-6">
-      <header className={cn(COLUMN, "flex flex-col gap-2")}>
-        <h1 className="text-balance font-heading font-semibold text-3xl leading-tight">
-          {course?.title ?? courseId}
-        </h1>
-        {course === undefined ? undefined : (
-          <MissionStatement
-            mission={course.mission}
-            onSave={(mission) => {
-              saveMission(courseId, mission);
-            }}
-          />
-        )}
-        <p className="text-muted-foreground">{progressText(topics)}</p>
-      </header>
-      <TopicMap
-        topics={topics}
-        visible={isFolding ? aroundGoals(topics, opened, selected?.id) : topics}
-        opened={isFolding ? opened : NOTHING_OPENED}
-        selectedId={selected?.id}
-        onSelect={onSelect}
-        onToggle={toggle}
-      />
-      <div className={cn(COLUMN, "flex flex-col gap-6")}>
+    <div className="flex flex-col gap-4">
+      {topBar}
+      <div className="relative">
+        <TopicMap
+          topics={topics}
+          visible={isFolding ? aroundGoals(topics, opened, selected?.id) : topics}
+          opened={isFolding ? opened : NOTHING_OPENED}
+          selectedId={selected?.id}
+          onSelect={select}
+          onToggle={toggle}
+          onAction={act}
+        />
         <Goals
           topics={topics}
           showsAll={showsAll}
           onShowsAllChange={setShowsAll}
-          onSelect={onSelect}
+          onSelect={select}
         />
+      </div>
+      <div className={cn(COLUMN, "flex flex-col gap-8")}>
         {selected === undefined ? undefined : (
-          <TopicDetail
-            key={selected.id}
-            courseId={courseId}
-            topic={selected}
-            topics={topics}
-            onOpen={() => {
-              onOpen(selected.id);
-            }}
-            onWrite={() => {
-              writeLesson(selected.id);
-            }}
-            onGoalChange={(isGoal) => {
-              setGoal(selected.id, isGoal);
-            }}
-            onRename={(title) => {
-              rename(selected.id, title);
-            }}
-            onSetAside={() => {
-              setTopicAside(selected);
-            }}
-          />
+          <>
+            <TopicDetail
+              key={selected.id}
+              courseId={courseId}
+              topic={selected}
+              topics={topics}
+              isRenaming={renamingId === selected.id}
+              onAction={(action) => {
+                act(action, selected);
+              }}
+              onRename={(title) => {
+                setRenamingId(undefined);
+                rename(selected.id, title);
+              }}
+              onRenameCancel={() => {
+                setRenamingId(undefined);
+              }}
+            />
+            <DeleteLessonDialog
+              courseId={courseId}
+              topic={selected}
+              open={isDeleting}
+              onOpenChange={setIsDeleting}
+            />
+          </>
         )}
+        <header className="flex flex-col gap-2">
+          <h1 className="text-balance font-heading font-semibold text-3xl leading-tight">
+            {course?.title ?? courseId}
+          </h1>
+          {course === undefined ? undefined : (
+            <MissionStatement
+              mission={course.mission}
+              onSave={(mission) => {
+                saveMission(courseId, mission);
+              }}
+            />
+          )}
+          <p className="text-muted-foreground">{progressText(topics)}</p>
+        </header>
         <WhatNext courseId={courseId} selectedId={selected?.id} onOpen={onOpen} />
         <SetAside
           topics={setAsideTopics}

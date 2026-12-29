@@ -1,51 +1,44 @@
-import {
-  TopicTitleSchema,
-  alsoSetAside,
-  isUnlocked,
-  pathTo,
-} from "@martins-monorepo/course-format";
-import type { CourseId, Topic, TopicId, TopicTitle } from "@martins-monorepo/course-format";
+import { TopicTitleSchema } from "@martins-monorepo/course-format";
+import type { CourseId, Topic, TopicTitle } from "@martins-monorepo/course-format";
 import { HotkeyButton, InlineTextForm } from "@martins-monorepo/ui-lib";
-import { useState } from "react";
 
 import { DeleteLessonButton } from "../../../features/delete-lesson/index.ts";
-import { countOf } from "../model/progress.ts";
+import { setAsideAlong, topicActions } from "../model/actions.ts";
+import type { TopicAction } from "../model/actions.ts";
 
-function titlesOf(ids: readonly TopicId[], topics: readonly Topic[]) {
-  return ids.flatMap((id) => topics.find((topic) => topic.id === id)?.title ?? []);
+function variantOf(id: TopicAction["id"], topic: Topic, isFirst: boolean) {
+  if (id === "open" || id === "write") {
+    return "default";
+  }
+  if (id !== "goal") {
+    return "ghost";
+  }
+  return isFirst && !topic.goal && topic.lesson !== "writing" ? "default" : "outline";
 }
 
 export function TopicDetail({
   courseId,
   topic,
   topics,
-  onOpen,
-  onWrite,
-  onGoalChange,
+  isRenaming,
+  onAction,
   onRename,
-  onSetAside,
+  onRenameCancel,
 }: {
   courseId: CourseId;
   topic: Topic;
   topics: readonly Topic[];
-  onOpen: () => void;
-  onWrite: () => void;
-  onGoalChange: (isGoal: boolean) => void;
+  isRenaming: boolean;
+  onAction: (action: TopicAction["id"]) => void;
   onRename: (title: TopicTitle) => void;
-  onSetAside: () => void;
+  onRenameCancel: () => void;
 }) {
-  const [isRenaming, setIsRenaming] = useState(false);
-  const before = titlesOf(
-    pathTo(topic.id, topics).filter((id) => id !== topic.id),
-    topics,
-  );
-  const isTentative = topic.lesson === "unwritten" && !topic.completed;
-  const canSetAside = isTentative && !topic.goal;
-  const along = canSetAside ? titlesOf(alsoSetAside(topic.id, topics), topics) : [];
-  const unlocked = isUnlocked(topic, topics);
+  const along = new Set(setAsideAlong(topic, topics));
+  const alongTitles = topics.filter(({ id }) => along.has(id)).map(({ title }) => title);
+  const actions = topicActions(topic, topics);
   return (
     <section aria-label="Selected topic" className="flex flex-col gap-3">
-      <div className="min-h-28">
+      <div className="min-h-18">
         {isRenaming ? (
           <InlineTextForm
             label="Topic title"
@@ -55,91 +48,42 @@ export function TopicDetail({
             }
             submitLabel={() => "Rename"}
             onSubmit={(title) => {
-              setIsRenaming(false);
               onRename(TopicTitleSchema.parse(title));
             }}
-            onCancel={() => {
-              setIsRenaming(false);
-            }}
+            onCancel={onRenameCancel}
           />
         ) : (
           <h2 className="text-balance font-heading font-semibold text-xl">{topic.title}</h2>
         )}
         <p>{topic.question}</p>
-        {before.length > 0 ? (
+        {alongTitles.length > 0 ? (
           <p className="text-muted-foreground text-sm">
-            {countOf(before.length, "lesson")} before it: {before.join(", then ")}
+            Only this leads to: {alongTitles.join(", ")}
           </p>
-        ) : undefined}
-        {along.length > 0 ? (
-          <p className="text-muted-foreground text-sm">Only this leads to: {along.join(", ")}</p>
         ) : undefined}
       </div>
       <div className="flex min-h-9 flex-wrap items-center gap-2">
-        <LessonAction topic={topic} unlocked={unlocked} onOpen={onOpen} onWrite={onWrite} />
-        {topic.completed ? undefined : (
-          <HotkeyButton
-            variant={unlocked || topic.goal || topic.lesson !== "unwritten" ? "outline" : "default"}
-            hotkey="G"
-            onClick={() => {
-              onGoalChange(!topic.goal);
-            }}
-          >
-            {topic.goal ? "Remove goal" : "Make this a goal"}
-          </HotkeyButton>
+        {topic.lesson === "writing" ? (
+          <output className="text-muted-foreground text-sm">Writing, about 2 min…</output>
+        ) : undefined}
+        {actions.map(({ id, hotkey, label }, index) =>
+          id === "delete" ? (
+            <DeleteLessonButton key={id} courseId={courseId} topic={topic} />
+          ) : (
+            <HotkeyButton
+              key={id}
+              variant={variantOf(id, topic, index === 0)}
+              hotkey={hotkey}
+              disabled={id === "rename" && isRenaming}
+              onClick={() => {
+                onAction(id);
+              }}
+            >
+              {label}
+            </HotkeyButton>
+          ),
         )}
-        {isTentative ? (
-          <HotkeyButton
-            variant="ghost"
-            hotkey="R"
-            disabled={isRenaming}
-            onClick={() => {
-              setIsRenaming(true);
-            }}
-          >
-            Rename
-          </HotkeyButton>
-        ) : undefined}
-        {canSetAside ? (
-          <HotkeyButton variant="ghost" hotkey="X" onClick={onSetAside}>
-            {along.length === 0 ? "Set aside" : `Set aside ${along.length + 1} topics`}
-          </HotkeyButton>
-        ) : undefined}
-        {topic.lesson === "written" ? (
-          <DeleteLessonButton courseId={courseId} topic={topic} />
-        ) : undefined}
       </div>
     </section>
-  );
-}
-
-function LessonAction({
-  topic,
-  unlocked,
-  onOpen,
-  onWrite,
-}: {
-  topic: Topic;
-  unlocked: boolean;
-  onOpen: () => void;
-  onWrite: () => void;
-}) {
-  if (topic.lesson === "writing") {
-    return <output className="text-muted-foreground text-sm">Writing, about 2 min…</output>;
-  }
-  if (topic.lesson === "written") {
-    return (
-      <HotkeyButton hotkey="O" onClick={onOpen}>
-        {topic.completed ? "Read again" : "Open"}
-      </HotkeyButton>
-    );
-  }
-  if (!unlocked) {
-    return;
-  }
-  return (
-    <HotkeyButton hotkey="W" onClick={onWrite}>
-      {topic.lesson === "failed" ? "Try again" : "Write lesson"}
-    </HotkeyButton>
   );
 }

@@ -1,5 +1,7 @@
 import type { Topic, TopicId } from "@martins-monorepo/course-format";
-import { Button, HotkeyButton } from "@martins-monorepo/ui-lib";
+import { Button, HotkeyButton, cn } from "@martins-monorepo/ui-lib";
+
+import { MAP_CONTROL } from "./map-control.ts";
 
 export function Goals({
   topics,
@@ -14,19 +16,23 @@ export function Goals({
 }) {
   const goals = topics.filter(({ goal }) => goal);
   return (
-    <section aria-label="Goals" className="flex min-h-9 items-start justify-between gap-4">
+    <section
+      aria-label="Goals"
+      className="pointer-events-none absolute inset-x-3 top-3 z-10 flex items-start justify-between gap-4"
+    >
       {goals.length === 0 ? (
         <p className="text-muted-foreground text-sm">
           Make a topic a goal to see only your lessons and the way there.
         </p>
       ) : (
         <>
-          <ul className="flex flex-wrap gap-2">
+          <ul className="pointer-events-auto flex min-w-0 gap-2 overflow-x-auto p-px">
             {goals.map(({ id, title }) => (
               <li key={id}>
                 <Button
                   variant="outline"
                   size="sm"
+                  className={MAP_CONTROL}
                   onClick={() => {
                     onSelect(id);
                   }}
@@ -37,8 +43,8 @@ export function Goals({
             ))}
           </ul>
           <HotkeyButton
-            className="shrink-0"
-            variant="ghost"
+            className={cn("pointer-events-auto", MAP_CONTROL)}
+            variant="outline"
             size="sm"
             hotkey="A"
             onClick={() => {

@@ -114,6 +114,12 @@ redraw one, delete its file and use the button.
 
 The API sends illustrations with a `sandbox` content security policy, so opening one directly can't run anything either.
 
+## The map page
+
+The map fills the window except for the space the selected topic's buttons need, so those stay above the fold. The title,
+mission and "What next?" follow below. Right-click a topic, or long-press it, for the same actions; both come from
+`pages/map/model/actions.ts`. The map moves to the chosen topic only once the menu closes, so the topic stays under the menu.
+
 ## Shaping the map
 
 The mission under the course title tells Claude what you want to be able to do. Your edits go to `progress.json` and
