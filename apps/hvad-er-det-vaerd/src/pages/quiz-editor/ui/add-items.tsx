@@ -86,6 +86,7 @@ export function AddItems({ quiz }: { quiz: Quiz }) {
                   location: "",
                   price: 100,
                   images: [],
+                  video: null,
                   sourceUrl: null,
                   sideQuests: [],
                   mechanics: [],

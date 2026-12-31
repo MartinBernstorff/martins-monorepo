@@ -58,6 +58,17 @@ export const EmojiSchema = z
   .regex(/^\p{RGI_Emoji}$/v, "Vælg en emoji.")
   .brand<"Emoji">();
 export const ListingUrlSchema = z.url().brand<"ListingUrl">();
+export const VideoIdSchema = z
+  .string()
+  .regex(/^[\w-]{11}$/u, "Indsæt et link til en YouTube-video.")
+  .brand<"VideoId">();
+const YOUTUBE_LINK =
+  /^(?:https?:\/\/)?(?:www\.|m\.)?(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/))(?<id>[\w-]{11})/u;
+export const VideoLinkSchema = z
+  .string()
+  .trim()
+  .transform((link) => YOUTUBE_LINK.exec(link)?.groups?.["id"] ?? link)
+  .pipe(VideoIdSchema);
 
 export const MechanicSchema = z.enum([
   "hourglass",
@@ -66,6 +77,7 @@ export const MechanicSchema = z.enum([
   "castration",
   "peeper",
   "blind",
+  "untitled",
   "striptease",
   "baller",
   "wheel",
@@ -95,12 +107,14 @@ export const ItemDraftSchema = z.object({
   location: LocationSchema,
   price: KronerSchema,
   images: z.array(ImageIdSchema).max(MAX_ITEM_IMAGES),
+  video: VideoIdSchema.nullable(),
   sourceUrl: ListingUrlSchema.nullable(),
   sideQuests: z.array(SideQuestSchema).max(MAX_SIDE_QUESTS),
   mechanics: z.array(MechanicSchema).max(MechanicSchema.options.length),
 });
 export const ItemSchema = ItemDraftSchema.extend({
   id: ItemIdSchema,
+  video: ItemDraftSchema.shape.video.default(null),
   sideQuests: ItemDraftSchema.shape.sideQuests.default([]),
   mechanics: ItemDraftSchema.shape.mechanics.default([]),
 });
@@ -147,6 +161,8 @@ export const HostActionSchema = z.enum([
   "hourglass",
   "reopen",
   "reveal-all",
+  "play-video",
+  "stop-video",
   "previous",
   "next",
 ]);
@@ -234,6 +250,7 @@ export const GameViewSchema = z.object({
   biddingMs: z.number().nullable(),
   hourglassMs: z.number().nullable(),
   hasHourglass: z.boolean(),
+  videoStartedAt: TimestampSchema.nullable(),
   introduction: MechanicSchema.nullable(),
   mechanics: z.array(MechanicSchema),
   wheel: WheelSchema.nullable(),
@@ -248,8 +265,12 @@ export const GameViewSchema = z.object({
     title: true,
     location: true,
     images: true,
+    video: true,
   })
-    .extend({ sideQuests: z.array(SideQuestSchema.omit({ answer: true })) })
+    .extend({
+      title: ItemTitleSchema.nullable(),
+      sideQuests: z.array(SideQuestSchema.omit({ answer: true })),
+    })
     .nullable(),
   questsShown: z.int().min(0),
   teams: z.array(
@@ -334,6 +355,7 @@ export type Emoji = z.infer<typeof EmojiSchema>;
 export type NewTeam = z.infer<typeof NewTeamSchema>;
 export type TeamName = z.infer<typeof TeamNameSchema>;
 export type QuizTitle = z.infer<typeof QuizTitleSchema>;
+export type VideoId = z.infer<typeof VideoIdSchema>;
 export type ListingUrl = z.infer<typeof ListingUrlSchema>;
 export type SearchQuery = z.infer<typeof SearchQuerySchema>;
 export type SearchHit = z.infer<typeof SearchHitSchema>;

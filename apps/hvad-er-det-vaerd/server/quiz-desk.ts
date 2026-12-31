@@ -21,7 +21,7 @@ export function createQuizDesk(store: Store) {
       );
       return change(quizId, {
         type: "add-item",
-        item: { ...listing, images, sourceUrl, sideQuests: [], mechanics: [] },
+        item: { ...listing, images, video: null, sourceUrl, sideQuests: [], mechanics: [] },
       });
     },
   };

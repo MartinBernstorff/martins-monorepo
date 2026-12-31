@@ -10,6 +10,7 @@ import { useRef } from "react";
 import {
   ItemFieldsSchema,
   MAX_ITEM_IMAGES,
+  VideoLinkSchema,
   imageUrl,
   useHostData,
 } from "../../../shared/api/index.ts";
@@ -43,6 +44,18 @@ export function ItemForm({ quiz, item }: { quiz: Quiz; item: Item }) {
     if (value !== item[field]) {
       save({ [field]: value });
     }
+  };
+  const saveVideo = (link: string) => {
+    run(async () => {
+      const video = link.trim() === "" ? null : VideoLinkSchema.safeParse(link);
+      if (video?.success === false) {
+        throw new Error(video.error.issues[0]?.message ?? "Ugyldigt link.");
+      }
+      const fields = { video: video?.data ?? null };
+      if (fields.video !== item.video) {
+        await changeQuiz(quiz.id, { type: "update-item", itemId: item.id, fields });
+      }
+    });
   };
   const makeFirst = (image: ImageId) => {
     save({ images: [image, ...item.images.filter((other) => other !== image)] });
@@ -108,6 +121,17 @@ export function ItemForm({ quiz, item }: { quiz: Quiz; item: Item }) {
         rows={7}
         onBlur={(event) => {
           saveText("description", event.target.value);
+        }}
+      />
+      <label htmlFor="video">Video (YouTube-link), som du kan afspille på storskærmen</label>
+      <Input
+        id="video"
+        nativeInput
+        key={`video:${item.video ?? ""}`}
+        defaultValue={item.video === null ? "" : `https://youtu.be/${item.video}`}
+        placeholder="https://youtu.be/…"
+        onBlur={(event) => {
+          saveVideo(event.target.value);
         }}
       />
       <Mechanics

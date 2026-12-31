@@ -7,7 +7,7 @@ const GROUPS: readonly { legend: string; isLasting: boolean; mechanics: readonly
   {
     legend: "Kort kun på denne ting",
     isLasting: false,
-    mechanics: ["blind", "striptease", "baller", "wheel"],
+    mechanics: ["blind", "untitled", "striptease", "baller", "wheel"],
   },
   {
     legend: "Låses op fra denne ting og resten af spillet",
