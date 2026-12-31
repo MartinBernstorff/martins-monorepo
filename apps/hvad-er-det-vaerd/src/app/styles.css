@@ -1,0 +1,392 @@
+@import "@martins-monorepo/ui-lib/styles.css";
+@import "@fontsource-variable/bricolage-grotesque";
+@import "@fontsource-variable/grenze-gotisch";
+
+@theme inline {
+  --color-sticker: var(--sticker);
+  --color-sticker-foreground: var(--sticker-foreground);
+  --color-sky-sun: #f3b62d;
+  --color-sky-day: #6cb6c9;
+  --color-sky-dusk: #e2553a;
+  --color-sky-night: #2c3270;
+}
+
+:root {
+  color-scheme: light;
+  --typeface-body: "Bricolage Grotesque Variable", sans-serif;
+  --typeface-heading: "Grenze Gotisch Variable", serif;
+  --sticker: #ffd95a;
+  --sticker-foreground: #1b1730;
+  --background: #fff3cf;
+  --foreground: #1b1730;
+  --card: #fffaf0;
+  --card-foreground: #1b1730;
+  --popover: #fffaf0;
+  --popover-foreground: #1b1730;
+  --primary: #1b1730;
+  --primary-foreground: #ffd95a;
+  --secondary: #f6e2a6;
+  --secondary-foreground: #1b1730;
+  --muted: #f6e2a6;
+  --muted-foreground: #5b5270;
+  --accent: #f6e2a6;
+  --accent-foreground: #1b1730;
+  --border: #d9c58c;
+  --input: #1b1730;
+  --ring: #2b7f95;
+  --chart-2: #4fa3b8;
+  --destructive: #b32a1e;
+  --destructive-foreground: #b32a1e;
+  --on-destructive: #fffaf0;
+  --warning-foreground: #8a3d00;
+}
+
+.tarot-card {
+  container-type: inline-size;
+  box-sizing: border-box;
+  border: max(2px, 0.3cqw) solid #1b1730;
+  border-radius: max(5px, 1.2cqw);
+  background: #fff3cf;
+  color: #1b1730;
+  box-shadow: max(2px, 0.4cqw) max(3px, 0.5cqw) 0 rgb(27 23 48 / 35%);
+}
+
+.tarot-frame {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: calc(100% - 5cqi);
+  margin: 2.5cqi;
+  overflow: hidden;
+  border: max(1px, 0.6cqi) solid #1b1730;
+  border-radius: 3cqi;
+}
+
+.tarot-top,
+.tarot-title {
+  width: 100%;
+  padding: 1.6cqi 2cqi;
+  text-align: center;
+  line-height: 1.05;
+}
+
+.tarot-top {
+  border-bottom: max(1px, 0.6cqi) solid #1b1730;
+  font-weight: 800;
+  font-size: 6.5cqi;
+  letter-spacing: 0.06em;
+}
+
+.tarot-title {
+  border-top: max(1px, 0.6cqi) solid #1b1730;
+  font-weight: 700;
+  font-size: 7.5cqi;
+  font-family: var(--typeface-heading);
+}
+
+.tarot-art {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 0;
+}
+
+.tarot-winner {
+  background: #ffd95a;
+}
+
+.tarot-back {
+  background: #c93a2b;
+}
+
+.tarot-back .tarot-frame {
+  justify-content: center;
+  border-color: #fff3cf;
+  background:
+    repeating-linear-gradient(45deg, #0000 0 6cqi, rgb(27 23 48 / 28%) 6cqi 7.5cqi),
+    repeating-linear-gradient(-45deg, #c93a2b 0 6cqi, #a92b26 6cqi 7.5cqi);
+}
+
+.sky-rays {
+  position: relative;
+}
+
+.sky-rays::before {
+  position: absolute;
+  top: 45%;
+  left: 50%;
+  width: 130vmax;
+  height: 130vmax;
+  margin: -65vmax;
+  background: repeating-conic-gradient(#0000 0 7.5deg, rgb(255 255 255 / 16%) 7.5deg 15deg);
+  animation: rays 8s linear infinite;
+  content: "";
+}
+
+.tv-stage {
+  container-type: inline-size;
+  position: relative;
+  aspect-ratio: 16 / 9;
+  width: min(100vw, 177.77vh);
+}
+
+.turning-card {
+  position: relative;
+  transform: perspective(max(60cqw, 500px)) rotateY(0deg);
+  transform-style: preserve-3d;
+  transition: transform 900ms cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+.turning-card-up {
+  transform: perspective(max(60cqw, 500px)) rotateY(180deg);
+  animation: hop 900ms ease-out backwards;
+}
+
+.turning-card-arriving {
+  animation:
+    turn 900ms cubic-bezier(0.3, 1.4, 0.5, 1) backwards,
+    hop 900ms ease-out backwards;
+}
+
+.turning-card-side {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+}
+
+.turning-card-front {
+  transform: rotateY(180deg);
+}
+
+.deal {
+  animation: deal 700ms cubic-bezier(0.2, 0.9, 0.3, 1.1) backwards;
+}
+
+.deal-winner {
+  animation:
+    deal 700ms cubic-bezier(0.2, 0.9, 0.3, 1.1) backwards,
+    cheer 900ms ease-in-out infinite;
+}
+
+.slide-in {
+  animation: slide-in 800ms cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+}
+
+.pop {
+  animation: pop 500ms cubic-bezier(0.3, 1.8, 0.5, 1) backwards;
+}
+
+.marquee {
+  animation: marquee linear infinite;
+}
+
+.sway {
+  animation: sway 3s ease-in-out infinite alternate;
+}
+
+.fidget {
+  animation: fidget 900ms ease-in-out infinite;
+}
+
+.fly-up {
+  animation: fly-up 2600ms ease-out both;
+}
+
+.pin-drop {
+  animation: pin-drop 700ms cubic-bezier(0.3, 1.5, 0.6, 1) 1300ms backwards;
+}
+
+.confetti {
+  animation: confetti 6s linear infinite backwards;
+}
+
+.strip {
+  background: repeating-linear-gradient(90deg, #c93a2b 0 4cqi, #a92b26 4cqi 8cqi);
+  box-shadow: 0 0.6cqi 0 rgb(27 23 48 / 35%);
+  transition: translate 900ms cubic-bezier(0.6, -0.3, 0.7, 1);
+}
+
+.smoulder {
+  filter: drop-shadow(0 0 1cqw #ff7a1a) sepia(0.6) saturate(2.5);
+  animation: fidget 300ms ease-in-out infinite;
+}
+
+.wheel {
+  transition: transform 5s cubic-bezier(0.12, 0.75, 0.15, 1);
+}
+
+.wheel-result {
+  animation: pop 500ms cubic-bezier(0.3, 1.8, 0.5, 1) 5s backwards;
+}
+
+.announcement {
+  animation: announcement 3800ms ease-in-out both;
+}
+
+@keyframes announcement {
+  from {
+    opacity: 1;
+    scale: 0;
+    rotate: -200deg;
+  }
+
+  12%,
+  85% {
+    opacity: 1;
+    scale: 1;
+    rotate: -3deg;
+  }
+
+  to {
+    opacity: 0;
+    scale: 1.3;
+    rotate: 4deg;
+  }
+}
+
+@keyframes rays {
+  to {
+    transform: rotate(15deg);
+  }
+}
+
+@keyframes turn {
+  from {
+    transform: perspective(max(60cqw, 500px)) rotateY(0deg);
+  }
+}
+
+@keyframes hop {
+  40% {
+    translate: 0 -12%;
+    scale: 1.12;
+  }
+}
+
+@keyframes deal {
+  from {
+    translate: 30cqw 70cqw;
+    rotate: 50deg;
+  }
+}
+
+@keyframes cheer {
+  50% {
+    translate: 0 -8%;
+  }
+}
+
+@keyframes slide-in {
+  from {
+    flex-grow: 0.001;
+    translate: 60cqw 0;
+  }
+}
+
+@keyframes pop {
+  from {
+    scale: 0;
+  }
+}
+
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes sway {
+  from {
+    rotate: -5deg;
+  }
+
+  to {
+    rotate: 5deg;
+  }
+}
+
+@keyframes fidget {
+  25% {
+    rotate: -4deg;
+  }
+
+  75% {
+    rotate: 4deg;
+  }
+}
+
+@keyframes fly-up {
+  from {
+    scale: 0.4;
+    translate: 0 0;
+  }
+
+  25% {
+    scale: 1.3;
+  }
+
+  75% {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+    scale: 1;
+    translate: 0 -60cqw;
+  }
+}
+
+@keyframes pin-drop {
+  from {
+    opacity: 0;
+    translate: 0 -40px;
+  }
+}
+
+@keyframes confetti {
+  from {
+    opacity: 0;
+    translate: 0 0;
+    rotate: 0deg;
+  }
+
+  5%,
+  90% {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+    translate: 0 64cqw;
+    rotate: 540deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .turning-card,
+  .deal,
+  .deal-winner,
+  .slide-in,
+  .pop,
+  .marquee,
+  .sway,
+  .fidget,
+  .smoulder,
+  .strip,
+  .wheel,
+  .wheel-result,
+  .pin-drop,
+  .sky-rays::before {
+    transition: none;
+    animation: none;
+  }
+
+  .confetti,
+  .fly-up {
+    display: none;
+  }
+}

@@ -1,0 +1,92 @@
+language: "typescript"
+stack: "frontend"
+layer: "application"
+tags: ["app"]
+
+dependsOn:
+  - "ui-lib"
+
+fileGroups:
+  sources:
+    - "src/**/*"
+    - "server/**/*"
+    - "index.html"
+    - "/packages/ui-lib/src/**/*"
+  configs:
+    - "package.json"
+    - "tsconfig*.json"
+    - "vite.config.ts"
+    - "vitest.setup.ts"
+    - "steiger.config.ts"
+    - "/tsconfig.base.json"
+
+tasks:
+  typecheck:
+    script: "tsgo -p tsconfig.json && tsgo -p tsconfig.server.json"
+    inputs:
+      - "@group(sources)"
+      - "@group(configs)"
+
+  test:
+    command: "vitest run"
+    inputs:
+      - "@group(sources)"
+      - "@group(configs)"
+
+  build:
+    command: "vite build"
+    inputs:
+      - "@group(sources)"
+      - "@group(configs)"
+    outputs:
+      - "dist"
+
+  fsd:
+    command: "steiger ./src"
+    inputs:
+      - "src/**/*"
+      - "steiger.config.ts"
+
+  deploy:
+    script: 'if [ "$CI" = true ] && [ "$GITHUB_REF" != refs/heads/main ]; then dry=--dry-run; fi; wrangler deploy $dry && wrangler deploy $dry -c wrangler.short-address.jsonc'
+    deps:
+      - "~:build"
+    inputs:
+      - "@group(sources)"
+      - "@group(configs)"
+      - "wrangler.jsonc"
+      - "wrangler.short-address.jsonc"
+    options:
+      cache: false
+
+  # vite (with HMR) on :5173 forwards the API to wrangler on :8788.
+  dev:
+    deps:
+      - "~:dev-vite"
+      - "~:dev-worker"
+    options:
+      runInCI: false
+
+  dev-vite:
+    command: "vite"
+    preset: "server"
+
+  # The production build and the backend, on :8788. Needs HOST_PASSWORD in .dev.vars.
+  dev-worker:
+    command: "wrangler dev --port 8788"
+    deps:
+      - "~:build"
+    preset: "server"
+
+  phase-1:
+    deps:
+      - "~:typecheck"
+    options:
+      runInCI: false
+
+  full:
+    deps:
+      - "~:typecheck"
+      - "~:test"
+      - "~:build"
+      - "~:fsd"
