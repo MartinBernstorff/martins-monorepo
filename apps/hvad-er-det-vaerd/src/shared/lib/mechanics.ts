@@ -33,6 +33,11 @@ export const MECHANICS: Record<Mechanic, Explanation> = {
     name: "Blændet",
     description: "Ingen billeder. Lyt godt efter, når værten læser op.",
   },
+  untitled: {
+    icon: "❓",
+    name: "Navnløs",
+    description: "I får kun billedet. Hvad er det overhovedet?",
+  },
   striptease: {
     icon: "💃",
     name: "Striptease",

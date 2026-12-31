@@ -13,6 +13,12 @@
 
 Cards are dealt, and turn over when there is something to show: on the shared screen and the phone when a team has bid, at each reveal, and for the winners at the end. The host sets the pace: nothing is revealed on a timer. While a team waits, tapping its phone sends its emoji flying up the shared screen; taps go over the open WebSocket and are throttled on both sides. Taps within a second of each other form a chain, and the emojis per tap follow the Fibonacci sequence up to 21. They are plain CSS in `src/app/styles.css`; `TurningCard` is the two-sided card. Devices set to reduced motion get none of them.
 
+## Videos
+
+An item can have one YouTube video, set in the editor or with the MCP tool `update_item`. While the item is open or closed for bids, the host's controls have buttons to play it (again) and stop it. It fills the shared screen and disappears when it ends, when the host stops it, or when the host moves on. A Blændet item keeps its video hidden until its results are out.
+
+It is an embedded player, so the shared screen needs access to YouTube, which may show ads. Browsers only play sound on a page that someone has clicked: typing the code at `/tv` counts. Otherwise the shared screen asks for a click while such an item is shown. If the video is played anyway, it starts without sound, and a click or key press on the shared screen restarts it with sound.
+
 ## A game
 
 Starting a game copies the quiz, so later edits only affect new games. The host presses one button through each item: bidding, closed, revealed. After the price, each press turns one bid, from the worst to the best. Then each side quest slides in next to the price results, and its guesses are turned the same way. At the end, each press turns one winner card. One more press shrinks the winners to the top of the shared screen and shows the items of the evening below: a loop of cards that scrolls by itself, each with the photo, the price and every team’s bid, best first. A bid changed by a token shows the original struck through. "Vis resten på én gang" turns the rest of the current group. While bidding, teams can change their bid, and the host can start a 30-second countdown. A closed round can be reopened until the price is shown. The host can also step to the previous or next item at any time, also from the final standings. Each item keeps its bids and its state (open, closed or revealed), so a skipped item can be played later. Items whose price was never shown give no points, and their price stays hidden. Teams can join late; an item they did not bid on gives 0 points.
@@ -40,6 +46,7 @@ Each item in a quiz lists its mechanics (`mechanics`), chosen in the editor or w
 Cards, on that item only:
 
 - **Blændet** (`blind`): no photos and no map until the reveal. The players only hear the host read the description.
+- **Navnløs** (`untitled`): only the photos. No title and no map until the reveal, where the title and photo are shown. The host page marks the description as secret and keeps showing it after the reveal, so the host can read it then.
 - **Striptease** (`striptease`): the photo is uncovered in 10 strips over 40 seconds, then bidding closes. A bid is worth 200 % at first and 10 percentage points less for each strip gone.
 - **Baller** (`baller`): a bid below the price gives 0 points and ranks after every other bid.
 - **Lykkehjulet** (`wheel`): spun after bidding closes and before the price: double, triple or half points, or reversed (the worst bid wins). It is explained when it appears, not beforehand.

@@ -11,6 +11,7 @@ import {
   QuizTitleSchema,
   SearchQuerySchema,
   SideQuestSchema,
+  VideoLinkSchema,
 } from "../src/shared/api/contract.ts";
 import type { Quiz } from "../src/shared/api/contract.ts";
 import { listingUrl, searchDba } from "./dba.ts";
@@ -124,14 +125,26 @@ function createTools(desk: QuizDesk): ReadonlyMap<string, Tool> {
       tool(
         "Add an item that is not on dba.dk, without photos. The host can add photos in the editor.",
         inQuiz.extend(
-          ItemDraftSchema.omit({ images: true, sourceUrl: true, sideQuests: true, mechanics: true })
-            .shape,
+          ItemDraftSchema.omit({
+            images: true,
+            video: true,
+            sourceUrl: true,
+            sideQuests: true,
+            mechanics: true,
+          }).shape,
         ),
         ({ quizId, ...item }) =>
           desk
             .change(quizId, {
               type: "add-item",
-              item: { ...item, images: [], sourceUrl: null, sideQuests: [], mechanics: [] },
+              item: {
+                ...item,
+                images: [],
+                video: null,
+                sourceUrl: null,
+                sideQuests: [],
+                mechanics: [],
+              },
             })
             .items.at(-1),
       ),
@@ -139,8 +152,11 @@ function createTools(desk: QuizDesk): ReadonlyMap<string, Tool> {
     [
       "update_item",
       tool(
-        "Change an item's title, description, location, price or the order and choice of its images. Omitted fields keep their value.",
-        onItem.extend(ItemFieldsSchema.omit({ sideQuests: true, mechanics: true }).shape),
+        "Change an item's title, description, location, price the order and choice of its images, or its video (a YouTube link that the host can play on the shared screen; null removes it). Omitted fields keep their value.",
+        onItem.extend({
+          ...ItemFieldsSchema.omit({ sideQuests: true, mechanics: true }).shape,
+          video: VideoLinkSchema.nullable().optional(),
+        }),
         ({ quizId, itemId, ...fields }) =>
           desk
             .change(quizId, { type: "update-item", itemId, fields })
@@ -172,7 +188,7 @@ function createTools(desk: QuizDesk): ReadonlyMap<string, Tool> {
     [
       "set_mechanics",
       tool(
-        "Replace an item's game mechanics. From this item on, for the rest of the game: hourglass (the host can start a penalty for slow bids), and one-use tokens for every team: high-roller (triple points), backstabber (steal half of a team's points for the item), castration (cut the last digit off a team's bid), peeper (see a team's bid). On this item only: blind (no photo or map, only the description read aloud by the host), striptease (the photo is slowly uncovered on a 40 second timer, and early bids are worth up to double), baller (a bid below the price gives nothing), wheel (after the bids, a wheel changes the points). Each mechanic is explained on the shared screen the first time, so introduce them gradually.",
+        "Replace an item's game mechanics. From this item on, for the rest of the game: hourglass (the host can start a penalty for slow bids), and one-use tokens for every team: high-roller (triple points), backstabber (steal half of a team's points for the item), castration (cut the last digit off a team's bid), peeper (see a team's bid). On this item only: blind (no photo or map, only the description read aloud by the host), untitled (only the photos: no title and no map until the reveal, and the host saves the description for then), striptease (the photo is slowly uncovered on a 40 second timer, and early bids are worth up to double), baller (a bid below the price gives nothing), wheel (after the bids, a wheel changes the points). Each mechanic is explained on the shared screen the first time, so introduce them gradually.",
         onItem.extend({ mechanics: z.array(MechanicSchema) }),
         ({ quizId, itemId, mechanics }) =>
           desk

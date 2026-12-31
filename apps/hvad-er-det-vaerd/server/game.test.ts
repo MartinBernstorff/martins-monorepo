@@ -8,10 +8,12 @@ import {
   NewTeamSchema,
   PlaySchema,
   QuestIdSchema,
+  QuizChangeSchema,
   QuizTitleSchema,
   TeamIdSchema,
   TeamTokenSchema,
   TimestampSchema,
+  VideoLinkSchema,
 } from "../src/shared/api/contract.ts";
 import type { HostAction, TeamToken } from "../src/shared/api/contract.ts";
 import {
@@ -54,6 +56,7 @@ function startGame(
   names: readonly string[],
   sideQuests: unknown = [],
   mechanics: unknown = [],
+  video: unknown = null,
 ) {
   const quiz = prices.reduce(
     (built, price) =>
@@ -65,6 +68,7 @@ function startGame(
           location: "2630 Taastrup",
           price,
           images: [],
+          video,
           sideQuests,
           mechanics,
           sourceUrl: "https://www.dba.dk/recommerce/forsale/item/1",
@@ -445,6 +449,19 @@ test("a blind item sends neither photos nor the location", () => {
   expect(viewGame(game, null, now).item).toMatchObject({ location: "", images: [] });
 });
 
+test("an untitled item sends only its photos until it is revealed", () => {
+  const { game } = startWith(["untitled"], ["A"]);
+  const title = game.items[0]?.title;
+  const images = game.items[0]?.images;
+  const closed = advance(game);
+  for (const hidden of [game, closed]) {
+    const view = viewGame(hidden, null, now);
+    expect(view.item).toMatchObject({ title: null, location: "", images });
+    expect(JSON.stringify(view)).not.toContain(JSON.stringify(title));
+  }
+  expect(viewGame(advance(closed), null, now).round?.title).toBe(title);
+});
+
 test("a baller gets nothing below the price, and the closest bid above it wins", () => {
   const { game, tokens } = startWith(["baller"], ["Under", "Over", "Exact"]);
   expect(results(bidAll(game, tokens, [99, 200, 100]))).toStrictEqual({
@@ -536,4 +553,67 @@ test("a token works once, one per item, and only when it is unlocked", () => {
     { token: "high-roller", isUsed: true },
     { token: "peeper", isUsed: false },
   ]);
+});
+
+test("the host can play, replay and stop an item's video", () => {
+  const { game } = startGame([100, 200], ["A"], [], [], "re_eQLZhKvQ");
+  expect(viewGame(game, null, now)).toMatchObject({
+    item: { video: "re_eQLZhKvQ" },
+    videoStartedAt: null,
+  });
+  const playing = press(game, "play-video");
+  expect(viewGame(playing, null, now).videoStartedAt).toBe(now);
+  const command = HostCommandSchema.parse({ ...playing, action: "play-video" });
+  expect(viewGame(applyHostCommand(playing, command, later), null, later).videoStartedAt).toBe(
+    later,
+  );
+  expect(viewGame(press(playing, "stop-video"), null, now).videoStartedAt).toBeNull();
+});
+
+test("a video stops when the host moves on", () => {
+  const { game } = startGame([100, 200], ["A"], [], [], "re_eQLZhKvQ");
+  const playing = press(game, "play-video");
+  expect(advance(playing).videoStartedAt).toBeNull();
+  expect(press(playing, "next").videoStartedAt).toBeNull();
+});
+
+test("a video needs an item that has one and is not blind", () => {
+  const without = startGame([100], ["A"]).game;
+  expect(() => press(without, "play-video")).toThrow("ingen video");
+  const blind = advance(startGame([100], ["A"], [], ["blind"], "re_eQLZhKvQ").game);
+  expect(viewGame(blind, null, now).item?.video).toBeNull();
+  expect(() => press(blind, "play-video")).toThrow("ingen video");
+});
+
+test("games saved before videos existed still load", () => {
+  const { game } = startGame([100], ["A"]);
+  const { videoStartedAt: _started, items, ...saved } = game;
+  const old = { ...saved, items: items.map(({ video: _video, ...item }) => item) };
+  expect(GameSchema.parse(old)).toMatchObject({ videoStartedAt: null, items: [{ video: null }] });
+});
+
+test.each([
+  "https://www.youtube.com/watch?v=re_eQLZhKvQ",
+  "https://www.youtube.com/watch?list=abc&v=re_eQLZhKvQ&t=3",
+  "https://youtu.be/re_eQLZhKvQ?si=x",
+  "https://www.youtube.com/shorts/re_eQLZhKvQ",
+  "re_eQLZhKvQ",
+])("reads the video from %s", (link) => {
+  expect(VideoLinkSchema.parse(link)).toBe("re_eQLZhKvQ");
+});
+
+test("refuses links that are not to a YouTube video", () => {
+  expect(VideoLinkSchema.safeParse("https://example.com/?v=re_eQLZhKvQ").success).toBe(false);
+});
+
+test("changing another field keeps an item's video", () => {
+  const { game } = startGame([100], ["A"], [], [], "re_eQLZhKvQ");
+  const [item] = game.items;
+  const quiz = { ...newQuiz(QuizTitleSchema.parse("Nytår")), items: game.items };
+  const itemId = ItemIdSchema.parse(item?.id);
+  const change = (fields: unknown) =>
+    applyQuizChange(quiz, QuizChangeSchema.parse({ type: "update-item", itemId, fields })).items[0]
+      ?.video;
+  expect(change({ title: "Fisk" })).toBe("re_eQLZhKvQ");
+  expect(change({ video: null })).toBeNull();
 });

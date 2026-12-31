@@ -85,6 +85,7 @@ const StoredGameSchema = z.object({
   introduced: z.array(MechanicSchema).default([]),
   biddingAt: TimestampSchema.nullable().default(null),
   hourglassAt: TimestampSchema.nullable().default(null),
+  videoStartedAt: TimestampSchema.nullable().default(null),
   plays: z
     .array(
       z.object({
@@ -143,6 +144,7 @@ export function newGame(quiz: Quiz, code: GameCode, now: Timestamp): Game {
     introduced: [],
     biddingAt: null,
     hourglassAt: null,
+    videoStartedAt: null,
     plays: [],
     wheels: [],
   };
@@ -436,6 +438,21 @@ function advance(game: Game, now: Timestamp): Game {
   }
 }
 
+function isUntitled(game: Game) {
+  return (
+    currentItem(game)?.mechanics.includes("untitled") === true && earlierResults(game) === null
+  );
+}
+
+function isBlinded(game: Game) {
+  return currentItem(game)?.mechanics.includes("blind") === true && earlierResults(game) === null;
+}
+
+function canPlayVideo(game: Game) {
+  const isItemShown = game.phase === "bidding" || game.phase === "closed";
+  return isItemShown && !isBlinded(game) && typeof currentItem(game)?.video === "string";
+}
+
 const REQUIRED_PHASE = {
   countdown: "bidding",
   hourglass: "bidding",
@@ -451,8 +468,17 @@ export function applyHostCommand(game: Game, command: HostCommand, now: Timestam
   ) {
     throw new UserError("Spillet er allerede gået videre.", 409);
   }
+  if (command.action === "play-video") {
+    if (!canPlayVideo(game)) {
+      throw new UserError("Der er ingen video at afspille lige nu.", 409);
+    }
+    return { ...game, videoStartedAt: now };
+  }
+  if (command.action === "stop-video") {
+    return { ...game, videoStartedAt: null };
+  }
   if (command.action === "advance") {
-    return advance(game, now);
+    return advance({ ...game, videoStartedAt: null }, now);
   }
   if (command.action === "reveal-all") {
     if (hiddenCards(game) === 0 || (game.phase !== "revealed" && game.phase !== "finished")) {
@@ -461,13 +487,17 @@ export function applyHostCommand(game: Game, command: HostCommand, now: Timestam
     return { ...game, revealCount: turnableCards(game) };
   }
   if (command.action === "previous") {
-    return goToItem(game, game.phase === "finished" ? game.itemNumber : game.itemNumber - 1, now);
+    return goToItem(
+      { ...game, videoStartedAt: null },
+      game.phase === "finished" ? game.itemNumber : game.itemNumber - 1,
+      now,
+    );
   }
   if (command.action === "next") {
     if (game.phase === "lobby") {
       throw new UserError("Spillet er ikke startet.", 409);
     }
-    return goToItem(game, game.itemNumber + 1, now);
+    return goToItem({ ...game, videoStartedAt: null }, game.itemNumber + 1, now);
   }
   if (game.phase !== REQUIRED_PHASE[command.action]) {
     throw new UserError("Det kan man ikke lige nu.", 409);
@@ -547,14 +577,17 @@ export function viewGame(game: Game, teamId: TeamId | null, now: Timestamp): Gam
     return questsDone < 0 ? [] : [score(played, questsDone)];
   });
   const hasResults = earlierResults(game) !== null;
-  const isBlind = current?.mechanics.includes("blind") === true && !hasResults;
+  const isBlind = isBlinded(game);
+  const isNameless = isUntitled(game);
   const item =
     current === null || game.phase === "intro"
       ? null
       : {
           ...current,
+          title: isNameless ? null : current.title,
           images: isBlind ? [] : current.images,
-          location: isBlind ? LocationSchema.parse("") : current.location,
+          video: isBlind ? null : current.video,
+          location: isBlind || isNameless ? LocationSchema.parse("") : current.location,
         };
   const plays = game.plays.filter(({ itemId }) => itemId === current?.id);
   const you = game.teams.find(({ id }) => id === teamId);
@@ -572,6 +605,7 @@ export function viewGame(game: Game, teamId: TeamId | null, now: Timestamp): Gam
     biddingMs: game.biddingAt === null ? null : now - game.biddingAt,
     hourglassMs: game.hourglassAt === null ? null : now - game.hourglassAt,
     hasHourglass: isUnlocked(game, "hourglass"),
+    videoStartedAt: canPlayVideo(game) ? game.videoStartedAt : null,
     introduction: game.phase === "intro" ? (newMechanics(game)[game.revealCount] ?? null) : null,
     mechanics: current?.mechanics ?? [],
     wheel: wheelOn(current?.id),

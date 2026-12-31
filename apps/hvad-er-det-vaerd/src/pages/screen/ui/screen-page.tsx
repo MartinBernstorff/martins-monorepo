@@ -9,6 +9,7 @@ import { Finale } from "./finale.tsx";
 import { Introduction } from "./introduction.tsx";
 import { Lobby } from "./lobby.tsx";
 import { Reveal } from "./reveal.tsx";
+import { Video } from "./video.tsx";
 import { WheelOfFortune } from "./wheel-of-fortune.tsx";
 
 const SKIES: Record<LiveGame["phase"], string> = {
@@ -67,6 +68,13 @@ export function ScreenPage({ code }: { code: GameCode }) {
         <div className={cn("col-start-1 row-start-1 size-full", hasRays && "sky-rays")} />
         <div className="tv-stage col-start-1 row-start-1">
           <CurrentPhase game={game} />
+          {typeof game.item?.video === "string" ? (
+            <Video
+              key={game.videoStartedAt}
+              video={game.item.video}
+              isPlaying={game.videoStartedAt !== null}
+            />
+          ) : null}
           <Cheers connection={connection} />
         </div>
       </div>

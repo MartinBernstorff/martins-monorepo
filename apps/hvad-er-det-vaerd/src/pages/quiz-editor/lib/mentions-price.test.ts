@@ -11,6 +11,7 @@ const item = (description: string) =>
     location: "",
     price: 1500,
     images: [],
+    video: null,
     sourceUrl: null,
   });
 

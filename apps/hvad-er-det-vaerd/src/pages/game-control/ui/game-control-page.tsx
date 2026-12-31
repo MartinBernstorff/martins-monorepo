@@ -104,14 +104,18 @@ function TvAddress({ code }: { code: GameCode }) {
   );
 }
 
-function PresenterNote({ game }: { game: LiveGame }) {
+function PresenterNote({ game, isSecret }: { game: LiveGame; isSecret: boolean }) {
   const { presenterNotes } = useHostData();
   const [notes] = useState(() => presenterNotes(game.code));
   const { data } = useLiveQuery((query) => query.from({ note: notes }));
   const note = data.find(({ itemNumber }) => itemNumber === game.itemNumber);
   return (
     <section aria-label="Læs op" className="min-h-40">
-      <p className="mb-1 text-muted-foreground text-sm">Læs op (kun du kan se teksten)</p>
+      <p className="mb-1 text-muted-foreground text-sm">
+        {isSecret
+          ? "Hemmeligt! Læs først op, når tingen er afsløret"
+          : "Læs op (kun du kan se teksten)"}
+      </p>
       <p className="whitespace-pre-line text-lg">{note?.description}</p>
     </section>
   );
@@ -120,6 +124,11 @@ function PresenterNote({ game }: { game: LiveGame }) {
 function Controls({ game }: { game: LiveGame }) {
   const { api } = useHostData();
   const { error, isPending, run } = usePending();
+  const hasVideo =
+    typeof game.item?.video === "string" && (game.phase === "bidding" || game.phase === "closed");
+  const isUntitled = game.mechanics.includes("untitled");
+  const isSecret =
+    isUntitled && !game.hasResults && game.phase !== "revealed" && game.phase !== "finished";
   const send = (action: HostAction) => {
     run(() =>
       api.command(game.code, {
@@ -193,7 +202,7 @@ function Controls({ game }: { game: LiveGame }) {
           <div className="min-w-0">
             <p className="min-h-7 font-bold text-lg">
               {game.introduction === null
-                ? game.item?.title
+                ? (game.round?.title ?? game.item?.title ?? (isSecret ? "??? (hemmelig)" : null))
                 : `Ny regel: ${MECHANICS[game.introduction].name}`}
             </p>
             <p>
@@ -208,8 +217,10 @@ function Controls({ game }: { game: LiveGame }) {
           </div>
         </div>
         {game.phase === "lobby" ? <TvAddress code={game.code} /> : null}
-        {game.itemNumber === 0 || game.phase === "revealed" || game.phase === "finished" ? null : (
-          <PresenterNote game={game} />
+        {game.itemNumber === 0 ||
+        (game.phase === "revealed" && !isUntitled) ||
+        game.phase === "finished" ? null : (
+          <PresenterNote game={game} isSecret={isSecret} />
         )}
         {game.round === null ? null : <RevealedRound round={game.round} />}
         {game.phase === "finished" && game.hiddenCards === 0 ? (
@@ -231,6 +242,32 @@ function Controls({ game }: { game: LiveGame }) {
         className="sticky bottom-0 flex flex-col gap-2 border-t bg-sky-day px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]"
       >
         {error === null ? null : <ErrorText>{error}</ErrorText>}
+        {hasVideo ? (
+          <div className="grid grid-cols-2 gap-2">
+            <HotkeyButton
+              hotkey="V"
+              variant="outline"
+              className="h-12 sm:h-12"
+              disabled={isPending}
+              onClick={() => {
+                send("play-video");
+              }}
+            >
+              ▶️ Afspil video
+            </HotkeyButton>
+            <HotkeyButton
+              hotkey="X"
+              variant="outline"
+              className="h-12 sm:h-12"
+              disabled={isPending || game.videoStartedAt === null}
+              onClick={() => {
+                send("stop-video");
+              }}
+            >
+              ⏹️ Stop video
+            </HotkeyButton>
+          </div>
+        ) : null}
         {game.phase === "revealed" || game.phase === "finished" ? (
           <HotkeyButton
             hotkey="A"

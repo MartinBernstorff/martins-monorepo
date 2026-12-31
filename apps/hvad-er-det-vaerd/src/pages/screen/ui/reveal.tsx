@@ -51,7 +51,8 @@ export function Reveal({ game }: { game: LiveGame }) {
             </span>
           </TurningCard>
         </div>
-        {game.mechanics.includes("blind") && round.image !== null ? (
+        {game.mechanics.some((mechanic) => mechanic === "blind" || mechanic === "untitled") &&
+        round.image !== null ? (
           <div className="deal absolute top-[6%] left-[4%] h-[38%] w-[22%] -rotate-3">
             <TarotCard className="size-full">
               <PhotoCarousel images={[round.image]} />

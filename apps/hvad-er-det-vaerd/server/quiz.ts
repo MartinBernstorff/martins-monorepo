@@ -38,6 +38,7 @@ export function applyQuizChange(quiz: Quiz, change: QuizChange): Quiz {
         location: fields.location ?? item.location,
         price: fields.price ?? item.price,
         images: fields.images ?? item.images,
+        video: fields.video === undefined ? item.video : fields.video,
         sideQuests: fields.sideQuests ?? item.sideQuests,
         mechanics: fields.mechanics ?? item.mechanics,
       };

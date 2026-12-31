@@ -23,7 +23,7 @@ export function Bidding({ game }: { game: LiveGame }) {
         <TurningCard
           arrivalDelayMs={600}
           top={roman(game.itemNumber)}
-          title={<span className="line-clamp-2 text-[6cqi]">{item.title}</span>}
+          title={<span className="line-clamp-2 text-[6cqi]">{item.title ?? "???"}</span>}
           className="size-full"
         >
           {game.mechanics.includes("blind") && !game.hasResults ? (
