@@ -1,7 +1,14 @@
-import { screen, waitFor } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { screen, waitFor, within } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 
 import { FLOW, openApp } from "./testing.tsx";
+
+function selectedText() {
+  const field = document.activeElement;
+  return field instanceof HTMLTextAreaElement
+    ? field.value.slice(field.selectionStart, field.selectionEnd)
+    : "";
+}
 
 describe("a lesson", () => {
   it("reveals a scenario one decision at a time, by keyboard", async () => {
@@ -46,6 +53,58 @@ describe("a lesson", () => {
     expect(screen.getByText("No room there. Have another look.")).toBeDefined();
     await user.keyboard("2");
     expect(screen.getByText("Plenty of room.")).toBeDefined();
+  });
+
+  it("copies each table in the open chapter as Markdown, by keyboard or click", async () => {
+    const { user } = openApp("/flow/kinds");
+    await screen.findByText("What do you do?");
+    await user.keyboard("c");
+    expect(await screen.findByText("Copied")).toBeDefined();
+    expect(await navigator.clipboard.readText()).toBe(
+      "| Hour | Waiting |\n| --- | --- |\n| 07:00 | **40** |",
+    );
+    await user.keyboard("{ArrowRight}");
+    await screen.findByRole("heading", { name: "Numbers" });
+    await user.keyboard("{Shift>}C{/Shift}");
+    await waitFor(async () => {
+      expect(await navigator.clipboard.readText()).toBe(
+        "| Lift | Load |\n| --- | --- |\n| A | 4 |",
+      );
+    });
+    const figure = within(screen.getByRole("figure"));
+    await user.click(figure.getByRole("button", { name: /^Copy as Markdown/u }));
+    await waitFor(async () => {
+      expect(await navigator.clipboard.readText()).toBe(
+        "| Room | People |\n| --- | --- |\n| Hall | **9** |",
+      );
+    });
+  });
+
+  it("copies a table over plain HTTP, where browsers have no clipboard API", async () => {
+    const { user } = openApp("/flow/kinds");
+    await screen.findByText("What do you do?");
+    Reflect.deleteProperty(navigator, "clipboard");
+    const copied: string[] = [];
+    Object.defineProperty(document, "execCommand", {
+      configurable: true,
+      value: () => {
+        copied.push(selectedText());
+        return true;
+      },
+    });
+    await user.keyboard("c");
+    expect(await screen.findByText("Copied")).toBeDefined();
+    expect(copied).toContain("| Hour | Waiting |\n| --- | --- |\n| 07:00 | **40** |");
+    expect(document.querySelector("textarea[readonly]")).toBeNull();
+    Reflect.deleteProperty(document, "execCommand");
+  });
+
+  it("says so when the table can't be copied", async () => {
+    const { user } = openApp("/flow/kinds");
+    await screen.findByText("What do you do?");
+    vi.spyOn(navigator.clipboard, "writeText").mockRejectedValue(new Error("Denied"));
+    await user.keyboard("c");
+    expect(await screen.findByText("Couldn't copy")).toBeDefined();
   });
 
   it("draws an illustration and shows it on the first chapter only", async () => {

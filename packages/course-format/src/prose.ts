@@ -57,6 +57,18 @@ export function tableRows(lines: readonly string[]): string[][] {
     .filter((cells) => !cells.every((cell) => DIVIDER.test(cell)));
 }
 
+export function tableMarkdown({
+  head,
+  rows,
+}: {
+  head: readonly string[];
+  rows: readonly (readonly string[])[];
+}) {
+  return [head, head.map(() => "---"), ...rows]
+    .map((cells) => `| ${cells.join(" | ")} |`)
+    .join("\n");
+}
+
 function takeWhile(lines: readonly string[], start: number, accepts: (line: string) => boolean) {
   let end = start;
   while (end < lines.length && accepts(lines[end] ?? "")) {

@@ -152,6 +152,11 @@ Number keys answer the first unanswered exercise in the chapter, or pick from "W
 checks, `B` moves to "Because…", and the arrow keys change chapter or move around the map. `Shift+D` deletes
 a lesson after you confirm, and `I` draws a missing illustration.
 
+Every table in a lesson has a "Copy as Markdown" button. `C` copies the first table in the chapter, `Shift+C` the second,
+`Alt+C` the third and `Alt+Shift+C` the fourth. `pages/lesson/model/table-hotkeys.ts` hands these out, so the lessons
+themselves need nothing for it. Browsers only offer their clipboard API over HTTPS, so `shared/lib/copy-text.ts` falls back
+to the older `execCommand` on plain HTTP.
+
 On the map, drag to pan and pinch or `Ctrl/Cmd`+scroll to zoom. `-` and `=` zoom too, and `0` shows the whole
 map. `G` makes the topic a goal, `X` sets it aside, `P` puts one back, `R` renames it, `E` opens or folds what follows it
 and `A` shows all topics. `M` edits the mission.

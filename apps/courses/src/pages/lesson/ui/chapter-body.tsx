@@ -2,6 +2,8 @@ import type { Block, Chapter } from "@martins-monorepo/course-format";
 import { useState } from "react";
 
 import { keyed } from "../../../shared/lib/index.ts";
+import { tableHotkeys } from "../model/table-hotkeys.ts";
+import { TableHotkeysContext } from "./copy-table-button.tsx";
 import { Order, Predict, Recall } from "./production.tsx";
 import { InlineText, Prose, TextTable } from "./prose.tsx";
 import { Choose, Classify, FindBug } from "./recognition.tsx";
@@ -17,16 +19,18 @@ export function ChapterBody({ chapter }: { chapter: Chapter }) {
       <h1 className="text-balance font-heading font-semibold text-3xl leading-tight">
         <InlineText text={chapter.title} />
       </h1>
-      {keyed(chapter.blocks, ({ type }) => type).map(({ key, item: block, index }) => (
-        <ChapterBlock
-          key={key}
-          block={block}
-          active={index === current}
-          onDone={() => {
-            setDone((previous) => new Set(previous).add(index));
-          }}
-        />
-      ))}
+      <TableHotkeysContext value={tableHotkeys(chapter)}>
+        {keyed(chapter.blocks, ({ type }) => type).map(({ key, item: block, index }) => (
+          <ChapterBlock
+            key={key}
+            block={block}
+            active={index === current}
+            onDone={() => {
+              setDone((previous) => new Set(previous).add(index));
+            }}
+          />
+        ))}
+      </TableHotkeysContext>
     </div>
   );
 }
