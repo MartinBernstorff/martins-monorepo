@@ -1,0 +1,8 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "hedv",
+  "account_id": "11ab8f29e209db7365903efc0ce00222",
+  "compatibility_date": "2026-12-01",
+  "main": "./server/short-address.ts",
+  "services": [{ "binding": "APP", "service": "hvad-er-det-vaerd" }],
+}

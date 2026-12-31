@@ -30,3 +30,6 @@ coverage
 # moon
 .moon/cache
 .moon/docker
+
+# wrangler dev secrets
+.dev.vars

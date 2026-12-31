@@ -1,4 +1,4 @@
-export { HotkeyButton } from "./components/hotkey-button.tsx";
+export { HotkeyButton, useHotkeyPress } from "./components/hotkey-button.tsx";
 export type { HotkeyButtonProps } from "./components/hotkey-button.tsx";
 export { SidebarMenuHotkeyButton } from "./components/sidebar-menu-hotkey-button.tsx";
 export type { SidebarMenuHotkeyButtonProps } from "./components/sidebar-menu-hotkey-button.tsx";
