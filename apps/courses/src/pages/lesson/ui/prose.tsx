@@ -3,6 +3,7 @@ import type { Inline, ProseNode } from "@martins-monorepo/course-format";
 import { cn } from "@martins-monorepo/ui-lib";
 
 import { keyed } from "../../../shared/lib/index.ts";
+import { CopyTableButton } from "./copy-table-button.tsx";
 
 function InlineNode({ node }: { node: Inline }) {
   switch (node.type) {
@@ -50,36 +51,39 @@ export function TextTable({
   rows: readonly { cells: readonly string[]; highlighted: boolean }[];
 }) {
   return (
-    <div className="overflow-x-auto">
-      <table className="text-sm">
-        <thead>
-          <tr>
-            {keyed(head, String).map(({ key, item: cell }) => (
-              <th key={key} className="border-b py-1 pr-6 pl-2.5 text-left">
-                <InlineText text={cell} />
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {keyed(rows, ({ cells }) => cells[0] ?? "").map(
-            ({ key: rowKey, item: { cells, highlighted } }) => (
-              <tr
-                key={rowKey}
-                className={cn(
-                  highlighted && "bg-highlight font-semibold text-highlight-foreground",
-                )}
-              >
-                {keyed(cells, String).map(({ key, item: cell }) => (
-                  <td key={key} className="border-b py-1 pr-6 pl-2.5 align-top">
-                    <InlineText text={cell} />
-                  </td>
-                ))}
-              </tr>
-            ),
-          )}
-        </tbody>
-      </table>
+    <div className="flex flex-col gap-1">
+      <div className="overflow-x-auto">
+        <table className="text-sm">
+          <thead>
+            <tr>
+              {keyed(head, String).map(({ key, item: cell }) => (
+                <th key={key} className="border-b py-1 pr-6 pl-2.5 text-left">
+                  <InlineText text={cell} />
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {keyed(rows, ({ cells }) => cells[0] ?? "").map(
+              ({ key: rowKey, item: { cells, highlighted } }) => (
+                <tr
+                  key={rowKey}
+                  className={cn(
+                    highlighted && "bg-highlight font-semibold text-highlight-foreground",
+                  )}
+                >
+                  {keyed(cells, String).map(({ key, item: cell }) => (
+                    <td key={key} className="border-b py-1 pr-6 pl-2.5 align-top">
+                      <InlineText text={cell} />
+                    </td>
+                  ))}
+                </tr>
+              ),
+            )}
+          </tbody>
+        </table>
+      </div>
+      <CopyTableButton head={head} rows={rows.map(({ cells }) => cells)} />
     </div>
   );
 }

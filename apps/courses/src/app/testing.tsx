@@ -30,6 +30,11 @@ requires:
 <Scenario role="You run a clinic.">
 ### 07:00 Situation
 The room is **full**.
+
+| Hour | Waiting |
+| --- | --- |
+| 07:00 | **40** |
+
 ### Decide: What do you do?
 - [ ] Hire
   > It costs a lot.
@@ -47,6 +52,16 @@ The peak was the cue.
 </Scenario>
 
 ## Numbers
+
+<Figure caption="Who waits" highlight="1">
+| Room | People |
+| --- | --- |
+| Hall | **9** |
+</Figure>
+
+| Lift | Load |
+| --- | --- |
+| A | 4 |
 
 <Predict prompt="How many wait?" answer="2500" unit="people">
 Because of the peak.
