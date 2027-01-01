@@ -18,11 +18,12 @@ board behind it stays visible and usable.
 - **Clicking elsewhere** keeps it open with its text. Opening it for something else (E on another task, C) first saves the
   current edit. If that can't be saved, such as an empty title on an existing task, it stays and shows why. An untouched new
   task is dropped.
-- There is only ever one composer. It sits above the focus overlay, and opening it from search closes the search.
+- There is only ever one composer. It sits above the focus overlay, and never at the same time as the search
+  bar: opening the composer closes the search, and opening the search first saves the composer as above.
 
-While it is open, toasts appear at the top, so they don't cover its buttons.
+While it or the search bar is open, toasts appear at the top, so they don't cover its buttons.
 
-Confirmations, such as deleting, stay modal: they should interrupt. Board settings, new boards and search are dialogs too.
+Confirmations, such as deleting, stay modal: they should interrupt. Board settings and new boards are dialogs too.
 
 ## Hotkeys
 

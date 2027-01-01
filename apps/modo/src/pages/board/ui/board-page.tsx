@@ -14,6 +14,7 @@ import type { BoardCollections } from "../api/collections.ts";
 import { readLastBoard, rememberBoard } from "../lib/last-board.ts";
 import { useNow } from "../lib/use-now.ts";
 import type { BoardActions } from "../model/actions.ts";
+import { matchesWords, searchWords } from "../model/search.ts";
 import { NewBoardDialog, SettingsDialog } from "./board-dialogs.tsx";
 import { BoardColumn, ColumnPlaceholder } from "./board-column.tsx";
 import type { ColumnActionId, Drag } from "./board-column.tsx";
@@ -25,13 +26,15 @@ import { DeleteColumnDialog } from "./column-dialogs.tsx";
 import type { ComposerHandle, ComposerStart } from "./composer.tsx";
 import { FocusOverlay } from "./focus-overlay.tsx";
 import { HoverHotkeys } from "./hover-hotkeys.tsx";
-import { SearchDialog } from "./search-dialog.tsx";
+import { SearchBar } from "./search-bar.tsx";
+import type { Search } from "./search-bar.tsx";
 import type { TaskActionId } from "./task-actions.ts";
 import { TaskComposer } from "./task-composer.tsx";
 import type { TaskDraft } from "./task-composer.tsx";
 
 type OpenDialog =
-  | { kind: "search" | "settings" | "board" }
+  | { kind: "settings" | "board" }
+  | ({ kind: "search" } & Search)
   | { kind: "deleteTask"; task: Task }
   | { kind: "deleteColumn"; column: Column };
 
@@ -72,7 +75,39 @@ function LoadedBoard({
   const ownColumns = byRank(columns.filter(({ boardId }) => boardId === board.id));
   const ownIds = new Set(ownColumns.map(({ id }) => id));
   const ownTasks = tasks.filter(({ columnId }) => ownIds.has(columnId));
-  const focusedTask = tasks.find((task) => task.focused);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const search = dialog?.kind === "search" ? dialog : null;
+  const words = searchWords(search?.query ?? "");
+  const isFiltering = words.length > 0;
+  const matches = tasks.filter((task) => matchesWords(task, words));
+  const shownColumns = ownColumns.map((column) => {
+    const visibleTasks = byRank(
+      matches.filter(
+        (task) =>
+          task.columnId === column.id && (isFiltering || showsSnoozed || !isSnoozed(task, now)),
+      ),
+    );
+    const opensForMatches = isFiltering && visibleTasks.length > 0;
+    return {
+      column: opensForMatches ? { ...column, collapsed: false } : column,
+      visibleTasks,
+    };
+  });
+  const results = shownColumns.flatMap(({ column, visibleTasks }) =>
+    column.collapsed ? [] : visibleTasks,
+  );
+  const selectedResult =
+    search === null
+      ? undefined
+      : (results.find(({ id }) => id === search.selectedId) ??
+        (isFiltering ? results[0] : undefined));
+  const boardIds = new Set(boards.map(({ id }) => id));
+  const otherColumnIds = new Set(
+    columns
+      .filter(({ boardId }) => boardId !== board.id && boardIds.has(boardId))
+      .map(({ id }) => id),
+  );
+  const focusedTask = search === null ? tasks.find((task) => task.focused) : undefined;
 
   const editedTask =
     composer?.kind === "editTask" ? tasks.find(({ id }) => id === composer.id) : undefined;
@@ -96,6 +131,7 @@ function LoadedBoard({
   };
   const compose = (next: OpenComposer) => {
     if (settle()) {
+      close();
       setComposer(next);
       setComposerKey(composerKey + 1);
     }
@@ -105,6 +141,20 @@ function LoadedBoard({
       composerRef.current?.refocus(startAt);
     } else {
       compose({ kind: "editTask", id, startAt });
+    }
+  };
+  const openSearch = () => {
+    if (search !== null) {
+      searchInputRef.current?.focus();
+    } else if (settle()) {
+      closeComposer();
+      setDialog({ kind: "search", query: "", selectedId: null });
+    }
+  };
+  const focusFromSearch = (task: Task) => {
+    close();
+    if (!task.focused) {
+      actions.toggleFocus(task);
     }
   };
   const openBoard = (id: BoardId) => {
@@ -133,7 +183,11 @@ function LoadedBoard({
         actions.toggleSnooze(task);
       },
       focus: () => {
-        actions.toggleFocus(task);
+        if (search === null) {
+          actions.toggleFocus(task);
+        } else {
+          focusFromSearch(task);
+        }
       },
       archive: () => {
         actions.archiveTask(task);
@@ -193,27 +247,26 @@ function LoadedBoard({
           setShowsSnoozed(!showsSnoozed);
         }}
         onOpen={open}
+        onSearch={openSearch}
         onOpenBoard={openBoard}
       />
       <main
         className={cn(
           "flex flex-1 flex-col md:min-h-0 md:flex-row md:overflow-x-auto",
-          composer !== null && "max-md:pb-80",
+          (composer !== null || search !== null) && "max-md:pb-80",
         )}
       >
         {columnDraft?.afterColumnId === null ? (
           <ColumnPlaceholder title={columnDraft.title} />
         ) : undefined}
-        {ownColumns.map((column) => (
+        {shownColumns.map(({ column, visibleTasks }) => (
           <Fragment key={column.id}>
             <BoardColumn
               column={column}
               tasks={ownTasks}
-              visibleTasks={byRank(
-                ownTasks.filter(
-                  (task) => task.columnId === column.id && (showsSnoozed || !isSnoozed(task, now)),
-                ),
-              )}
+              visibleTasks={visibleTasks}
+              isSearching={search !== null}
+              selectedId={selectedResult?.id}
               urlPattern={board.urlPattern}
               now={now}
               drag={drag}
@@ -337,29 +390,27 @@ function LoadedBoard({
           }}
         />
       ) : undefined}
-      {dialog?.kind === "search" ? (
-        <SearchDialog
-          boards={boards}
-          columns={columns}
-          tasks={tasks}
-          currentId={board.id}
-          now={now}
+      {search === null ? undefined : (
+        <SearchBar
+          search={search}
+          isFiltering={isFiltering}
+          results={results}
+          selected={selectedResult}
+          otherBoardsCount={matches.filter(({ columnId }) => otherColumnIds.has(columnId)).length}
+          inputRef={searchInputRef}
+          onSearch={(next) => {
+            setDialog({ kind: "search", ...next });
+          }}
           onClose={close}
           onEdit={(task) => {
-            close();
-            composeTask(task, "title");
+            onTaskAction("edit", task);
           }}
-          onFocus={(task) => {
-            close();
-            if (!task.focused) {
-              actions.toggleFocus(task);
-            }
-          }}
+          onFocus={focusFromSearch}
           onDelete={(task) => {
-            setDialog({ kind: "deleteTask", task });
+            onTaskAction("delete", task);
           }}
         />
-      ) : undefined}
+      )}
     </>
   );
 }

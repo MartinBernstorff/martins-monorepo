@@ -26,7 +26,7 @@ import { TaskCard } from "./task-card.tsx";
 import type { TaskActionId } from "./task-actions.ts";
 import type { TaskDraft } from "./task-composer.tsx";
 
-const EDITED_CARD = "outline-2 outline-primary outline-offset-1";
+const OUTLINED_CARD = "outline-2 outline-primary outline-offset-1";
 
 export type Composing = {
   isOpen: boolean;
@@ -136,6 +136,8 @@ export function BoardColumn({
   column,
   tasks,
   visibleTasks,
+  isSearching,
+  selectedId,
   urlPattern,
   now,
   drag,
@@ -149,6 +151,8 @@ export function BoardColumn({
   column: Column;
   tasks: readonly Task[];
   visibleTasks: readonly Task[];
+  isSearching: boolean;
+  selectedId: TaskId | undefined;
   urlPattern: UrlPattern;
   now: Date;
   drag: Drag | null;
@@ -160,6 +164,7 @@ export function BoardColumn({
   onColumnAction: (action: ColumnActionId, column: Column) => void;
 }) {
   const isMobile = useIsMobile();
+  const isOutlined = ({ id }: Task) => id === composing.taskId || id === selectedId;
   const others = cardsIn(tasks, column.id, drag?.task.id ?? null);
   const shown = visibleTasks.filter(({ id }) => id !== drag?.task.id);
   const isOver = drag?.over?.columnId === column.id;
@@ -211,13 +216,14 @@ export function BoardColumn({
           aria-label={`Tasks in ${column.title}`}
           className={cn(
             "flex flex-col px-2 pb-3 md:min-h-0 md:flex-1 md:overflow-y-auto",
-            composing.isOpen && "md:pb-80",
+            (composing.isOpen || isSearching) && "md:pb-80",
           )}
         >
           {visibleTasks.map((task) => (
             <li
               key={task.id}
-              ref={composing.taskId === task.id ? scrollIntoView : undefined}
+              ref={isOutlined(task) ? scrollIntoView : undefined}
+              aria-current={task.id === selectedId ? "true" : undefined}
               data-task-id={task.id}
               draggable={!isMobile}
               className={cn(
@@ -247,7 +253,7 @@ export function BoardColumn({
                 task={task}
                 urlPattern={urlPattern}
                 now={now}
-                className={composing.taskId === task.id ? EDITED_CARD : undefined}
+                className={isOutlined(task) ? OUTLINED_CARD : undefined}
                 onAction={onTaskAction}
               />
             </li>

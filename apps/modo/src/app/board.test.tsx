@@ -1,11 +1,17 @@
 import { act, createEvent, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, test } from "vitest";
 
-import { TaskLinkSchema, UrlPatternSchema } from "@martins-monorepo/modo-model";
+import {
+  NewBoardSchema,
+  TaskLinkSchema,
+  TaskSchema,
+  UrlPatternSchema,
+} from "@martins-monorepo/modo-model";
 
 import { card, cardsIn, hover, inFuture, openApp } from "./testing.tsx";
 
-const selectedOption = () => screen.getByRole("option", { selected: true }).textContent;
+const selectedCard = () => screen.getByRole("listitem", { current: true }).textContent;
+const withNotes = (notes: string) => TaskSchema.shape.notes.parse(notes);
 const hrefOf = (name: string) => screen.getByRole("link", { name }).getAttribute("href");
 
 const focusedName = () => document.activeElement?.getAttribute("aria-label");
@@ -138,24 +144,57 @@ describe("with the keyboard", () => {
     });
   });
 
-  test("/ searches titles and notes of all tasks, and Shift+W focuses the selected one", async () => {
+  test("/ shows only matching tasks, also snoozed and archived ones, and Shift+W focuses the selected one", async () => {
     const app = await openApp();
-    const notes = (await app.addTask("Milk")).notes;
+    const notes = (await app.addTask("Milk", { notes: withNotes("for the bread") })).notes;
+    await app.addTask("Eggs");
     await app.addTask("Bread", { notes, snoozedUntil: inFuture(60) });
-    await app.addTask("Broom", { columnId: app.columnId("Doing") });
+    await app.addTask("Breadcrumbs", { columnId: app.columnId("Archive") });
     await app.open();
     await app.user.keyboard("/");
-    await app.user.type(await screen.findByRole("combobox"), "br");
-    expect(screen.getAllByRole("option").map((option) => option.textContent)).toStrictEqual([
-      "Bread",
-      "Broom",
-    ]);
-    expect(selectedOption()).toBe("Bread");
+    await app.user.type(await screen.findByRole("searchbox"), "BREAD");
+    expect(cardsIn("To do")).toStrictEqual(["Milk", "Bread"]);
+    expect(cardsIn("Archive")).toStrictEqual(["Breadcrumbs"]);
+    expect(screen.getByText("3 tasks")).toBeDefined();
+    expect(selectedCard()).toContain("Milk");
     await app.user.keyboard("{ArrowDown}");
-    expect(selectedOption()).toBe("Broom");
+    expect(selectedCard()).toContain("Bread");
+    await app.user.keyboard("{ArrowUp}{ArrowUp}");
+    expect(selectedCard()).toContain("Breadcrumbs");
     await app.user.keyboard("{Shift>}w{/Shift}");
     const overlay = await screen.findByRole("region", { name: "Focused task" });
-    expect(within(overlay).getByText("Broom")).toBeDefined();
+    expect(within(overlay).getByText("Breadcrumbs")).toBeDefined();
+    expect(screen.queryByRole("searchbox")).toBeNull();
+    expect(cardsIn("To do")).toStrictEqual(["Milk", "Eggs"]);
+  });
+
+  test("the board's hotkeys wait while typing a search, and work after clicking the board", async () => {
+    const app = await openApp();
+    await app.addTask("Card");
+    await app.addTask("Other");
+    await app.open();
+    hover(card("Card"));
+    await app.user.keyboard("/");
+    const input = await screen.findByRole("searchbox");
+    await app.user.type(input, "ca");
+    expect(input).toHaveProperty("value", "ca");
+    expect(cardsIn("To do")).toStrictEqual(["Card"]);
+
+    await app.user.click(screen.getByRole("main"));
+    hover(card("Card"));
+    await app.user.keyboard("{Tab}");
+    await waitFor(() => {
+      expect(cardsIn("Doing")).toStrictEqual(["Card"]);
+    });
+    expect(cardsIn("To do")).toStrictEqual([]);
+    await app.user.keyboard("/");
+    expect(document.activeElement).toBe(input);
+    await app.user.click(screen.getByRole("main"));
+    await app.user.keyboard("{Escape}");
+    await waitFor(() => {
+      expect(cardsIn("To do")).toStrictEqual(["Other"]);
+    });
+    expect(screen.queryByRole("searchbox")).toBeNull();
   });
 });
 
@@ -304,6 +343,44 @@ describe("the composer", () => {
     await screen.findByRole("region", { name: "Waiting" });
     const columns = screen.getAllByRole("list").map((list) => list.getAttribute("aria-label"));
     expect(columns.at(-1)).toBe("Tasks in Waiting");
+  });
+});
+
+describe("search and the composer", () => {
+  test("only one is open: editing a match closes the search, and searching saves the edit", async () => {
+    const app = await openApp();
+    await app.addTask("Card");
+    await app.addTask("Other");
+    await app.open();
+    await app.user.keyboard("/");
+    await app.user.type(await screen.findByRole("searchbox"), "ca{Enter}");
+    const title = await screen.findByLabelText("Title");
+    expect(screen.queryByRole("searchbox")).toBeNull();
+    await app.user.clear(title);
+    await app.user.type(title, "Renamed");
+    await app.user.click(screen.getByRole("button", { name: /^Search/u }));
+    expect(document.activeElement).toBe(await screen.findByRole("searchbox"));
+    expect(screen.queryByLabelText("Title")).toBeNull();
+    await waitFor(() => {
+      expect(cardsIn("To do")).toStrictEqual(["Renamed", "Other"]);
+    });
+  });
+
+  test("the search bar counts matches on other boards", async () => {
+    const app = await openApp();
+    await app.addTask("Card");
+    await app.run(
+      app.store.addBoard(NewBoardSchema.parse({ id: crypto.randomUUID(), title: "Zoo" })),
+    );
+    const boards = await app.run(app.store.boards);
+    const columnId = TaskSchema.shape.columnId.parse(
+      boards.find(({ title }) => title === "Zoo")?.defaultColumnId,
+    );
+    await app.addTask("Cage", { columnId });
+    await app.open();
+    await app.user.keyboard("/");
+    await app.user.type(await screen.findByRole("searchbox"), "ca");
+    expect(screen.getByText("1 task · 1 on other boards")).toBeDefined();
   });
 });
 

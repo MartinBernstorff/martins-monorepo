@@ -34,6 +34,9 @@ the archive; the settings choose them, and neither can be deleted.
   have passed are kept, because a cleared time would look like a change once tasks sync.
 - **Focus** shows one task on a dark overlay. There is one focused task across all boards. Archiving or snoozing it leaves
   focus.
+- **Search** is a bar at the bottom that filters the board: tasks that don't match are hidden, and matches are shown even when
+  they are snoozed or in a collapsed column. The selected match is outlined. The bar only counts matches on other boards. The
+  board stays usable: its hotkeys are off while you type in the bar, and work again once you click the board.
 - **Deleting** a task only marks its row. Deleting a board marks the board, and its columns and tasks disappear with it; only the
   database can bring it back. Deleting a column really deletes it, after its tasks have moved.
 
@@ -64,7 +67,7 @@ Right-click, or long-press, a card or column title for the same actions.
 | board  | C, Shift+C              | New task, new column                     |
 | board  | B, Shift+B              | Switch board, new board                  |
 | board  | S                       | Show or hide snoozed tasks               |
-| board  | /                       | Search all boards                        |
+| board  | /                       | Search the board                         |
 | board  | ,                       | Board settings                           |
 | board  | Mod+Z, Mod+Shift+Z      | Undo, redo                               |
 | toast  | Shift+R                 | Reload into the new version              |
@@ -78,6 +81,7 @@ Right-click, or long-press, a card or column title for the same actions.
 | focus  | F, W, Escape            | Leave focus                              |
 | dialog | Enter, Escape           | Save, cancel                             |
 | dialog | Mod+Enter               | Save, also from the notes                |
+| search | Up, Down                | Select a match                           |
 | search | Enter, Shift+W, Shift+D | Edit, focus, delete the selected task    |
 
 ### Undo
