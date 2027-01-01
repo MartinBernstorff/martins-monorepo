@@ -55,7 +55,7 @@ jobs:
           key: moon-${{ runner.os }}-${{ github.sha }}
           restore-keys: moon-${{ runner.os }}-
 
-      # courses:deploy and modo:deploy reach nero over the tailnet. Set up in apps/courses/docs/deploy.md.
+      # courses:deploy reaches nero over the tailnet. Set up in apps/courses/docs/deploy.md.
       - name: Join the tailnet
         id: tailnet
         if: github.ref == 'refs/heads/main' && vars.TAILSCALE_CLIENT_ID != ''
@@ -66,9 +66,9 @@ jobs:
           tags: tag:ci
           ping: nero
 
-      - name: Warn that courses and modo are not deployed
+      - name: Warn that courses is not deployed
         if: github.ref == 'refs/heads/main' && vars.TAILSCALE_CLIENT_ID == ''
-        run: echo "::warning::courses and modo are not deployed, because TAILSCALE_CLIENT_ID is not set. See apps/courses/docs/deploy.md."
+        run: echo "::warning::courses is not deployed, because TAILSCALE_CLIENT_ID is not set. See apps/courses/docs/deploy.md."
 
       - name: Moon CI
         id: moon_ci

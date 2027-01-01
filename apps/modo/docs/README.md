@@ -7,7 +7,7 @@ A keyboard-driven kanban board for one person. It will sync its tasks with Linea
   built app from `dist/`.
 - `service-worker/`: keeps a copy of the built app in the browser; see [Opening fast](#opening-fast).
 - `cli/`: the `modo` command, for agents. See [cli.md](cli.md).
-- `deploy/`: how it gets to nero, explained in [deploy.md](deploy.md).
+- `deploy/`: the check of the container image. [deploy.md](deploy.md) explains how the image gets to nero.
 - [composer.md](composer.md): how creating and editing tasks and columns works.
 - [`packages/modo-model`](../../../packages/modo-model/docs/README.md): the schemas and logic that both sides share.
 
