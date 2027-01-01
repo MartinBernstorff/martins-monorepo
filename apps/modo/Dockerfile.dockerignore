@@ -1,0 +1,13 @@
+# Only what the image needs, so that nothing else can end up in it.
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!tsconfig.base.json
+!apps/modo
+!packages
+**/node_modules
+**/dist
+**/dist-cli
+**/*.sqlite*
+**/.env*
