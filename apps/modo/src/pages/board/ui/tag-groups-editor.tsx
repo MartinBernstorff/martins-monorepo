@@ -192,7 +192,10 @@ export function TagGroupsEditor({
   });
 
   return (
-    <HotkeysProvider scope="tag-groups" defaultOptions={{ hotkey: { ignoreInputs: false } }}>
+    <HotkeysProvider
+      scope="tag-groups"
+      defaultOptions={{ hotkey: { ignoreInputs: false, capture: true } }}
+    >
       <div className="flex flex-col gap-2">
         {groups.map(({ id, title, tags }, index) => (
           <fieldset
