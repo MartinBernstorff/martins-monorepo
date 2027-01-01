@@ -1,5 +1,5 @@
 // oxlint-disable jsx-a11y/no-noninteractive-element-interactions -- native drag and drop; Tab moves cards by keyboard
-import type { Task, UrlPattern } from "@martins-monorepo/modo-model";
+import type { TagGroup, Task, UrlPattern } from "@martins-monorepo/modo-model";
 import { cn } from "@martins-monorepo/ui-lib";
 import { motion, useIsPresent } from "motion/react";
 import type { DragEventHandler, Ref } from "react";
@@ -15,6 +15,7 @@ export function TaskRow({
   ref,
   task,
   urlPattern,
+  tagGroups,
   now,
   isDraggable,
   isDragged,
@@ -30,6 +31,7 @@ export function TaskRow({
   ref?: Ref<HTMLLIElement>;
   task: Task;
   urlPattern: UrlPattern;
+  tagGroups: readonly TagGroup[];
   now: Date;
   isDraggable: boolean;
   isDragged: boolean;
@@ -71,6 +73,7 @@ export function TaskRow({
         <TaskCard
           task={task}
           urlPattern={urlPattern}
+          tagGroups={tagGroups}
           now={now}
           className={isOutlined ? OUTLINED_CARD : undefined}
           onAction={onAction}

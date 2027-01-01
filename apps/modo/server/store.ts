@@ -5,6 +5,7 @@ import {
   ColumnIdSchema,
   ColumnTitleSchema,
   UrlPatternSchema,
+  groupWithSeveral,
   lastId,
   rankAfter,
   ranksAtEnd,
@@ -76,6 +77,17 @@ function columnRankAfter(columns: readonly Column[], afterId: ColumnId | null) {
   return rank;
 }
 
+function refuseExclusiveTags(
+  sql: DatabaseSync,
+  { columnId, tagIds }: Pick<Task, "columnId" | "tagIds">,
+) {
+  const { tagGroups } = boardById(sql, columnById(sql, columnId).boardId);
+  const group = groupWithSeveral(tagGroups, tagIds);
+  if (group !== undefined) {
+    throw new ConflictError({ message: `A task can have only one tag from ${group.title}` });
+  }
+}
+
 function createBoard(sql: DatabaseSync, { id, title }: NewBoard): Board {
   refuseDuplicate(sql, "board", id);
   const ranks = ranksAtEnd([], STARTING_COLUMNS.length);
@@ -94,6 +106,7 @@ function createBoard(sql: DatabaseSync, { id, title }: NewBoard): Board {
     urlPattern: UrlPatternSchema.parse(""),
     defaultColumnId,
     archiveColumnId,
+    tagGroups: [],
   };
   insertBoard(sql, board);
   for (const column of columns) {
@@ -202,7 +215,7 @@ const make = Effect.gen(function* () {
 
     addTask: (fields: NewTask) =>
       database.write((sql, now): Task => {
-        columnById(sql, fields.columnId);
+        refuseExclusiveTags(sql, fields);
         refuseDuplicate(sql, "task", fields.id);
         const afterTaskId = lastId(ranksIn(sql, fields.columnId));
         const rank = rankAt(sql, { columnId: fields.columnId, afterTaskId }, null);
@@ -217,6 +230,9 @@ const make = Effect.gen(function* () {
         if (place !== undefined) {
           task.columnId = columnById(sql, place.columnId).id;
           task.rank = rankAt(sql, place, id);
+        }
+        if (change.tagIds !== undefined) {
+          refuseExclusiveTags(sql, task);
         }
         if (change.focused === true) {
           sql

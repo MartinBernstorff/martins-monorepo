@@ -165,6 +165,38 @@ it.layer(NodeServices.layer)("the modo command", (test) => {
     );
   });
 
+  test.effect("sets a board's tag groups, and a task's tags from them", () =>
+    Effect.gen(function* () {
+      const { modo, refusal } = yield* start();
+      const setGroups = ["board", "edit", "modo", "--tags"];
+      expect(yield* modo(...setGroups, "Where: Errand, Call; Priority: High")).toMatchObject({
+        tagGroups: [
+          { title: "Where", tags: [{ title: "Errand" }, { title: "Call" }] },
+          { title: "Priority", tags: [{ title: "High" }] },
+        ],
+      });
+      expect(yield* refusal(...setGroups, "Errand, Call")).toContain("Where: Errand, Call");
+      expect(yield* modo("task", "add", "a", "--tags", "errand, high")).toMatchObject({
+        tags: ["Errand", "High"],
+      });
+      const edit = ["task", "edit", "a"];
+      expect(yield* modo(...edit, "--notes", "x")).toMatchObject({ tags: ["Errand", "High"] });
+      expect(yield* refusal(...edit, "--tags", "cal")).toContain("Priority: High");
+      expect(yield* refusal(...edit, "--tags", "call, errand")).toContain(
+        "only one tag from Where",
+      );
+      yield* modo("board", "edit-tag", "errand", "--title", "Shop", "--color", "blue");
+      expect(yield* modo(...setGroups, "Priority: High; Where: Call, Shop")).toMatchObject({
+        tagGroups: [
+          { tags: [{ color: "gray" }] },
+          { tags: [{ color: "gray" }, { color: "blue" }] },
+        ],
+      });
+      expect(yield* modo(...edit, "--notes", "y")).toMatchObject({ tags: ["High", "Shop"] });
+      expect(yield* modo(...edit, "--tags", "")).toMatchObject({ tags: [] });
+    }),
+  );
+
   test.effect("changes a board's settings", () =>
     Effect.gen(function* () {
       const { modo, refusal } = yield* start();

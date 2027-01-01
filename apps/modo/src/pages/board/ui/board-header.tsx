@@ -9,6 +9,7 @@ import {
   PlusIcon,
   SearchIcon,
   SettingsIcon,
+  ZapIcon,
 } from "lucide-react";
 import { useState } from "react";
 
@@ -29,6 +30,7 @@ export function BoardHeader({
   onOpen,
   onSearch,
   onOpenBoard,
+  onQuickAdd,
 }: {
   board: Board;
   boards: readonly Board[];
@@ -39,6 +41,7 @@ export function BoardHeader({
   onOpen: (dialog: HeaderDialog) => void;
   onSearch: () => void;
   onOpenBoard: (id: BoardId) => void;
+  onQuickAdd: () => void;
 }) {
   const [switcher, setSwitcher] = useState<Element | null>(null);
   useHotkey("Shift+B", () => {
@@ -120,6 +123,10 @@ export function BoardHeader({
       >
         <Columns3Icon />
         <span className={label}>New column</span>
+      </HotkeyButton>
+      <HotkeyButton variant="ghost" hotkey="Q" onClick={onQuickAdd}>
+        <ZapIcon />
+        <span className={label}>Quick add</span>
       </HotkeyButton>
       <HotkeyButton
         hotkey="C"

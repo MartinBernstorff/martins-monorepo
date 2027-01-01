@@ -2,12 +2,14 @@ import {
   TaskLinkSchema,
   TaskNotesSchema,
   TaskTitleSchema,
+  chooseInGroup,
   isSnoozed,
+  tagsOf,
   toSnoozedUntil,
   withScheme,
 } from "@martins-monorepo/modo-model";
-import type { Board, Column, ColumnId, Task } from "@martins-monorepo/modo-model";
-import { Input, SelectCombobox, Textarea } from "@martins-monorepo/ui-lib";
+import type { Board, Column, ColumnId, TagId, Task } from "@martins-monorepo/modo-model";
+import { Input, SelectCombobox, Textarea, cn } from "@martins-monorepo/ui-lib";
 import { useState } from "react";
 import type { Ref } from "react";
 
@@ -15,9 +17,12 @@ import type { TaskFields } from "../model/actions.ts";
 import { formatSnooze, parseSnoozeText, snoozeText } from "../model/snooze-time.ts";
 import { Composer } from "./composer.tsx";
 import type { ComposerHandle, ComposerStart } from "./composer.tsx";
+import { TagDot } from "./tag-colors.tsx";
 
 const SNOOZE_SUGGESTION = "+1d 8am";
 const SNOOZE_PROBLEM = "Not a date. Try “monday 9am” or “+1d 8am”";
+
+const NO_TAG = "";
 
 export type TaskDraft = { title: string; columnId: ColumnId };
 
@@ -73,6 +78,11 @@ export function TaskComposer({
   const [chosenColumnId, setChosenColumnId] = useState<ColumnId | null>(null);
   const columnId = chosenColumnId ?? task?.columnId ?? defaultColumnId;
 
+  const [initialTagIds] = useState<readonly TagId[]>(task?.tagIds ?? []);
+  const [tagIds, setTagIds] = useState(initialTagIds);
+  const ownerId = columns.find(({ id }) => id === columnId)?.boardId;
+  const groups = boards.find(({ id }) => id === ownerId)?.tagGroups ?? [];
+
   const options = boards.flatMap((board) => {
     const group = boards.length > 1 ? { group: board.title } : {};
     const own = columns.filter(({ boardId }) => boardId === board.id);
@@ -99,6 +109,7 @@ export function TaskComposer({
       link: parsedLink.data,
       notes: TaskNotesSchema.parse(notes),
       snoozedUntil: parsedSnooze.value,
+      tagIds: [...tagIds],
       columnId,
     };
     if (task === null) {
@@ -110,6 +121,7 @@ export function TaskComposer({
       ...(link === initial.link ? {} : { link: fields.link }),
       ...(notes === initial.notes ? {} : { notes: fields.notes }),
       ...(snooze.trim() === initial.snooze ? {} : { snoozedUntil: fields.snoozedUntil }),
+      ...(tagIds === initialTagIds ? {} : { tagIds: fields.tagIds }),
       ...(chosenColumnId === null ? {} : { columnId }),
     });
   };
@@ -125,6 +137,7 @@ export function TaskComposer({
         link !== initial.link ||
         notes !== initial.notes ||
         snooze !== suggestedSnooze ||
+        tagIds !== initialTagIds ||
         chosenColumnId !== null
       }
       problem={titleProblem ?? snoozeProblem ?? linkProblem}
@@ -148,7 +161,7 @@ export function TaskComposer({
               onDraft({ title: event.target.value, columnId });
             }}
           />
-          <div className="grid grid-cols-3 gap-2">
+          <div className={cn("grid gap-2", groups.length > 0 ? "grid-cols-2" : "grid-cols-3")}>
             <Input
               ref={fields.snooze}
               aria-label="Snooze until"
@@ -184,6 +197,24 @@ export function TaskComposer({
               }}
               options={options}
             />
+            {groups.map((group) => (
+              <SelectCombobox<TagId | typeof NO_TAG>
+                key={group.id}
+                aria-label={group.title}
+                value={tagsOf([group], tagIds)[0]?.id ?? NO_TAG}
+                onValueChange={(id) => {
+                  setTagIds(chooseInGroup(group, tagIds, id === NO_TAG ? null : id));
+                }}
+                options={[
+                  { value: NO_TAG, label: `${group.title}: none` },
+                  ...group.tags.map((tag) => ({
+                    value: tag.id,
+                    label: tag.title,
+                    leading: <TagDot color={tag.color} />,
+                  })),
+                ]}
+              />
+            ))}
           </div>
           <Textarea
             aria-label="Notes"

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { TaskLinkSchema, UrlPatternSchema } from "./link.ts";
 import { RankSchema } from "./rank.ts";
 import { SnoozedUntilSchema, TimestampSchema } from "./snooze.ts";
+import { TagGroupsSchema, TagIdsSchema } from "./tag.ts";
 
 export const BoardIdSchema = z.uuid().brand<"BoardId">();
 export type BoardId = z.infer<typeof BoardIdSchema>;
@@ -31,6 +32,7 @@ export const BoardSchema = z.object({
   urlPattern: UrlPatternSchema,
   defaultColumnId: ColumnIdSchema,
   archiveColumnId: ColumnIdSchema,
+  tagGroups: TagGroupsSchema,
 });
 export type Board = z.infer<typeof BoardSchema>;
 
@@ -51,6 +53,7 @@ export const TaskSchema = z.object({
   notes: TaskNotesSchema,
   link: TaskLinkSchema.nullable(),
   snoozedUntil: SnoozedUntilSchema.nullable(),
+  tagIds: TagIdsSchema,
   focused: z.boolean(),
   createdAt: TimestampSchema,
   updatedAt: TimestampSchema,

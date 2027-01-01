@@ -2,7 +2,7 @@
 
 Strict on purpose: whatever the compiler or a checker can rule out is ruled out, so review is left with design. `crates/documator` is the reference example.
 
-`moon run :phase-1` runs the fast checks, `moon run :full` and CI run all of them.
+`moon run :phase-1` runs the fast checks, CI runs all of them. Tests run only in CI, so don't run `:full` locally.
 
 | Rule                                                          | Enforced by                            |
 | ------------------------------------------------------------- | -------------------------------------- |
@@ -101,7 +101,7 @@ The root `Cargo.toml` denies every rustc and clippy group, including `clippy::re
 
 1. Create `crates/<name>` with `Cargo.toml` (copy `crates/documator`'s, keep `[lints] workspace = true`), `src/` and `docs/README.md`.
 2. Add a `moon.yml` with its `language`, `layer` and `tags`. Any project with a `Cargo.toml` inherits `lint`, `test`, `phase-1` and `full` from `.moon/tasks/rust.yml`.
-3. Run `cargo check` once to update `Cargo.lock`, then `moon run :full`.
+3. Run `cargo check` once to update `Cargo.lock`, then `moon run :phase-1`. CI runs the rest.
 
 A dependency with a new license, or a second version of a crate, fails `root:rust-deny`. Extend `deny.toml` with a `reason`.
 

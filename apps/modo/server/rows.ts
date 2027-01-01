@@ -16,18 +16,25 @@ import { z } from "zod";
 import { NotFoundError } from "./errors.ts";
 
 const StoredFlagSchema = z.literal([0, 1]).transform((flag) => flag === 1);
+const StoredJsonSchema = z.string().transform((text): unknown => JSON.parse(text));
+const StoredBoardSchema = BoardSchema.extend({
+  tagGroups: StoredJsonSchema.pipe(BoardSchema.shape.tagGroups),
+});
 const StoredColumnSchema = ColumnSchema.extend({ collapsed: StoredFlagSchema });
-const StoredTaskSchema = TaskSchema.extend({ focused: StoredFlagSchema });
+const StoredTaskSchema = TaskSchema.extend({
+  focused: StoredFlagSchema,
+  tagIds: StoredJsonSchema.pipe(TaskSchema.shape.tagIds),
+});
 const RankedTaskSchema = TaskSchema.pick({ id: true, rank: true }).extend({
   isDeleted: StoredFlagSchema,
 });
 
 const BOARD = `SELECT id, title, url_pattern AS urlPattern, default_column_id AS defaultColumnId,
-  archive_column_id AS archiveColumnId FROM board WHERE deleted_at IS NULL`;
+  archive_column_id AS archiveColumnId, tag_groups AS tagGroups FROM board WHERE deleted_at IS NULL`;
 const COLUMN = `SELECT "column".id, board_id AS boardId, "column".title, rank, collapsed
   FROM "column" JOIN board ON board.id = board_id AND board.deleted_at IS NULL`;
 const TASK = `SELECT task.id, column_id AS columnId, task.rank, task.title, notes, link,
-  snoozed_until AS snoozedUntil, focused, created_at AS createdAt, updated_at AS updatedAt
+  snoozed_until AS snoozedUntil, tag_ids AS tagIds, focused, created_at AS createdAt, updated_at AS updatedAt
   FROM task JOIN "column" ON "column".id = column_id
   JOIN board ON board.id = board_id AND board.deleted_at IS NULL`;
 
@@ -49,7 +56,7 @@ function found<T>(rows: readonly T[], what: string): T {
 }
 
 export const allBoards = (sql: DatabaseSync): Board[] =>
-  select(sql, BoardSchema, `${BOARD} ORDER BY title, id`);
+  select(sql, StoredBoardSchema, `${BOARD} ORDER BY title, id`);
 
 export const allColumns = (sql: DatabaseSync): Column[] =>
   select(sql, StoredColumnSchema, `${COLUMN} ORDER BY board_id, rank`);
@@ -62,7 +69,7 @@ export const allTasks = (sql: DatabaseSync): Task[] =>
   );
 
 export const boardById = (sql: DatabaseSync, id: BoardId): Board =>
-  found(select(sql, BoardSchema, `${BOARD} AND id = ?`, id), "board");
+  found(select(sql, StoredBoardSchema, `${BOARD} AND id = ?`, id), "board");
 
 export const columnById = (sql: DatabaseSync, id: ColumnId): Column =>
   found(select(sql, StoredColumnSchema, `${COLUMN} WHERE "column".id = ?`, id), "column");
@@ -87,19 +94,34 @@ export const ranksIn = (sql: DatabaseSync, columnId: ColumnId) =>
 export function insertBoard(sql: DatabaseSync, board: Board) {
   sql
     .prepare(
-      `INSERT INTO board (id, title, url_pattern, default_column_id, archive_column_id)
-       VALUES (?, ?, ?, ?, ?)`,
+      `INSERT INTO board (id, title, url_pattern, default_column_id, archive_column_id, tag_groups)
+       VALUES (?, ?, ?, ?, ?, ?)`,
     )
-    .run(board.id, board.title, board.urlPattern, board.defaultColumnId, board.archiveColumnId);
+    .run(
+      board.id,
+      board.title,
+      board.urlPattern,
+      board.defaultColumnId,
+      board.archiveColumnId,
+      JSON.stringify(board.tagGroups),
+    );
 }
 
 export function updateBoard(sql: DatabaseSync, board: Board) {
   sql
     .prepare(
-      `UPDATE board SET title = ?, url_pattern = ?, default_column_id = ?, archive_column_id = ?
+      `UPDATE board SET title = ?, url_pattern = ?, default_column_id = ?, archive_column_id = ?,
+         tag_groups = ?
        WHERE id = ?`,
     )
-    .run(board.title, board.urlPattern, board.defaultColumnId, board.archiveColumnId, board.id);
+    .run(
+      board.title,
+      board.urlPattern,
+      board.defaultColumnId,
+      board.archiveColumnId,
+      JSON.stringify(board.tagGroups),
+      board.id,
+    );
 }
 
 export function insertColumn(sql: DatabaseSync, column: Column) {
@@ -117,8 +139,8 @@ export function updateColumn(sql: DatabaseSync, column: Column) {
 export function insertTask(sql: DatabaseSync, task: Task) {
   sql
     .prepare(
-      `INSERT INTO task (id, column_id, rank, title, notes, link, snoozed_until, focused,
-         created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO task (id, column_id, rank, title, notes, link, snoozed_until, tag_ids, focused,
+         created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .run(
       task.id,
@@ -128,6 +150,7 @@ export function insertTask(sql: DatabaseSync, task: Task) {
       task.notes,
       task.link,
       task.snoozedUntil,
+      JSON.stringify(task.tagIds),
       Number(task.focused),
       task.createdAt,
       task.updatedAt,
@@ -138,7 +161,7 @@ export function updateTask(sql: DatabaseSync, task: Task) {
   sql
     .prepare(
       `UPDATE task SET column_id = ?, rank = ?, title = ?, notes = ?, link = ?, snoozed_until = ?,
-         focused = ?, updated_at = ? WHERE id = ?`,
+         tag_ids = ?, focused = ?, updated_at = ? WHERE id = ?`,
     )
     .run(
       task.columnId,
@@ -147,6 +170,7 @@ export function updateTask(sql: DatabaseSync, task: Task) {
       task.notes,
       task.link,
       task.snoozedUntil,
+      JSON.stringify(task.tagIds),
       Number(task.focused),
       task.updatedAt,
       task.id,

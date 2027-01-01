@@ -1,10 +1,12 @@
-import { BoardTitleSchema, UrlPatternSchema } from "@martins-monorepo/modo-model";
+import { BoardTitleSchema, TagGroupsSchema, UrlPatternSchema } from "@martins-monorepo/modo-model";
 import type { Board, BoardChange, BoardTitle, Column } from "@martins-monorepo/modo-model";
 import { DestructiveActionButton, Input, SelectCombobox } from "@martins-monorepo/ui-lib";
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 
 import { Field } from "./field.tsx";
 import { FormDialog } from "./form-dialog.tsx";
+import { TagGroupsEditor } from "./tag-groups-editor.tsx";
+import type { TagGroupDraft } from "./tag-groups-editor.tsx";
 
 export function NewBoardDialog({
   onSave,
@@ -68,11 +70,15 @@ export function SettingsDialog({
 }) {
   const [title, setTitle] = useState<string>(board.title);
   const [urlPattern, setUrlPattern] = useState<string>(board.urlPattern);
+  const [tagDrafts, setTagDrafts] = useState<readonly TagGroupDraft[]>(board.tagGroups);
+  const [isSubmitted, setIsSubmitted] = useState(false);
+  const tagsId = useId();
   const [defaultColumnId, setDefaultColumnId] = useState(board.defaultColumnId);
   const [archiveColumnId, setArchiveColumnId] = useState(board.archiveColumnId);
   const titleRef = useRef<HTMLInputElement>(null);
   const parsedTitle = BoardTitleSchema.safeParse(title);
   const parsedPattern = UrlPatternSchema.safeParse(urlPattern);
+  const tagGroups = TagGroupsSchema.safeParse(tagDrafts);
   const isSameColumn = defaultColumnId === archiveColumnId;
   const options = columns.map((column) => ({ value: column.id, label: column.title }));
 
@@ -83,12 +89,14 @@ export function SettingsDialog({
       initialFocus={titleRef}
       onClose={onClose}
       onSubmit={() => {
-        if (parsedTitle.success && parsedPattern.success && !isSameColumn) {
+        setIsSubmitted(true);
+        if (parsedTitle.success && parsedPattern.success && tagGroups.success && !isSameColumn) {
           onSave({
             title: parsedTitle.data,
             urlPattern: parsedPattern.data,
             defaultColumnId,
             archiveColumnId,
+            tagGroups: tagGroups.data,
           });
           onClose();
         }
@@ -141,6 +149,21 @@ export function SettingsDialog({
           />
         )}
       </Field>
+      <section aria-labelledby={tagsId} className="flex flex-col gap-1">
+        <h3 id={tagsId} className="font-medium text-sm">
+          Tags
+        </h3>
+        <p className="text-muted-foreground text-xs">
+          A task gets at most one tag from each group. In quick add, tapping a tag in the last group
+          adds the task.
+        </p>
+        <TagGroupsEditor saved={board.tagGroups} groups={tagDrafts} onChange={setTagDrafts} />
+        <p aria-live="polite" className="min-h-4 text-destructive-foreground text-xs">
+          {isSubmitted && !tagGroups.success
+            ? "Give each group a tag, and everything its own name, without , ; or :"
+            : undefined}
+        </p>
+      </section>
       <Field label="Column for new tasks">
         {(control) => (
           <SelectCombobox

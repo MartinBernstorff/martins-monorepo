@@ -1,5 +1,5 @@
 import type { Board, Column, Task } from "@martins-monorepo/modo-model";
-import { byRank, isSnoozed } from "@martins-monorepo/modo-model";
+import { byRank, isSnoozed, tagsOf } from "@martins-monorepo/modo-model";
 import { Context, Effect, Layer } from "effect";
 
 import { createModoApi } from "../src/shared/api/index.ts";
@@ -56,6 +56,7 @@ export function describeBoard(all: Snapshot, board: Board) {
     urlPattern: board.urlPattern,
     newTasksColumn: titleOf(board.defaultColumnId),
     archiveColumn: titleOf(board.archiveColumnId),
+    tagGroups: board.tagGroups,
     columns: columns.map(({ id, title, collapsed }) => ({
       id,
       title,
@@ -65,13 +66,18 @@ export function describeBoard(all: Snapshot, board: Board) {
   };
 }
 
-export function describeTask(all: Snapshot, { rank: _rank, columnId, ...task }: Task, now: Date) {
+export function describeTask(
+  all: Snapshot,
+  { rank: _rank, columnId, tagIds, ...task }: Task,
+  now: Date,
+) {
   const column = all.columns.find(({ id }) => id === columnId);
   const board = all.boards.find(({ id }) => id === column?.boardId);
   return {
     ...task,
     board: board?.title,
     column: column?.title,
+    tags: tagsOf(board?.tagGroups ?? [], tagIds).map(({ title }) => title),
     isSnoozed: isSnoozed(task, now),
   };
 }

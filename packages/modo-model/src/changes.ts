@@ -15,8 +15,8 @@ export const PlaceSchema = z.strictObject({
 });
 export type Place = z.infer<typeof PlaceSchema>;
 
-export const NewTaskSchema = z.strictObject(
-  TaskSchema.pick({
+export const NewTaskSchema = z.strictObject({
+  ...TaskSchema.pick({
     id: true,
     columnId: true,
     title: true,
@@ -24,7 +24,8 @@ export const NewTaskSchema = z.strictObject(
     link: true,
     snoozedUntil: true,
   }).shape,
-);
+  tagIds: TaskSchema.shape.tagIds.default([]),
+});
 export type NewTask = z.infer<typeof NewTaskSchema>;
 
 export const TaskChangeSchema = z
@@ -34,6 +35,7 @@ export const TaskChangeSchema = z
       notes: true,
       link: true,
       snoozedUntil: true,
+      tagIds: true,
       focused: true,
     }).shape,
     place: PlaceSchema,
@@ -71,6 +73,7 @@ export const BoardChangeSchema = z
       urlPattern: true,
       defaultColumnId: true,
       archiveColumnId: true,
+      tagGroups: true,
     }).shape,
   )
   .exactPartial();

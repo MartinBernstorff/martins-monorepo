@@ -1,6 +1,7 @@
-import { isSnoozed, taskDestination } from "@martins-monorepo/modo-model";
-import type { Task, UrlPattern } from "@martins-monorepo/modo-model";
+import { isSnoozed, tagsOf, taskDestination } from "@martins-monorepo/modo-model";
+import type { TagGroup, Task, UrlPattern } from "@martins-monorepo/modo-model";
 import {
+  Badge,
   Button,
   ContextMenu,
   ContextMenuSeparator,
@@ -13,6 +14,7 @@ import { ClockIcon, ExternalLinkIcon, NotebookTextIcon, PencilIcon } from "lucid
 import { Fragment } from "react";
 
 import { formatSnooze } from "../model/snooze-time.ts";
+import { TAG_TINTS } from "./tag-colors.tsx";
 import { taskActions } from "./task-actions.ts";
 import type { TaskActionId } from "./task-actions.ts";
 
@@ -53,17 +55,20 @@ function CardTitle({
 export function TaskCard({
   task,
   urlPattern,
+  tagGroups,
   now,
   className,
   onAction,
 }: {
   task: Task;
   urlPattern: UrlPattern;
+  tagGroups: readonly TagGroup[];
   now: Date;
   className?: string | undefined;
   onAction: (action: TaskActionId, task: Task) => void;
 }) {
   const snoozed = isSnoozed(task, now);
+  const tags = tagsOf(tagGroups, task.tagIds);
   return (
     <ContextMenu>
       <ContextMenuTrigger
@@ -81,6 +86,20 @@ export function TaskCard({
               onAction("edit", task);
             }}
           />
+          {tags.length === 0 ? undefined : (
+            <span className="flex flex-wrap gap-1">
+              {tags.map(({ id, title, color }) => (
+                <Badge
+                  key={id}
+                  variant="secondary"
+                  size="sm"
+                  className={cn("max-w-full", TAG_TINTS[color])}
+                >
+                  <span className="truncate">{title}</span>
+                </Badge>
+              ))}
+            </span>
+          )}
           {snoozed && task.snoozedUntil !== null ? (
             <span className="flex items-center gap-1 text-muted-foreground text-xs">
               <ClockIcon aria-hidden="true" className="size-3" />

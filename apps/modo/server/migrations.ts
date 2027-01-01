@@ -36,4 +36,9 @@ CREATE TABLE task (
 CREATE UNIQUE INDEX one_focused_task ON task (focused) WHERE focused = 1;
 `;
 
-export const MIGRATIONS: readonly string[] = [BOARDS];
+const TAGS = `
+ALTER TABLE board ADD COLUMN tag_groups TEXT NOT NULL DEFAULT '[]' CHECK (json_valid(tag_groups));
+ALTER TABLE task ADD COLUMN tag_ids TEXT NOT NULL DEFAULT '[]' CHECK (json_valid(tag_ids));
+`;
+
+export const MIGRATIONS: readonly string[] = [BOARDS, TAGS];

@@ -127,6 +127,7 @@ export async function openApp() {
           columnId: columnId("To do"),
           link: null,
           snoozedUntil: null,
+          tagIds: [],
           ...values,
           ...fields,
         }),
@@ -136,9 +137,11 @@ export async function openApp() {
       const tasks = await run(store.tasks);
       return tasks.find((task) => task.title === title);
     },
-    async open() {
-      render(<App history={createMemoryHistory({ initialEntries: ["/"] })} />);
-      await screen.findByRole("region", { name: "To do" });
+    async open(page: "/" | "/add" = "/") {
+      render(<App history={createMemoryHistory({ initialEntries: [page] })} />);
+      if (page === "/") {
+        await screen.findByRole("region", { name: "To do" });
+      }
     },
     notifyBrowsers() {
       act(() => {

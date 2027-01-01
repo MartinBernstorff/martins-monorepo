@@ -1,4 +1,5 @@
 import type { Board, Column, Task } from "@martins-monorepo/modo-model";
+import { findTag, tagGroupsToText, tagTexts } from "@martins-monorepo/modo-model";
 import { Effect, Option } from "effect";
 
 import { fail } from "./failure.ts";
@@ -55,6 +56,19 @@ export const findColumn = (all: Snapshot, board: Board, wanted: string) => {
     `The columns of ${board.title} are:\n${list(columns)}`,
   );
 };
+
+export const chooseTag = Effect.fnUntraced(function* ({ title, tagGroups }: Board, wanted: string) {
+  const tag = findTag(tagGroups, wanted);
+  return (
+    tag ??
+    (yield* fail(`${title} has no tag "${wanted}". Its tags are:\n${tagGroupsToText(tagGroups)}`))
+  );
+});
+
+export const chooseTagIds = (board: Board, wanted: string) =>
+  Effect.forEach(tagTexts(wanted), (text) =>
+    chooseTag(board, text).pipe(Effect.map(({ id }) => id)),
+  );
 
 export const findColumnAnywhere = (all: Snapshot, wanted: string, board: Option.Option<string>) =>
   Option.isSome(board)

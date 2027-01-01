@@ -7,6 +7,7 @@ import type {
   Task,
   TaskId,
   UrlPattern,
+  TagGroup,
 } from "@martins-monorepo/modo-model";
 import {
   Badge,
@@ -135,6 +136,7 @@ export function BoardColumn({
   isSearching,
   selectedId,
   urlPattern,
+  tagGroups,
   now,
   drag,
   composing,
@@ -150,6 +152,7 @@ export function BoardColumn({
   isSearching: boolean;
   selectedId: TaskId | undefined;
   urlPattern: UrlPattern;
+  tagGroups: readonly TagGroup[];
   now: Date;
   drag: Drag | null;
   composing: Composing;
@@ -221,6 +224,7 @@ export function BoardColumn({
                 key={task.id}
                 task={task}
                 urlPattern={urlPattern}
+                tagGroups={tagGroups}
                 now={now}
                 isDraggable={!isMobile}
                 isDragged={drag?.task.id === task.id}

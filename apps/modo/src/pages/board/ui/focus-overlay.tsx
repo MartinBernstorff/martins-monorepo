@@ -1,4 +1,4 @@
-import type { Task, UrlPattern } from "@martins-monorepo/modo-model";
+import type { TagGroup, Task, UrlPattern } from "@martins-monorepo/modo-model";
 import { HotkeyButton } from "@martins-monorepo/ui-lib";
 import { useHotkey } from "@tanstack/react-hotkeys";
 
@@ -8,11 +8,13 @@ import type { TaskActionId } from "./task-actions.ts";
 export function FocusOverlay({
   task,
   urlPattern,
+  tagGroups,
   now,
   onTaskAction,
 }: {
   task: Task;
   urlPattern: UrlPattern;
+  tagGroups: readonly TagGroup[];
   now: Date;
   onTaskAction: (action: TaskActionId, task: Task) => void;
 }) {
@@ -29,6 +31,7 @@ export function FocusOverlay({
         <TaskCard
           task={task}
           urlPattern={urlPattern}
+          tagGroups={tagGroups}
           now={now}
           className="bg-neutral-900 p-6 text-lg"
           onAction={onTaskAction}
