@@ -17,7 +17,7 @@ import { FreshnessNotice } from "./freshness-notice.tsx";
 
 const NEW_BOARD = "new";
 
-export type HeaderDialog = "task" | "column" | "search" | "settings" | "board";
+export type HeaderDialog = "task" | "column" | "settings" | "board";
 
 export function BoardHeader({
   board,
@@ -27,6 +27,7 @@ export function BoardHeader({
   freshness,
   onToggleSnoozed,
   onOpen,
+  onSearch,
   onOpenBoard,
 }: {
   board: Board;
@@ -36,6 +37,7 @@ export function BoardHeader({
   freshness: BoardCollections["freshness"];
   onToggleSnoozed: () => void;
   onOpen: (dialog: HeaderDialog) => void;
+  onSearch: () => void;
   onOpenBoard: (id: BoardId) => void;
 }) {
   const [switcher, setSwitcher] = useState<Element | null>(null);
@@ -84,13 +86,7 @@ export function BoardHeader({
           }
         }}
       />
-      <HotkeyButton
-        variant="ghost"
-        hotkey="/"
-        onClick={() => {
-          onOpen("search");
-        }}
-      >
+      <HotkeyButton variant="ghost" hotkey="/" onClick={onSearch}>
         <SearchIcon />
         <span className={label}>Search</span>
       </HotkeyButton>
