@@ -89,6 +89,7 @@ tasks:
       - "/.prototools"
     options:
       cache: false
+      mutex: "docker"
 
   # Serves the API and the built app. Settings are in docs/README.md.
   serve:

@@ -120,6 +120,21 @@
       "devDepsUsageOnProdDetection": {}
     },
     {
+      "path": "apps/obsidian-sync",
+      "followMonorepoPackages": false,
+      "moduleBoundaries": [
+        {
+          "name": "apps/obsidian-sync imports only itself and the exports of its workspace dependencies",
+          "pattern": "**/*",
+          "allow": ["**/*"]
+        }
+      ],
+      "circularImportsDetection": {},
+      "unresolvedImportsDetection": {},
+      "missingNodeModulesDetection": {},
+      "devDepsUsageOnProdDetection": {}
+    },
+    {
       "path": "apps/recipe-swiper",
       "followMonorepoPackages": false,
       "moduleBoundaries": [

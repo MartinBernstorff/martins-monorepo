@@ -21,7 +21,7 @@ jobs:
     # The required status check in branch protection is this job's name: "checks".
     name: checks
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     env:
       # moonrepo renamed itself to titon, which broke plugin downloads from ghcr.io. GitHub releases
       # still work. Remove once moon and proto use the new name: https://titon.dev/blog/titon-github-rename
@@ -86,28 +86,53 @@ jobs:
         with:
           moon-ci-outcome: ${{ steps.moon_ci.outcome }}
 
-  # Separate from the checks, so that only this job can write packages. See apps/modo/docs/image.md.
-  publish-modo:
+  # Separate from the checks, so that only this job can write packages. See docs/images.md.
+  publish-images:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: ci
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     permissions:
       contents: read
       packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: modo
+            dockerfile: apps/modo/Dockerfile
+            context: .
+            files: package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json apps/modo packages
+          - name: anki-server
+            dockerfile: apps/anki-server/Dockerfile
+            context: apps/anki-server
+            files: apps/anki-server/addon apps/anki-server/image
+          - name: obsidian
+            dockerfile: apps/obsidian-sync/Dockerfile
+            context: apps/obsidian-sync
+            files: apps/obsidian-sync/start.sh apps/obsidian-sync/healthcheck.mjs
+          - name: documator-cli
+            dockerfile: crates/documator/Dockerfile
+            context: .
+            files: Cargo.toml Cargo.lock rust-toolchain.toml crates
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Set up Flux
-        uses: fluxcd/flux2/action@efb8df68d7ecc2ad693d86f8472d27f6b65236ac # v2.10.2
         with:
-          version: 2.10.2
+          fetch-depth: 0 # an image's tag names the last commit that changed it
 
       - name: Log in to GitHub's container registry
         run: echo "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
         env:
           TOKEN: ${{ github.token }}
 
-      - name: Publish Modo
-        run: bash apps/modo/deploy/publish-image.sh
+      - name: Publish the image
+        run: |
+          read -ra files <<<"$FILES"
+          tag="$(bash scripts/publish-image.sh "$NAME" "$DOCKERFILE" "$CONTEXT" "${files[@]}")"
+          echo "ghcr.io/martinbernstorff/$NAME:$tag" >>"$GITHUB_STEP_SUMMARY"
+        env:
+          NAME: ${{ matrix.name }}
+          DOCKERFILE: ${{ matrix.dockerfile }}
+          CONTEXT: ${{ matrix.context }}
+          FILES: ${{ matrix.files }}
