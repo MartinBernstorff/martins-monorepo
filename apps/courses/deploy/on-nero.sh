@@ -47,6 +47,8 @@ systemctl --user enable --quiet courses.service
 trap - EXIT
 systemctl --user restart courses.service
 tailscale serve --bg --https="$port" "http://127.0.0.1:$port" >/dev/null
+tailscale serve --service=svc:courses --https=443 "http://127.0.0.1:$port" >/dev/null
+tailscale serve --service=svc:courses --http=80 "http://127.0.0.1:$port" >/dev/null
 
 for _ in $(seq 20); do
   if curl --silent --fail --output /dev/null "http://127.0.0.1:$port/api/courses"; then
