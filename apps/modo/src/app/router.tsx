@@ -8,7 +8,7 @@ import {
 } from "@tanstack/react-router";
 import type { RouterHistory } from "@tanstack/react-router";
 
-import { BoardPage } from "../pages/board/index.ts";
+import { BoardPage, QuickAddPage } from "../pages/board/index.ts";
 import type { createBoardActions, createBoardCollections } from "../pages/board/index.ts";
 
 type AppContext = {
@@ -34,6 +34,9 @@ function Board({ boardId }: { boardId: BoardId | undefined }) {
       onOpenBoard={(id) => {
         void navigate({ to: "/$boardId", params: { boardId: id } });
       }}
+      onQuickAdd={(id) => {
+        void navigate({ to: "/add/{-$boardId}", params: { boardId: id } });
+      }}
     />
   );
 }
@@ -53,9 +56,31 @@ const boardRoute = createRoute({
   },
 });
 
+const quickAddRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/add/{-$boardId}",
+  component: function QuickAdd() {
+    const { boardId } = quickAddRoute.useParams();
+    const context = rootRoute.useRouteContext();
+    const navigate = rootRoute.useNavigate();
+    return (
+      <QuickAddPage
+        {...context}
+        boardId={BoardIdSchema.safeParse(boardId).data}
+        onChooseBoard={(id) => {
+          void navigate({ to: "/add/{-$boardId}", params: { boardId: id }, replace: true });
+        }}
+        onOpenBoard={(id) => {
+          void navigate({ to: "/$boardId", params: { boardId: id } });
+        }}
+      />
+    );
+  },
+});
+
 export function createAppRouter(history: RouterHistory, context: AppContext) {
   return createRouter({
-    routeTree: rootRoute.addChildren([lastBoardRoute, boardRoute]),
+    routeTree: rootRoute.addChildren([lastBoardRoute, quickAddRoute, boardRoute]),
     history,
     context,
   });

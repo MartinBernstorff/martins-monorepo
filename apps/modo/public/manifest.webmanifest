@@ -3,5 +3,6 @@
   "name": "Modo",
   "start_url": "/",
   "display": "standalone",
-  "icons": [{ "src": "/icon.svg", "type": "image/svg+xml", "sizes": "any" }]
+  "icons": [{ "src": "/icon.svg", "type": "image/svg+xml", "sizes": "any" }],
+  "shortcuts": [{ "name": "Quick add", "url": "/add" }]
 }

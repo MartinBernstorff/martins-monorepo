@@ -1,17 +1,12 @@
 import { byRank, isSnoozed, lastId } from "@martins-monorepo/modo-model";
-import type { Board, BoardId, Column, ColumnId, Task, TaskId } from "@martins-monorepo/modo-model";
-import {
-  DestructiveActionDialog,
-  HotkeyButton,
-  cn,
-  showActionToast,
-} from "@martins-monorepo/ui-lib";
-import { useLiveQuery } from "@tanstack/react-db";
+import type { BoardId, Column, ColumnId, Task, TaskId } from "@martins-monorepo/modo-model";
+import { DestructiveActionDialog, cn, showActionToast } from "@martins-monorepo/ui-lib";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { Fragment, useRef, useState } from "react";
 
 import type { BoardCollections } from "../api/collections.ts";
-import { readLastBoard, rememberBoard } from "../lib/last-board.ts";
+import { holdKeyboard } from "../lib/hold-keyboard.ts";
+import { rememberBoard } from "../lib/last-board.ts";
 import { useNow } from "../lib/use-now.ts";
 import type { BoardActions } from "../model/actions.ts";
 import { matchesWords, searchWords } from "../model/search.ts";
@@ -31,6 +26,8 @@ import type { Search } from "./search-bar.tsx";
 import type { TaskActionId } from "./task-actions.ts";
 import { TaskComposer } from "./task-composer.tsx";
 import type { TaskDraft } from "./task-composer.tsx";
+import { WithBoard } from "./with-board.tsx";
+import type { BoardContents } from "./with-board.tsx";
 
 type OpenDialog =
   | { kind: "settings" | "board" }
@@ -44,12 +41,6 @@ type OpenComposer =
   | { kind: "newColumn"; draft: ColumnDraft }
   | { kind: "editColumn"; id: ColumnId };
 
-type Contents = {
-  boards: readonly Board[];
-  columns: readonly Column[];
-  tasks: readonly Task[];
-};
-
 function LoadedBoard({
   board,
   boards,
@@ -58,11 +49,12 @@ function LoadedBoard({
   actions,
   freshness,
   onOpenBoard,
-}: Contents & {
-  board: Board;
+  onQuickAdd,
+}: BoardContents & {
   actions: BoardActions;
   freshness: BoardCollections["freshness"];
   onOpenBoard: (id: BoardId) => void;
+  onQuickAdd: () => void;
 }) {
   const [dialog, setDialog] = useState<OpenDialog | null>(null);
   const [composer, setComposer] = useState<OpenComposer | null>(null);
@@ -249,6 +241,12 @@ function LoadedBoard({
         onOpen={open}
         onSearch={openSearch}
         onOpenBoard={openBoard}
+        onQuickAdd={() => {
+          if (settle()) {
+            holdKeyboard();
+            onQuickAdd();
+          }
+        }}
       />
       <main
         className={cn(
@@ -268,6 +266,7 @@ function LoadedBoard({
               isSearching={search !== null}
               selectedId={selectedResult?.id}
               urlPattern={board.urlPattern}
+              tagGroups={board.tagGroups}
               now={now}
               drag={drag}
               composing={composing}
@@ -290,6 +289,7 @@ function LoadedBoard({
         <FocusOverlay
           task={focusedTask}
           urlPattern={board.urlPattern}
+          tagGroups={board.tagGroups}
           now={now}
           onTaskAction={onTaskAction}
         />
@@ -420,49 +420,32 @@ export function BoardPage({
   actions,
   boardId,
   onOpenBoard,
+  onQuickAdd,
 }: {
   collections: BoardCollections;
   actions: BoardActions;
   boardId: BoardId | undefined;
   onOpenBoard: (id: BoardId) => void;
+  onQuickAdd: (id: BoardId) => void;
 }) {
-  const [lastBoardId] = useState(readLastBoard);
-  const boards = useLiveQuery({
-    query: (q) => q.from({ board: collections.boards }).orderBy(({ board }) => board.title),
-  });
-  const columns = useLiveQuery({ query: (q) => q.from({ column: collections.columns }) });
-  const tasks = useLiveQuery({ query: (q) => q.from({ task: collections.tasks }) });
-  const queries = [boards, columns, tasks];
-
-  if (queries.some(({ isLoadingError }) => isLoadingError)) {
-    return (
-      <div role="alert" className="flex flex-col items-start gap-3 p-6">
-        <p>Couldn’t load your board. Check that you are on the tailnet, then try again.</p>
-        <HotkeyButton variant="outline" hotkey="R" onClick={() => void collections.refetch()}>
-          Try again
-        </HotkeyButton>
-      </div>
-    );
-  }
-
-  const wantedId = boardId ?? lastBoardId;
-  const board = boards.data.find(({ id }) => id === wantedId) ?? boards.data[0];
-  if (board === undefined || queries.some(({ isLoading }) => isLoading)) {
-    return <p className="p-6 text-muted-foreground">Loading…</p>;
-  }
   return (
-    <LoadedBoard
-      key={board.id}
-      board={board}
-      boards={boards.data}
-      columns={columns.data}
-      tasks={tasks.data}
-      actions={actions}
-      freshness={collections.freshness}
-      onOpenBoard={(id) => {
-        rememberBoard(id);
-        onOpenBoard(id);
-      }}
-    />
+    <WithBoard collections={collections} boardId={boardId}>
+      {({ board, ...contents }) => (
+        <LoadedBoard
+          key={board.id}
+          board={board}
+          {...contents}
+          actions={actions}
+          freshness={collections.freshness}
+          onOpenBoard={(id) => {
+            rememberBoard(id);
+            onOpenBoard(id);
+          }}
+          onQuickAdd={() => {
+            onQuickAdd(board.id);
+          }}
+        />
+      )}
+    </WithBoard>
   );
 }

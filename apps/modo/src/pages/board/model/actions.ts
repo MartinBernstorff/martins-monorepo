@@ -112,9 +112,9 @@ export function createBoardActions({ api, boards, columns, tasks, refetch }: Boa
         await api.deleteTask(task.id);
         return;
       }
-      const { id, columnId, title, notes, link, snoozedUntil } = task;
+      const { id, columnId, title, notes, link, snoozedUntil, tagIds } = task;
       const saved = isNew
-        ? await api.addTask({ id, columnId, title, notes, link, snoozedUntil })
+        ? await api.addTask({ id, columnId, title, notes, link, snoozedUntil, tagIds })
         : await api.restoreTask(id);
       history.replaceRank(id, task.rank, saved.rank);
     };
@@ -175,10 +175,12 @@ export function createBoardActions({ api, boards, columns, tasks, refetch }: Boa
           show(step);
         }
       }, requests);
+      return true;
     } catch (error) {
       history.forget(entry);
       reportFailure("Couldn’t save, so the change was reverted", error);
       await refetch();
+      return false;
     }
   };
 
@@ -208,12 +210,20 @@ export function createBoardActions({ api, boards, columns, tasks, refetch }: Boa
     revert("undo");
   };
 
-  const change = (label: string, steps: readonly Step[], isNew = false) => {
+  const change = (
+    label: string,
+    steps: readonly Step[],
+    { isNew = false, onFailure }: { isNew?: boolean; onFailure?: (() => void) | undefined } = {},
+  ) => {
     const effective = steps.filter((step) => changesSomething(step));
     if (effective.length === 0) {
       return;
     }
-    void execute({ label, steps: effective }, "new", isNew);
+    void (async () => {
+      if (!(await execute({ label, steps: effective }, "new", isNew))) {
+        onFailure?.();
+      }
+    })();
     showActionToast({
       title: label,
       action: { label: "Undo", hotkey: UNDO_HOTKEY, onAction: undo },
@@ -254,7 +264,7 @@ export function createBoardActions({ api, boards, columns, tasks, refetch }: Boa
       revert("redo");
     },
 
-    addTask(fields: TaskFields) {
+    addTask(fields: TaskFields, onFailure?: () => void) {
       const now = toTimestamp(new Date());
       const { columnId, rank } = atBottom(fields.columnId, null);
       if (rank === null) {
@@ -270,7 +280,10 @@ export function createBoardActions({ api, boards, columns, tasks, refetch }: Boa
         createdAt: now,
         updatedAt: now,
       };
-      change(`Created ${quote(task.title)}`, [{ kind: "existence", task, exists: true }], true);
+      change(`Created ${quote(task.title)}`, [{ kind: "existence", task, exists: true }], {
+        isNew: true,
+        onFailure,
+      });
     },
     editTask(task: Task, { columnId, ...values }: Partial<TaskFields>) {
       const position = columnId === undefined ? {} : moved(task, columnId);

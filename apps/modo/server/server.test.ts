@@ -1,6 +1,6 @@
 import { NodeServices } from "@effect/platform-node";
 import { describe, expect, it } from "@effect/vitest";
-import { BoardSchema, TaskSchema } from "@martins-monorepo/modo-model";
+import { BoardSchema, TaskSchema, newTagGroupId, newTagId } from "@martins-monorepo/modo-model";
 import { Effect } from "effect";
 import { z } from "zod";
 
@@ -211,6 +211,37 @@ it.layer(NodeServices.layer)("the modo server", (test) => {
       }),
     );
   });
+
+  test.effect("allows one tag per group, and keeps it on a task when it is renamed", () =>
+    Effect.gen(function* () {
+      const server = yield* startServer();
+      const [board] = yield* server.boards;
+      expect(board?.tagGroups).toStrictEqual([]);
+      const setGroups = (tagGroups: unknown) =>
+        server.status("PATCH", `/boards/${board?.id}`, { tagGroups });
+      const [errand, call] = [
+        { id: newTagId(), title: "Errand", color: "gray" },
+        { id: newTagId(), title: "Call", color: "red" },
+      ];
+      const where = { id: newTagGroupId(), title: "Where", tags: [errand, call] };
+      expect(yield* setGroups([where])).toBe(200);
+      const sameName = { id: newTagGroupId(), title: "Other", tags: [{ ...call, id: newTagId() }] };
+      expect(yield* setGroups([where, sameName])).toBe(400);
+
+      const todo = yield* server.column("To do");
+      const id = yield* server.addTask("tagged", todo, { tagIds: [call.id] });
+      const both = { tagIds: [call.id, errand.id] };
+      expect(yield* server.status("PATCH", `/tasks/${id}`, both)).toBe(409);
+      const added = { id: newTaskId(), title: "b", columnId: todo, notes: "", link: null };
+      const refused = { ...added, snoozedUntil: null, ...both };
+      expect(yield* server.status("POST", "/tasks", refused)).toBe(409);
+
+      const renamed = { ...where, tags: [errand, { ...call, title: "Phone" }] };
+      yield* setGroups([renamed]);
+      expect((yield* server.boards)[0]?.tagGroups).toStrictEqual([renamed]);
+      expect((yield* server.tasks).map(({ tagIds }) => tagIds)).toStrictEqual([[call.id]]);
+    }),
+  );
 
   test.effect("only accepts valid changes from the app itself", () =>
     Effect.gen(function* () {

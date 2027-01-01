@@ -11,7 +11,7 @@ import { Argument, Command, Flag } from "effect/cli";
 
 import { fail, valid } from "./failure.ts";
 import { currentDate, given, linkFrom, print, requireChange, snoozeFrom } from "./fields.ts";
-import { boardOf, chooseBoard, findBoard, findColumn, findTask } from "./find.ts";
+import { boardOf, chooseBoard, chooseTagIds, findBoard, findColumn, findTask } from "./find.ts";
 import { Modo, columnsOf, describeTask, snapshot } from "./modo.ts";
 import type { Snapshot } from "./modo.ts";
 
@@ -29,6 +29,11 @@ const snooze = Flag.String("snooze").pipe(
   Flag.withDescription(
     'Hide it until then: "tomorrow", "monday 9am", "+3d", "2027-03-04 14:00"; "" wakes it',
   ),
+  Flag.optional,
+);
+
+const tags = Flag.String("tags").pipe(
+  Flag.withDescription('All its tags, at most one per group: "Errand, High"; "" for none'),
   Flag.optional,
 );
 
@@ -104,6 +109,7 @@ const add = Command.make(
     notes,
     link,
     snooze,
+    tags,
   },
   Effect.fnUntraced(function* (flags) {
     const all = yield* snapshot;
@@ -118,6 +124,10 @@ const add = Command.make(
       notes: Option.getOrElse(flags.notes, () => ""),
       link: Option.getOrNull(linkFrom(flags.link)),
       snoozedUntil: Option.getOrNull(yield* snoozeFrom(flags.snooze)),
+      tagIds: yield* chooseTagIds(
+        target,
+        Option.getOrElse(flags.tags, () => ""),
+      ),
     });
     const { call } = yield* Modo;
     yield* show(yield* call(async (api) => await api.addTask(fields)));
@@ -132,14 +142,19 @@ const edit = Command.make(
     notes: notes.pipe(Flag.withDescription("Markdown; replaces all the notes")),
     link,
     snooze,
+    tags,
     focus: Flag.Boolean("focus").pipe(
       Flag.withDescription("Show only this task on the screen, or stop with --no-focus"),
       Flag.optional,
     ),
   },
   Effect.fnUntraced(function* (flags) {
-    const found = yield* findTask(yield* snapshot, flags.task);
+    const all = yield* snapshot;
+    const found = yield* findTask(all, flags.task);
     const snoozedUntil = yield* snoozeFrom(flags.snooze);
+    const tagIds = Option.isSome(flags.tags)
+      ? yield* chooseTagIds(yield* boardOf(all, found), flags.tags.value)
+      : undefined;
     const leavesFocus = Option.isSome(snoozedUntil) && snoozedUntil.value !== null;
     const fields = yield* valid(
       TaskChangeSchema,
@@ -148,6 +163,7 @@ const edit = Command.make(
         notes: flags.notes,
         link: linkFrom(flags.link),
         snoozedUntil,
+        tagIds,
         focused: leavesFocus ? false : flags.focus,
       }),
     );

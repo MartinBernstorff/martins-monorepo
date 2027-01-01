@@ -1,4 +1,5 @@
 const IDLE_AFTER_MS = 60_000;
+const UNFINISHED = 'dialog[open], [role="dialog"], [role="alertdialog"], [data-unsaved]';
 const INPUTS = ["keydown", "pointerdown", "wheel"] as const;
 
 export function followNewVersions({
@@ -18,7 +19,7 @@ export function followNewVersions({
     lastInputAt = Date.now();
   };
   const isIdle = () =>
-    document.querySelector('dialog[open], [role="dialog"], [role="alertdialog"]') === null &&
+    document.querySelector(UNFINISHED) === null &&
     (lastInputAt === null || Date.now() - lastInputAt >= IDLE_AFTER_MS);
   const check = async () => {
     if (!(await isOutdated()) || isStopped) {

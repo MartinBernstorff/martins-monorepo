@@ -13,9 +13,10 @@ Sections marked with a scope (such as "TypeScript projects") apply only to those
 
 ## Tasks
 
-- Always run tasks through moon, never the underlying tool directly. This runs dependencies and caches aggressively. E.g. `moon run web:test`, not `vitest`.
+- Always run tasks through moon, never the underlying tool directly. This runs dependencies and caches aggressively. E.g. `moon run web:build`, not `vite build`.
+- Never run tests locally, not even a single file; they run only in CI. This rules out `:test`, and `:full` and `moon ci`, which include it. Write and update tests as usual, check them with `<project>:typecheck` and `:phase-1`, and let CI run them on the pull request.
 - `moon run :phase-1`: fast checks, auto-fixes lint and formatting. Run before committing.
-- `moon run :full`: everything (typecheck, lint, format, test, build), check-only.
+- `moon run :full`: everything (typecheck, lint, format, test, build), check-only. For CI.
 - `moon ci`: what CI runs (all tasks affected by the change, except those marked `runInCI: false`).
 - `moon run web:dev`: start the web app dev server.
 

@@ -29,6 +29,14 @@ The server has no login and only listens on localhost. Put it behind something t
 There can be several boards, each with its own columns. `/` opens the one you used last. One column gets new tasks and one is
 the archive; the settings choose them, and neither can be deleted.
 
+- **Tags** belong to a board, in groups: a task has at most one tag from each group. They are made, renamed, colored, ordered and
+  removed in the settings. Tasks refer to tags by id, so a renamed tag stays on them. A removed tag, or one from a board the task has
+  left, is not shown; it comes back when the task returns to that board.
+- **Quick add** (`/add`, or `/add/<board id>`) is a screen for phones. Type a title and tap a tag in the last group to add the
+  task and type the next one. Tags of the other groups are optional, and are tapped first. It opens on the board you used last. A
+  task that can't be saved stays listed there to try again, until you leave the screen. The buttons that add stay just above the
+  keyboard (`lib/use-visible-area.ts`). iOS only opens a keyboard during a tap, so the board's button focuses a stand-in input
+  first (`lib/hold-keyboard.ts`); opening `/add` directly takes a tap on the title.
 - **Opening a task** opens its link, or else the board's URL pattern, or else the composer. See [Obsidian notes](#obsidian-notes).
   `javascript:`, `data:` and `vbscript:` links are refused.
 - **Snoozed** tasks are hidden until their time, and then come back by themselves. A date without a time means 08:00. Times that
@@ -65,27 +73,36 @@ Task and column hotkeys act on what is under the mouse, found with the CSS `:hov
 (`pages/board/lib/hovered.ts`). When a task is hovered, they win over the board's. In focus they act on the focused task.
 Right-click, or long-press, a card or column title for the same actions.
 
-| Where  | Key                     | Action                                   |
-| ------ | ----------------------- | ---------------------------------------- |
-| board  | C, Shift+C              | New task, new column                     |
-| board  | B, Shift+B              | Switch board, new board                  |
-| board  | S                       | Show or hide snoozed tasks               |
-| board  | /                       | Search the board                         |
-| board  | ,                       | Board settings                           |
-| board  | Mod+Z, Mod+Shift+Z      | Undo, redo                               |
-| toast  | Shift+R                 | Reload into the new version              |
-| task   | E, S                    | Edit, starting in the title or snooze    |
-| task   | Space                   | Snooze until tomorrow 08:00, or unsnooze |
-| task   | W                       | Focus                                    |
-| task   | A                       | Archive                                  |
-| task   | Tab, Shift+Tab          | Move to the next or previous column      |
-| task   | Shift+D                 | Delete                                   |
-| column | Shift+E, Shift+D        | Edit, delete                             |
-| focus  | F, W, Escape            | Leave focus                              |
-| dialog | Enter, Escape           | Save, cancel                             |
-| dialog | Mod+Enter               | Save, also from the notes                |
-| search | Up, Down                | Select a match                           |
-| search | Enter, Shift+W, Shift+D | Edit, focus, delete the selected task    |
+| Where  | Key                     | Action                                              |
+| ------ | ----------------------- | --------------------------------------------------- |
+| board  | C, Shift+C              | New task, new column                                |
+| board  | B, Shift+B              | Switch board, new board                             |
+| board  | Q                       | Quick add                                           |
+| board  | S                       | Show or hide snoozed tasks                          |
+| board  | /                       | Search the board                                    |
+| board  | ,                       | Board settings                                      |
+| board  | Mod+Z, Mod+Shift+Z      | Undo, redo                                          |
+| toast  | Shift+R                 | Reload into the new version                         |
+| task   | E, S                    | Edit, starting in the title or snooze               |
+| task   | Space                   | Snooze until tomorrow 08:00, or unsnooze            |
+| task   | W                       | Focus                                               |
+| task   | A                       | Archive                                             |
+| task   | Tab, Shift+Tab          | Move to the next or previous column                 |
+| task   | Shift+D                 | Delete                                              |
+| column | Shift+E, Shift+D        | Edit, delete                                        |
+| focus  | F, W, Escape            | Leave focus                                         |
+| dialog | Enter, Escape           | Save, cancel                                        |
+| dialog | Mod+Enter               | Save, also from the notes                           |
+| tags   | Alt+G, Alt+T            | New tag group, new tag in this group                |
+| tags   | Alt+C                   | Color the tag                                       |
+| tags   | Alt+Up                  | Move the group or tag up                            |
+| tags   | Alt+Shift+Backspace     | Remove the group or tag                             |
+| add    | Alt+1 to 9              | Tap a tag                                           |
+| add    | Alt+Shift+1 to 9        | Choose the board                                    |
+| add    | Enter, Escape           | Add without a tag of the last group, open the board |
+| add    | Mod+Enter               | Try again what wasn't saved                         |
+| search | Up, Down                | Select a match                                      |
+| search | Enter, Shift+W, Shift+D | Edit, focus, delete the selected task               |
 
 ### Undo
 
@@ -102,8 +119,8 @@ Opening Modo needs no network, so it does not wait for nero.
 - **The app** comes from a copy that the service worker keeps (`service-worker/saved-app.ts`). The worker looks
   for a new version when Modo opens, when you return to its window and every minute. It saves it only when all of it has
   arrived. It saves what `index.html` names, so `vite.config.ts` makes the page name every chunk.
-- **A new version** reloads the page by itself if you haven't touched it since it opened, or for a minute, and no dialog is
-  open (`src/app/new-versions.ts`). Otherwise a toast offers to reload (Shift+R). A reload clears the undo history.
+- **A new version** reloads the page by itself if you haven't touched it since it opened, or for a minute, no dialog is
+  open and quick add has nothing unsaved (`src/app/new-versions.ts`). Otherwise a toast offers to reload (Shift+R). A reload clears the undo history.
 - **The board** starts from what the server last sent, kept in `localStorage` (`pages/board/api/saved-rows.ts`), and is
   replaced when the server answers. The header says so if that takes more than two seconds or fails. Changes still need the
   server. Saved rows that no longer fit the schema are ignored.

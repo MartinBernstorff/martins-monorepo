@@ -2,12 +2,23 @@ import type { Column, ColumnId, Rank, Task, TaskId } from "@martins-monorepo/mod
 import { idBefore, rankAfter } from "@martins-monorepo/modo-model";
 
 type Position = Pick<Task, "columnId" | "rank">;
-export type TaskValues = Pick<Task, "title" | "notes" | "link" | "snoozedUntil" | "focused"> & {
+export type TaskValues = Pick<
+  Task,
+  "title" | "notes" | "link" | "snoozedUntil" | "tagIds" | "focused"
+> & {
   position: Position;
 };
 export type ColumnValues = Pick<Column, "title" | "rank">;
 
-const TASK_FIELDS = ["title", "notes", "link", "snoozedUntil", "focused", "position"] as const;
+const TASK_FIELDS = [
+  "title",
+  "notes",
+  "link",
+  "snoozedUntil",
+  "tagIds",
+  "focused",
+  "position",
+] as const;
 const COLUMN_FIELDS = ["title", "rank"] as const;
 
 export type TaskStep = {
@@ -44,8 +55,17 @@ function pick<Values extends object, Field extends keyof Values>(
   return picked;
 }
 
-export function taskValues({ title, notes, link, snoozedUntil, focused, columnId, rank }: Task) {
-  return { title, notes, link, snoozedUntil, focused, position: { columnId, rank } };
+export function taskValues({
+  title,
+  notes,
+  link,
+  snoozedUntil,
+  tagIds,
+  focused,
+  columnId,
+  rank,
+}: Task) {
+  return { title, notes, link, snoozedUntil, tagIds, focused, position: { columnId, rank } };
 }
 
 export function taskStep(task: Task, edit: Partial<TaskValues>): TaskStep {

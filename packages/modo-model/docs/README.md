@@ -8,5 +8,6 @@ pure logic both sides run. [`apps/modo`](../../../apps/modo/docs/README.md) is t
   `localeCompare`, so that the browser and SQLite sort alike.
 - `link.ts`: which links may be opened, and where clicking a task leads.
 - `snooze.ts`: times, as UTC strings.
+- `tag.ts`: tags and their groups, found by id. The CLI reads and prints them as text: `Where: Errand, Call`.
 
 Node runs this package's TypeScript directly, so it may not contain JSX, enums or parameter properties, or import `ui-lib`.
