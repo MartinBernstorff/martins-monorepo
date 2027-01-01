@@ -1,0 +1,7 @@
+{
+  "id": "/",
+  "name": "Modo",
+  "start_url": "/",
+  "display": "standalone",
+  "icons": [{ "src": "/icon.svg", "type": "image/svg+xml", "sizes": "any" }]
+}

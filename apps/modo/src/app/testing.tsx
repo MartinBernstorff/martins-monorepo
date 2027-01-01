@@ -93,7 +93,11 @@ export async function openApp() {
     },
   );
   let failure: string | null = null;
+  let isOffline = false;
   vi.stubGlobal("fetch", async (target: string, init?: RequestInit) => {
+    if (isOffline) {
+      throw new TypeError("Failed to fetch");
+    }
     if (failure !== null && init?.method !== "GET") {
       return Response.json({ message: failure }, { status: 500 });
     }
@@ -142,6 +146,9 @@ export async function openApp() {
           source.dispatchEvent(new Event("message"));
         }
       });
+    },
+    setOffline(value: boolean) {
+      isOffline = value;
     },
     failWith(message: string | null) {
       failure = message;
