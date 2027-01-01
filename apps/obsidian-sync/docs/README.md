@@ -2,7 +2,7 @@
 
 Keeps a folder in sync with an Obsidian Sync vault, in both directions, with Obsidian's own
 [headless client](https://www.npmjs.com/package/obsidian-headless). CI publishes it as
-`ghcr.io/martinbernstorff/obsidian-sync`. That package must stay private, because Obsidian's client is not open source.
+`ghcr.io/martinbernstorff/obsidian`. That package must stay private, because Obsidian's client is not open source.
 
 | Variable                  | Meaning                                                        |
 | ------------------------- | -------------------------------------------------------------- |

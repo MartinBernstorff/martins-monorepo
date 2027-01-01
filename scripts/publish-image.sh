@@ -10,8 +10,13 @@ cd "$(dirname "$0")/.."
 for path in "$dockerfile" "$@"; do
   git cat-file -e "HEAD:${path%/}" || { echo "$path is not in the repository" >&2; exit 1; }
 done
-# Names the image after its contents, so that other commits do not restart what runs it.
-tag="$(git ls-tree HEAD "$dockerfile" "$@" | sha256sum | cut -c1-16)"
+if [ "$(git rev-parse --is-shallow-repository)" = true ]; then
+  echo "This needs the whole history, to find the last commit that changed the image" >&2
+  exit 1
+fi
+# The time comes first, so that Flux can tell which image is newest. Commits that do not change the image keep its tag, and
+# so do not restart what runs it.
+tag="$(TZ=UTC git log -1 --format=%cd-%h --abbrev=12 --date=format-local:%Y%m%d%H%M%S -- "$dockerfile" "$@")"
 image="ghcr.io/martinbernstorff/$name:$tag"
 
 if answer="$(docker manifest inspect "$image" 2>&1)"; then
