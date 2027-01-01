@@ -30,7 +30,9 @@ Everywhere:
 
 - Wrong options are what a competent person might really do. Their feedback shows what happens next or which idea they miss; it does not only say "wrong". Do not make the best option the longest one, and vary its position.
 - Every number must be consistent, including the arithmetic. Check each one. Leave out what you are not sure of.
-- Plain, direct sentences. Define a term when it first appears. No hype, no em dashes.
+- Teach the field's own vocabulary. Name each concept with the term its official documentation uses, in bold with a short definition when it first appears, and use that same term from then on, in exercises and feedback too. Plain words explain a term; they never replace it. A comparison may help once, but do not keep using it as a name.
+- If official sources use several terms for one concept, teach the main one and mention the others once. If tools use different terms, say which term belongs to which tool. If you group or name something yourself because no established term exists, say so.
+- Plain, direct sentences. No hype, no em dashes.
 
 # Format
 
