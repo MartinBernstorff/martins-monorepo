@@ -3,6 +3,14 @@ export {
   AccountKindSchema,
   AccountNameSchema,
   AccountSchema,
+  AnnualReturnSchema,
+  InflationRateSchema,
+  TaxRateSchema,
+  AssetIdSchema,
+  AssetNameSchema,
+  AssetSchema,
+  AssetDepositSchema,
+  AssetValueSchema,
   CategoryIdSchema,
   CategoryNameSchema,
   CategorySchema,
@@ -34,6 +42,15 @@ export type {
   Account,
   AccountId,
   AccountKind,
+  AnnualReturn,
+  InflationRate,
+  TaxRate,
+  Asset,
+  AssetId,
+  AssetName,
+  AssetDeposit,
+  AssetValue,
+  Deposit,
   Category,
   CategoryId,
   CategoryName,
@@ -130,6 +147,8 @@ export {
   tokenizeFormula,
 } from "./model/formula-text.ts";
 export type { FormulaParse, FormulaStep, FormulaToken } from "./model/formula-text.ts";
+export { depositOf, monthlyDeposit, taxRateOf } from "./model/deposit.ts";
+export type { MonthlyDeposit } from "./model/deposit.ts";
 export { formatUnit } from "./model/units.ts";
 export type { Quantity } from "./model/units.ts";
 export {
@@ -166,6 +185,9 @@ export {
   openBudgetDatabase,
   seedSampleDataIfEmpty,
   useAccounts,
+  useAssetDeposits,
+  useAssetValues,
+  useAssets,
   useBudgetCollections,
   useBudgetLines,
   useCategories,
@@ -217,6 +239,20 @@ export {
   setJointTransfers,
   setTransactionNote,
 } from "./api/mutations.ts";
+export {
+  addAsset,
+  addAssetDeposit,
+  assetNameProblem,
+  deleteAsset,
+  deleteAssetDeposit,
+  deleteAssetValue,
+  editAssetDeposit,
+  editAsset,
+  moveAssetValue,
+  recordAssetValue,
+} from "./api/asset-mutations.ts";
+export { importPriceIndex, usePriceIndex } from "./api/price-index.ts";
+export { DEFAULT_INFLATION, setInflation, useInflation } from "./api/inflation.ts";
 export {
   addBudgetLine,
   addInput,

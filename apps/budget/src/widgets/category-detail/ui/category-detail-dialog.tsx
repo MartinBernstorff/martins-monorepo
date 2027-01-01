@@ -61,6 +61,7 @@ import {
   setCategoryHorizon,
   setCategoryType,
   useAccounts,
+  useAssets,
   useBudgetCollections,
   useCategories,
   useScenarios,
@@ -290,7 +291,7 @@ function CategoryDetail({
   const accountFilter = new Set(chartView.accounts);
   const [editing, setEditing] = useState<"name" | "group">();
   const categories = useCategories();
-  const usage = categoryUsage(new Set([category.id]), transactions, accounts);
+  const usage = categoryUsage(new Set([category.id]), transactions, accounts, useAssets());
   const stopEditing = () => {
     setEditing(undefined);
   };
@@ -514,8 +515,8 @@ function CategoryDetail({
             {usage > 0 ? (
               <span>
                 {usage === 1
-                  ? "1 transaction or account uses"
-                  : `${usage} transactions and accounts use`}{" "}
+                  ? "1 transaction, account or asset uses"
+                  : `${usage} transactions, accounts and assets use`}{" "}
                 it, so it can only be archived, not deleted or moved to a scenario.
               </span>
             ) : undefined}

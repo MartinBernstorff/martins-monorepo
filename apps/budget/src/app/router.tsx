@@ -8,11 +8,12 @@ import {
 import type { RouterHistory } from "@tanstack/react-router";
 import { z } from "zod";
 
-import { CategoryIdSchema, InputIdSchema } from "../entities/budget/index.ts";
+import { AssetIdSchema, CategoryIdSchema, InputIdSchema } from "../entities/budget/index.ts";
 import type { SheetSync } from "../entities/budget/index.ts";
 import { TransactionViewSchema } from "../features/transaction-table/index.ts";
 import { BudgetViewSchema, ReviewViewSchema } from "../pages/budget/index.ts";
 import { CompareViewSchema } from "../pages/compare/index.ts";
+import { SavingsViewSchema } from "../pages/savings/index.ts";
 import { ChartViewSchema } from "../widgets/category-detail/index.ts";
 import { ScenarioViewSchema } from "../widgets/scenario-bar/index.ts";
 import { AppShell } from "./app-shell.tsx";
@@ -82,6 +83,12 @@ const inputsRoute = createRoute({
   validateSearch: z.object({ input: InputIdSchema.optional() }).extend(ScenarioViewSchema.shape),
 }).lazy(async () => (await import("./routes/inputs.lazy.tsx")).Route);
 
+const savingsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/savings",
+  validateSearch: SavingsViewSchema.extend({ asset: AssetIdSchema.optional() }),
+}).lazy(async () => (await import("./routes/savings.lazy.tsx")).Route);
+
 const routeTree = rootRoute.addChildren([
   indexRoute,
   budgetRoute,
@@ -90,6 +97,7 @@ const routeTree = rootRoute.addChildren([
   reviewRoute,
   compareRoute,
   inputsRoute,
+  savingsRoute,
 ]);
 
 export function createAppRouter({

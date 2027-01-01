@@ -1,6 +1,7 @@
 import { ParentGroupSchema } from "./schemas.ts";
 import type {
   Account,
+  Asset,
   Category,
   CategoryId,
   CategoryType,
@@ -81,6 +82,7 @@ export function categoryUsage(
   categoryIds: ReadonlySet<CategoryId>,
   transactions: readonly Pick<Transaction, "categoryId">[],
   accounts: readonly Pick<Account, "paydownCategoryId">[],
+  assets: readonly Pick<Asset, "deposit">[],
 ) {
   return (
     transactions.filter(
@@ -88,6 +90,9 @@ export function categoryUsage(
     ).length +
     accounts.filter(
       (account) => account.paydownCategoryId !== null && categoryIds.has(account.paydownCategoryId),
+    ).length +
+    assets.filter(
+      ({ deposit }) => deposit?.kind === "category" && categoryIds.has(deposit.categoryId),
     ).length
   );
 }

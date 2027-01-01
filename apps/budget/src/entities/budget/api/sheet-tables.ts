@@ -1,9 +1,13 @@
 import { z } from "zod";
 
-import { SheetTitleSchema } from "../../../shared/api/index.ts";
-import type { SheetRow, SheetTitle } from "../../../shared/api/index.ts";
+import { PriceIndexSchema, SheetTitleSchema } from "../../../shared/api/index.ts";
+import type { PriceIndex, SheetRow, SheetTitle } from "../../../shared/api/index.ts";
 import {
   AccountSchema,
+  AssumptionSchema,
+  AssetSchema,
+  AssetDepositSchema,
+  AssetValueSchema,
   BudgetLineSchema,
   CategorySchema,
   InputSchema,
@@ -12,12 +16,17 @@ import {
 } from "../model/schemas.ts";
 import type {
   Account,
+  Assumption,
+  Asset,
+  AssetDeposit,
+  AssetValue,
   BudgetLine,
   Category,
   Input,
   JointTransfer,
   SheetRowNumber,
 } from "../model/schemas.ts";
+import { depositOf } from "../model/deposit.ts";
 import { ScenarioSchema, inputChangesOf } from "../model/scenario.ts";
 import type { Scenario } from "../model/scenario.ts";
 import { parseJson } from "../../../shared/lib/json.ts";
@@ -225,6 +234,88 @@ export const budgetLinesTable: SheetTable<BudgetLine, BudgetLine["id"]> = {
   getKey: (row) => row.id,
 };
 
+export const assetsTable: SheetTable<Asset, Asset["id"]> = {
+  title: SheetTitleSchema.parse("App: Assets"),
+  headers: [
+    "id",
+    "name",
+    "owner",
+    "expectedReturn",
+    "monthlyDeposit",
+    "depositCategoryId",
+    "taxRate",
+  ],
+  toCells: (row) => {
+    const deposit = depositOf(row);
+    return [
+      row.id,
+      row.name,
+      row.owner,
+      row.expectedReturn,
+      deposit.kind === "fixed" ? deposit.monthlyAmount : "",
+      deposit.kind === "category" ? deposit.categoryId : "",
+      row.taxRate ?? "",
+    ];
+  },
+  fromCells: (cells) =>
+    AssetSchema.parse({
+      id: text(cells, 0),
+      name: text(cells, 1),
+      owner: text(cells, 2),
+      expectedReturn: number(cells, 3),
+      deposit:
+        text(cells, 5) === ""
+          ? { kind: "fixed", monthlyAmount: text(cells, 4) === "" ? 0 : number(cells, 4) }
+          : { kind: "category", categoryId: text(cells, 5) },
+      taxRate: text(cells, 6) === "" ? undefined : number(cells, 6),
+    }),
+  getKey: (row) => row.id,
+};
+
+export const assetValuesTable: SheetTable<AssetValue, AssetValue["id"]> = {
+  title: SheetTitleSchema.parse("App: Asset values"),
+  headers: ["id", "assetId", "date", "value"],
+  toCells: (row) => [row.id, row.assetId, row.date, row.value],
+  fromCells: (cells) =>
+    AssetValueSchema.parse({
+      id: text(cells, 0),
+      assetId: text(cells, 1),
+      date: dateFromSheetCell(text(cells, 2)),
+      value: number(cells, 3),
+    }),
+  getKey: (row) => row.id,
+};
+
+export const assetDepositsTable: SheetTable<AssetDeposit, AssetDeposit["id"]> = {
+  title: SheetTitleSchema.parse("App: Asset deposits"),
+  headers: ["id", "assetId", "date", "amount"],
+  toCells: (row) => [row.id, row.assetId, row.date, row.amount],
+  fromCells: (cells) =>
+    AssetDepositSchema.parse({
+      id: text(cells, 0),
+      assetId: text(cells, 1),
+      date: dateFromSheetCell(text(cells, 2)),
+      amount: number(cells, 3),
+    }),
+  getKey: (row) => row.id,
+};
+
+export const assumptionsTable: SheetTable<Assumption, Assumption["id"]> = {
+  title: SheetTitleSchema.parse("App: Assumptions"),
+  headers: ["id", "rate"],
+  toCells: (row) => [row.id, row.rate],
+  fromCells: (cells) => AssumptionSchema.parse({ id: text(cells, 0), rate: number(cells, 1) }),
+  getKey: (row) => row.id,
+};
+
+export const priceIndexTable: SheetTable<PriceIndex, PriceIndex["month"]> = {
+  title: SheetTitleSchema.parse("App: Price index"),
+  headers: ["month", "index"],
+  toCells: (row) => [row.month, row.index],
+  fromCells: (cells) => PriceIndexSchema.parse({ month: text(cells, 0), index: number(cells, 1) }),
+  getKey: (row) => row.month,
+};
+
 export const APP_TABLES = [
   accountsTable,
   categoriesTable,
@@ -232,6 +323,11 @@ export const APP_TABLES = [
   inputsTable,
   budgetLinesTable,
   scenariosTable,
+  assetsTable,
+  assetValuesTable,
+  assetDepositsTable,
+  assumptionsTable,
+  priceIndexTable,
 ];
 
 const isBlankRow = (cells: readonly string[]) => cells.every((cell) => cell.trim() === "");

@@ -1,3 +1,4 @@
+import { createCollection, createIndexedDB, indexedDBCollectionOptions } from "@tanstack/react-db";
 import { describe, expect, test, vi } from "vitest";
 
 import {
@@ -8,7 +9,17 @@ import {
   createFakeSheetsClient,
 } from "../../../shared/api/index.ts";
 import type { SheetRow } from "../../../shared/api/index.ts";
-import { AccountSchema, CategorySchema, NO_NOTE, TransactionNoteSchema } from "../model/schemas.ts";
+import {
+  AccountSchema,
+  AnnualReturnSchema,
+  AssetNameSchema,
+  CategorySchema,
+  DkkSchema,
+  IsoDateSchema,
+  NO_NOTE,
+  TransactionNoteSchema,
+} from "../model/schemas.ts";
+import { addAsset } from "./asset-mutations.ts";
 import {
   BudgetDatabaseNameSchema,
   createBudgetCollections,
@@ -18,14 +29,19 @@ import type { BudgetCollections, BudgetDatabase } from "./collections.ts";
 import { LEDGER_HEADERS, SheetChangedError } from "./ledger.ts";
 import type { LedgerTab } from "./ledger.ts";
 import { MONTHLY_TAB_TITLE } from "./monthly-tab.ts";
+import { importPriceIndex } from "./price-index.ts";
 import { createSheetSync, syncWithSheet } from "./sheet-sync.ts";
 import { createSheetConnection } from "./sheet-writes.ts";
 import {
   APP_TABLES,
   accountsTable,
+  assetDepositsTable,
+  assetValuesTable,
+  assetsTable,
   budgetLinesTable,
   categoriesTable,
   inputsTable,
+  priceIndexTable,
   scenariosTable,
 } from "./sheet-tables.ts";
 
@@ -593,4 +609,129 @@ describe("ledger tabs", () => {
       issues: { skippedRows: [], unknownCategories: [] },
     });
   });
+});
+
+describe("assets", () => {
+  test("hand-written rows sync in, with a real date cell and a return as a fraction", async () => {
+    const { fake, collections } = await setup({
+      tabs: {
+        [assetsTable.title]: [
+          assetsTable.headers,
+          ["a1", "Aktier", "martin", 0.07, "", "savings", 0.27],
+          ["a2", "Bil", "joint", -0.12],
+        ],
+        [assetValuesTable.title]: [assetValuesTable.headers, ["v1", "a1", 46023, 100_000]],
+        [assetDepositsTable.title]: [assetDepositsTable.headers, ["d1", "a1", 46023, 5000]],
+      },
+    });
+
+    const { skippedRows } = await syncWithSheet(collections, fake.client, []);
+
+    expect(skippedRows).toEqual([]);
+    expect([...collections.assets.values()]).toMatchObject([
+      {
+        id: "a1",
+        name: "Aktier",
+        owner: "martin",
+        expectedReturn: 0.07,
+        deposit: { kind: "category", categoryId: "savings" },
+        taxRate: 0.27,
+      },
+      { id: "a2", deposit: { kind: "fixed", monthlyAmount: 0 } },
+    ]);
+    expect([...collections.assetValues.values()]).toMatchObject([
+      { id: "v1", assetId: "a1", date: "2026-01-01", value: 100_000 },
+    ]);
+    expect([...collections.assetDeposits.values()]).toMatchObject([
+      { id: "d1", assetId: "a1", date: "2026-01-01", amount: 5000 },
+    ]);
+  });
+
+  test("adding an asset writes it and its first value to the sheet", async () => {
+    const { fake, collections } = await syncedSetup();
+
+    const asset = addAsset({
+      collections,
+      name: AssetNameSchema.parse("Bil"),
+      owner: "joint",
+      expectedReturn: AnnualReturnSchema.parse(-0.12),
+      deposit: { kind: "fixed", monthlyAmount: DkkSchema.parse(500) },
+      date: IsoDateSchema.parse("2026-12-01"),
+      value: DkkSchema.parse(180_000),
+    });
+
+    await vi.waitFor(() => {
+      expect(sheetRows(fake, assetValuesTable.title)).toHaveLength(2);
+    });
+    expect(sheetRows(fake, assetsTable.title)[1]).toEqual([
+      asset.id,
+      "Bil",
+      "joint",
+      -0.12,
+      500,
+      "",
+      "",
+    ]);
+    expect(sheetRows(fake, assetValuesTable.title)[1]?.slice(1)).toEqual([
+      asset.id,
+      "2026-12-01",
+      180_000,
+    ]);
+  });
+});
+
+test("importing the price index appends all months in one write", async () => {
+  const { fake, collections } = await syncedSetup();
+  const months = Array.from({ length: 24 }, (_, index) => {
+    const month = String((index % 12) + 1).padStart(2, "0");
+    return `Total;Index;${2024 + Math.floor(index / 12)}M${month};${100 + index}`;
+  });
+  vi.stubGlobal("fetch", () => Promise.resolve(new Response(months.join("\n"))));
+  const callsBefore = fake.control.calls;
+
+  await importPriceIndex(collections);
+  await vi.waitFor(() => {
+    expect(sheetRows(fake, priceIndexTable.title)).toHaveLength(25);
+  });
+  vi.unstubAllGlobals();
+
+  expect(fake.control.calls - callsBefore).toBeLessThanOrEqual(2);
+  expect(sheetRows(fake, priceIndexTable.title)[24]).toEqual(["2025M12", 123]);
+});
+
+test("a database from before assets is upgraded and keeps its cached rows", async () => {
+  const name = BudgetDatabaseNameSchema.parse(crypto.randomUUID());
+  const oldStores = [
+    "categories",
+    "ledger-transactions",
+    "accounts",
+    "jointTransfers",
+    "inputs",
+    "budgetLines",
+    "scenarios",
+  ];
+  const oldDatabase = await createIndexedDB({ name, version: 1, stores: oldStores });
+  const account = AccountSchema.parse({
+    id: "lon",
+    name: "Løn",
+    owner: "martin",
+    kind: "liquid",
+    balance: 1,
+  });
+  const oldAccounts = createCollection(
+    indexedDBCollectionOptions({
+      db: oldDatabase,
+      name: "accounts",
+      schema: AccountSchema,
+      getKey: ({ id }) => id,
+    }),
+  );
+  await oldAccounts.preload();
+  await oldAccounts.insert(account).when("settled");
+
+  const collections = createBudgetCollections({ db: await openBudgetDatabase(name) });
+  await Promise.all([collections.accounts.preload(), collections.assets.preload()]);
+
+  expect([...collections.accounts.values()]).toMatchObject([account]);
+  expect(collections.assets.size).toBe(0);
 });
