@@ -7,7 +7,7 @@ On `main`, after the checks pass, CI publishes these to GitHub's container regis
 | `ghcr.io/martinbernstorff/modo`          | [`apps/modo`](../apps/modo/docs/image.md)                    |
 | `ghcr.io/martinbernstorff/anki-server`   | [`apps/anki-server`](../apps/anki-server/docs/README.md)     |
 | `ghcr.io/martinbernstorff/obsidian-sync` | [`apps/obsidian-sync`](../apps/obsidian-sync/docs/README.md) |
-| `ghcr.io/martinbernstorff/documator`     | [`crates/documator`](../crates/documator/docs/README.md)     |
+| `ghcr.io/martinbernstorff/documator-cli` | [`crates/documator`](../crates/documator/docs/README.md)     |
 
 - A tag is a hash of the files that an image is built from, and is never built twice. The workflow's summary shows each tag
 - The private `infra` repository pins a tag for each image, except Modo's, which it follows

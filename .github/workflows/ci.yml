@@ -132,7 +132,7 @@ jobs:
             dockerfile: apps/obsidian-sync/Dockerfile
             context: apps/obsidian-sync
             files: apps/obsidian-sync/start.sh apps/obsidian-sync/healthcheck.mjs
-          - name: documator
+          - name: documator-cli
             dockerfile: crates/documator/Dockerfile
             context: .
             files: Cargo.toml Cargo.lock rust-toolchain.toml crates
