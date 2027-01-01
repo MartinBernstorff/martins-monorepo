@@ -74,6 +74,9 @@ tasks:
   # Builds the container image and checks that it works; see docs/image.md. The workflow publishes it.
   image:
     command: "bash deploy/check-image.sh"
+    # Not at the same time, because the build slows the tests down until they time out.
+    deps:
+      - "~:full"
     inputs:
       - "Dockerfile"
       - "Dockerfile.dockerignore"
