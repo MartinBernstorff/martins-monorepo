@@ -26,7 +26,7 @@ The server has no login and only listens on localhost. Put it behind something t
 There can be several boards, each with its own columns. `/` opens the one you used last. One column gets new tasks and one is
 the archive; the settings choose them, and neither can be deleted.
 
-- **Opening a task** opens its link, or else the board's URL pattern with `{title}` replaced, or else the edit dialog.
+- **Opening a task** opens its link, or else the board's URL pattern, or else the edit dialog. See [Obsidian notes](#obsidian-notes).
   `javascript:`, `data:` and `vbscript:` links are refused.
 - **Snoozed** tasks are hidden until their time, and then come back by themselves. A date without a time means 08:00. Times that
   have passed are kept, because a cleared time would look like a change once tasks sync.
@@ -34,6 +34,22 @@ the archive; the settings choose them, and neither can be deleted.
   focus.
 - **Deleting** a task only marks its row. Deleting a board marks the board, and its columns and tasks disappear with it; only the
   database can bring it back. Deleting a column really deletes it, after its tasks have moved.
+
+### Obsidian notes
+
+A board's URL pattern can hold `{id}`, `{title}` and `{filename}`, which is the title without the characters that Obsidian
+refuses in filenames. With the [Advanced URI](https://github.com/Vinzent03/obsidian-advanced-uri) plugin installed, this pattern
+gives every task a note:
+
+```
+obsidian://adv-uri?vault=<vault>&uid={id}&filepath={filename}.md
+```
+
+The plugin opens the note whose `id` property is the task's id, wherever it is and whatever it is called. If there is none, it
+opens the note with that filename, or creates it, and writes the id to it.
+
+Use `{filename}` here, never `{title}`. When Obsidian refuses a filename, the plugin writes the id to whichever note happens to be
+open.
 
 ### Hotkeys
 
