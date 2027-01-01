@@ -1,6 +1,10 @@
 # Deploying modo
 
-Modo runs on nero as the systemd user service `modo`. `tailscale serve` opens it to the tailnet on port 3791.
+Modo runs on nero as the systemd user service `modo`. `tailscale serve` opens it to the tailnet at
+`https://modo.<tailnet>.ts.net`, and on nero's own port 3791.
+
+The first address is a [Tailscale Service](https://tailscale.com/docs/features/tailscale-services). The private `infra`
+repository defines `svc:modo` and lets nero host it.
 
 Pushing to `main` deploys it when something in the app changed: CI runs `modo:deploy`, over the same connection as
 [courses](../../courses/docs/deploy.md#letting-ci-deploy). To deploy the current commit yourself, run

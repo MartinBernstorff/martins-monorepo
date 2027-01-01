@@ -30,6 +30,8 @@ systemctl --user enable --quiet modo.service
 trap - EXIT
 systemctl --user restart modo.service
 tailscale serve --bg --https="$port" "http://127.0.0.1:$port" >/dev/null
+tailscale serve --service=svc:modo --https=443 "http://127.0.0.1:$port" >/dev/null
+tailscale serve --service=svc:modo --http=80 "http://127.0.0.1:$port" >/dev/null
 
 for _ in $(seq 20); do
   if curl --silent --fail --output /dev/null "http://127.0.0.1:$port/api/boards"; then
