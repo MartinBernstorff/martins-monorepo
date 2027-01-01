@@ -1,17 +1,16 @@
 # Composer
 
-Planned, not built yet. It replaces the centred dialogs for creating and editing tasks and columns, which hide the board. Board
-settings, creating a board and search stay dialogs.
-
 Tasks and columns are created and edited in the **composer**: a non-modal dialog docked at the bottom centre of the screen. The
 board behind it stays visible and usable.
 
 - **Layout:** about 500px wide, floating over the board without dimming or moving it. The title comes first, then a row
-  with the snooze, link and column, then the notes. For a column, it only has the title. On a phone, it is a bottom sheet,
+  with the snooze, link and column, then the notes. For a column, it has the title and place. On a phone, it is a bottom sheet,
   also without dimming.
 - **Context:** the task or column being edited is outlined, and scrolled into view if the composer would cover it. A new one
   shows as a dashed placeholder where it will land.
-- **Focus:** opening it puts the cursor in the title, or in the snooze field for S. Closing it returns focus to the board.
+- **Saving** sends only the fields you changed, because the task can move or change on the board while the composer is open. If the
+  task disappears, so does the composer.
+- **Focus:** opening it puts the cursor in the title, or in the snooze field for S. Closing it returns focus to where it was.
   Board, task and column hotkeys are off while focus is in the composer, so Tab doesn't move a task.
 - **Tab order:** title, snooze, link, column, notes, then the buttons, the same order as on screen. Shift+Tab goes back, and both
   wrap around inside the composer. On the column, the arrow keys or typing a name choose one. Enter saves from any
@@ -21,9 +20,11 @@ board behind it stays visible and usable.
   task is dropped.
 - There is only ever one composer. It sits above the focus overlay, and opening it from search closes the search.
 
-Confirmations, such as deleting, stay modal: they should interrupt.
+While it is open, toasts appear at the top, so they don't cover its buttons.
+
+Confirmations, such as deleting, stay modal: they should interrupt. Board settings, new boards and search are dialogs too.
 
 ## Hotkeys
 
-The keys that open it stay the same: C, Shift+C, E, S and Shift+E. Inside it, Enter saves, Escape cancels and Mod+Enter saves from
+C, Shift+C, E, S and Shift+E open it. Enter saves, Escape cancels, also when focus is on the board, and Mod+Enter saves from
 any field. In the notes, Enter adds a line.

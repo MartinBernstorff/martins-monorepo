@@ -36,7 +36,7 @@ function ActionToasts(): ReactElement {
   return (
     <HotkeysProvider scope={ACTION_TOAST_HOTKEY_SCOPE}>
       <Toast.Portal>
-        <Toast.Viewport className="fixed bottom-5 left-1/2 z-60 flex -translate-x-1/2 flex-col items-center gap-2">
+        <Toast.Viewport className="fixed bottom-5 left-1/2 z-60 flex -translate-x-1/2 flex-col items-center gap-2 [:root:has([data-docked-bottom])_&]:top-5 [:root:has([data-docked-bottom])_&]:bottom-auto">
           {toasts.map((toast) => {
             const action = toast.data?.action ?? null;
             return (
