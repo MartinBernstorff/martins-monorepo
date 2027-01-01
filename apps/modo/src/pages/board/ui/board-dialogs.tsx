@@ -127,13 +127,13 @@ export function SettingsDialog({
       <Field
         label="Open tasks without a link at"
         problem={parsedPattern.success ? undefined : "This is not a link that can be opened"}
-        hint="{title} becomes the task’s title. Empty: clicking edits the task"
+        hint="{id}, {title} and {filename} are filled in from the task. Empty: clicking edits the task"
       >
         {(control) => (
           <Input
             {...control}
             autoComplete="off"
-            placeholder="obsidian://open?vault=Notes&file={title}"
+            placeholder="obsidian://adv-uri?vault=Notes&uid={id}&filepath={filename}.md"
             value={urlPattern}
             onChange={(event) => {
               setUrlPattern(event.target.value);

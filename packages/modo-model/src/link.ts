@@ -2,14 +2,32 @@ import { z } from "zod";
 
 const UNSAFE_PROTOCOLS = new Set(["javascript:", "data:", "vbscript:"]);
 const SCHEME = /^[a-z][a-z\d+-]*:(?!\d)/iu;
-const TITLE_PLACEHOLDER = "{title}";
+const NOT_IN_FILENAMES = /[\s\p{Cc}*"\\/<>:|?#^[\]]+/gu;
+const LONGEST_FILENAME_IN_BYTES = 200;
+const EXAMPLE_TASK = { id: "00000000-0000-4000-8000-000000000000", title: "title" };
+
+type LinkedTask = { readonly id: string; readonly title: string };
 
 function isSafeUrl(text: string) {
   return URL.canParse(text) && !UNSAFE_PROTOCOLS.has(new URL(text).protocol);
 }
 
-function fillTitle(pattern: string, title: string) {
-  return pattern.replaceAll(TITLE_PLACEHOLDER, () => encodeURIComponent(title));
+function shorten(text: string) {
+  const { read } = new TextEncoder().encodeInto(text, new Uint8Array(LONGEST_FILENAME_IN_BYTES));
+  return text.slice(0, read);
+}
+
+function filenameOf(title: string) {
+  const allowed = title.replaceAll(NOT_IN_FILENAMES, " ").replace(/^[\s.]+/u, "");
+  const filename = shorten(allowed).replace(/[\s.]+$/u, "");
+  return filename === "" ? "Untitled" : filename;
+}
+
+function fillPattern(pattern: string, { id, title }: LinkedTask) {
+  return pattern
+    .replaceAll("{id}", () => encodeURIComponent(id))
+    .replaceAll("{title}", () => encodeURIComponent(title))
+    .replaceAll("{filename}", () => encodeURIComponent(filenameOf(title)));
 }
 
 export const TaskLinkSchema = z
@@ -23,7 +41,7 @@ export const UrlPatternSchema = z
   .string()
   .trim()
   .refine(
-    (pattern) => pattern === "" || isSafeUrl(fillTitle(pattern, "title")),
+    (pattern) => pattern === "" || isSafeUrl(fillPattern(pattern, EXAMPLE_TASK)),
     "This is not a link that can be opened",
   )
   .brand<"UrlPattern">();
@@ -35,11 +53,11 @@ export function withScheme(text: string) {
 }
 
 export function taskDestination(
-  task: { readonly title: string; readonly link: TaskLink | null },
+  task: LinkedTask & { readonly link: TaskLink | null },
   pattern: UrlPattern,
 ): TaskLink | null {
   if (task.link !== null) {
     return task.link;
   }
-  return TaskLinkSchema.safeParse(fillTitle(pattern, task.title)).data ?? null;
+  return TaskLinkSchema.safeParse(fillPattern(pattern, task)).data ?? null;
 }
