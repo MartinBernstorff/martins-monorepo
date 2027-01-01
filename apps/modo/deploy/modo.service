@@ -1,0 +1,14 @@
+[Unit]
+Description=Modo, a kanban board
+
+[Service]
+Environment=MODO_PORT=3791 MODO_DATABASE=%h/.local/share/modo-data/modo.sqlite
+ExecStart=@NODE@ %h/.local/share/modo/apps/modo/server/main.ts
+UMask=0077
+Restart=always
+RestartSec=5
+# How Node exits when Effect has shut everything down after SIGTERM.
+SuccessExitStatus=130
+
+[Install]
+WantedBy=default.target

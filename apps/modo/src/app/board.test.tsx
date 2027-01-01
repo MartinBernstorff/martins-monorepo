@@ -1,0 +1,301 @@
+import { createEvent, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { describe, expect, test } from "vitest";
+
+import { TaskLinkSchema, UrlPatternSchema } from "@martins-monorepo/modo-model";
+
+import { card, cardsIn, hover, inFuture, openApp } from "./testing.tsx";
+
+const selectedOption = () => screen.getByRole("option", { selected: true }).textContent;
+const hrefOf = (name: string) => screen.getByRole("link", { name }).getAttribute("href");
+
+describe("with the keyboard", () => {
+  test("C creates a task from typed text, at the bottom of the default column", async () => {
+    const app = await openApp();
+    await app.addTask("First");
+    await app.open();
+    await app.user.keyboard("c");
+    await app.user.type(await screen.findByLabelText("Title"), "Second");
+    await app.user.type(screen.getByLabelText("Link"), "example.com/a");
+    await app.user.type(screen.getByLabelText("Notes"), "one{Enter}two");
+    await app.user.keyboard("{Control>}{Enter}{/Control}");
+
+    await waitFor(() => {
+      expect(cardsIn("To do")).toStrictEqual(["First", "Second"]);
+    });
+    await waitFor(async () => {
+      expect(await app.stored("Second")).toMatchObject({
+        link: "https://example.com/a",
+        notes: "one\ntwo",
+        snoozedUntil: null,
+      });
+    });
+    expect(screen.queryByRole("dialog", { name: "New task" })).toBeNull();
+  });
+
+  test("Enter saves, and a task without a title is not saved", async () => {
+    const app = await openApp();
+    await app.open();
+    await app.user.keyboard("c");
+    await app.user.type(await screen.findByLabelText("Title"), "{Enter}");
+    expect(await screen.findByText("Give the task a title")).toBeDefined();
+    await app.user.type(screen.getByLabelText("Title"), "Now{Enter}");
+    await waitFor(() => {
+      expect(cardsIn("To do")).toStrictEqual(["Now"]);
+    });
+  });
+
+  test("S edits the snooze of a hovered task, and otherwise shows snoozed tasks", async () => {
+    const app = await openApp();
+    await app.addTask("Awake");
+    await app.addTask("Asleep", { snoozedUntil: inFuture(600) });
+    await app.open();
+    expect(cardsIn("To do")).toStrictEqual(["Awake"]);
+
+    await app.user.keyboard("s");
+    expect(cardsIn("To do")).toStrictEqual(["Awake", "Asleep"]);
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    hover(card("Awake"));
+    await app.user.keyboard("s");
+    const field = await screen.findByLabelText("Snooze until");
+    await waitFor(() => {
+      expect(document.activeElement).toBe(field);
+    });
+    await app.user.type(field, "nonsense", { initialSelectionStart: 0, initialSelectionEnd: 99 });
+    expect(screen.getByText(/Not a date/u)).toBeDefined();
+    await app.user.clear(field);
+    await app.user.type(field, "in 3 hours{Enter}");
+    await waitFor(async () => {
+      expect((await app.stored("Awake"))?.snoozedUntil).not.toBeNull();
+    });
+  });
+
+  test("Space snoozes until tomorrow, and back", async () => {
+    const app = await openApp();
+    await app.addTask("Later");
+    await app.open();
+    hover(card("Later"));
+    await app.user.keyboard(" ");
+    await waitFor(() => {
+      expect(cardsIn("To do")).toStrictEqual([]);
+    });
+    expect(screen.getByRole("button", { name: "Show snoozed tasks (1)" })).toBeDefined();
+    hover(null);
+    await app.user.keyboard("s");
+    hover(card("Later"));
+    await app.user.keyboard(" ");
+    await screen.findByRole("button", { name: "Show snoozed tasks (0)" });
+  });
+
+  test("Tab and A move a task, and the column hotkeys give way to the task's", async () => {
+    const app = await openApp();
+    await app.addTask("Card");
+    await app.open();
+    hover(card("Card"));
+    await app.user.keyboard("{Tab}");
+    await waitFor(() => {
+      expect(cardsIn("Doing")).toStrictEqual(["Card"]);
+    });
+    hover(card("Card"));
+    await app.user.keyboard("{Shift>}{Tab}{/Shift}");
+    await waitFor(() => {
+      expect(cardsIn("To do")).toStrictEqual(["Card"]);
+    });
+    hover(card("Card"));
+    await app.user.keyboard("{Shift>}d{/Shift}");
+    expect((await screen.findByRole("alertdialog")).textContent).toContain("Delete “Card”?");
+    await app.user.keyboard("{Escape}");
+    await waitFor(() => {
+      expect(screen.queryByRole("alertdialog")).toBeNull();
+    });
+    await app.user.keyboard("a");
+    await waitFor(async () => {
+      expect((await app.stored("Card"))?.columnId).toBe(app.columnId("Archive"));
+    });
+  });
+
+  test("W focuses one task at a time, and Escape leaves", async () => {
+    const app = await openApp();
+    await app.addTask("One");
+    await app.addTask("Two");
+    await app.open();
+    hover(card("One"));
+    await app.user.keyboard("w");
+    const overlay = await screen.findByRole("region", { name: "Focused task" });
+    expect(within(overlay).getByText("One")).toBeDefined();
+    await app.user.keyboard("{Escape}");
+    await waitFor(() => {
+      expect(screen.queryByRole("region", { name: "Focused task" })).toBeNull();
+    });
+    hover(card("Two"));
+    await app.user.keyboard("w");
+    await screen.findByRole("region", { name: "Focused task" });
+    await app.user.keyboard("a");
+    await waitFor(() => {
+      expect(screen.queryByRole("region", { name: "Focused task" })).toBeNull();
+    });
+  });
+
+  test("/ searches titles and notes of all tasks, and Shift+W focuses the selected one", async () => {
+    const app = await openApp();
+    const notes = (await app.addTask("Milk")).notes;
+    await app.addTask("Bread", { notes, snoozedUntil: inFuture(60) });
+    await app.addTask("Broom", { columnId: app.columnId("Doing") });
+    await app.open();
+    await app.user.keyboard("/");
+    await app.user.type(await screen.findByRole("combobox"), "br");
+    expect(screen.getAllByRole("option").map((option) => option.textContent)).toStrictEqual([
+      "Bread",
+      "Broom",
+    ]);
+    expect(selectedOption()).toBe("Bread");
+    await app.user.keyboard("{ArrowDown}");
+    expect(selectedOption()).toBe("Broom");
+    await app.user.keyboard("{Shift>}w{/Shift}");
+    const overlay = await screen.findByRole("region", { name: "Focused task" });
+    expect(within(overlay).getByText("Broom")).toBeDefined();
+  });
+});
+
+describe("undo", () => {
+  test("brings a deleted task back to its place, and redo deletes it again", async () => {
+    const app = await openApp();
+    await app.addTask("One");
+    await app.addTask("Two");
+    await app.addTask("Three");
+    await app.open();
+    hover(card("Two"));
+    await app.user.keyboard("{Shift>}d{/Shift}");
+    await screen.findByRole("alertdialog");
+    await app.user.keyboard("{Enter}");
+    await waitFor(() => {
+      expect(cardsIn("To do")).toStrictEqual(["One", "Three"]);
+    });
+    await app.user.keyboard("{Control>}z{/Control}");
+    await waitFor(() => {
+      expect(cardsIn("To do")).toStrictEqual(["One", "Two", "Three"]);
+    });
+    await app.user.keyboard("{Control>}{Shift>}z{/Shift}{/Control}");
+    await waitFor(async () => {
+      expect(await app.stored("Two")).toBeUndefined();
+    });
+  });
+
+  test("keeps what changed elsewhere, and says when nothing is left", async () => {
+    const app = await openApp();
+    const task = await app.addTask("Mine");
+    await app.open();
+    hover(card("Mine"));
+    await app.user.keyboard("{Tab}");
+    await waitFor(async () => {
+      expect((await app.stored("Mine"))?.columnId).toBe(app.columnId("Doing"));
+    });
+    const place = { columnId: app.columnId("Archive"), afterTaskId: null };
+    await app.run(app.store.changeTask(task.id, { place }));
+    app.notifyBrowsers();
+    await waitFor(() => {
+      expect(cardsIn("Doing")).toStrictEqual([]);
+    });
+    await app.user.keyboard("{Control>}z{/Control}");
+    expect(await screen.findByText(/Nothing to undo: it has changed since/u)).toBeDefined();
+    expect((await app.stored("Mine"))?.columnId).toBe(app.columnId("Archive"));
+  });
+
+  test("a change the server refuses is taken back", async () => {
+    const app = await openApp();
+    await app.addTask("Stay");
+    await app.open();
+    app.failWith("The disk is full");
+    hover(card("Stay"));
+    await app.user.keyboard("{Tab}");
+    expect(await screen.findByText(/The disk is full/u)).toBeDefined();
+    await waitFor(() => {
+      expect(cardsIn("To do")).toStrictEqual(["Stay"]);
+    });
+    app.failWith(null);
+    await app.user.keyboard("{Control>}z{/Control}");
+    expect(await screen.findByText("Nothing to undo")).toBeDefined();
+  });
+});
+
+test("shows what another browser changed, without a reload", async () => {
+  const app = await openApp();
+  await app.open();
+  await app.addTask("From my phone");
+  app.notifyBrowsers();
+  await waitFor(() => {
+    expect(cardsIn("To do")).toStrictEqual(["From my phone"]);
+  });
+});
+
+test("a snoozed task comes back by itself", async () => {
+  const app = await openApp();
+  await app.addTask("Soon", { snoozedUntil: inFuture(0.01) });
+  await app.open();
+  await waitFor(
+    () => {
+      expect(cardsIn("To do")).toStrictEqual(["Soon"]);
+    },
+    { timeout: 3000 },
+  );
+});
+
+test("dragging puts a card below the one it is dropped on", async () => {
+  const app = await openApp();
+  await app.addTask("One");
+  await app.addTask("Two");
+  await app.addTask("Three");
+  await app.open();
+  const dataTransfer = { setData: () => {}, effectAllowed: "" };
+  fireEvent.dragStart(card("One"), { dataTransfer });
+  const target = card("Two");
+  const over = createEvent.dragOver(target, { dataTransfer });
+  Object.defineProperty(over, "clientY", { value: 10 });
+  fireEvent(target, over);
+  fireEvent.drop(target, { dataTransfer });
+  await waitFor(() => {
+    expect(cardsIn("To do")).toStrictEqual(["Two", "One", "Three"]);
+  });
+});
+
+test("a card opens its link, or the board's pattern", async () => {
+  const app = await openApp();
+  await app.addTask("Linked", { link: TaskLinkSchema.parse("https://example.com/a") });
+  await app.addTask("A & B");
+  const urlPattern = UrlPatternSchema.parse("obsidian://open?file={title}");
+  for (const { id } of await app.run(app.store.boards)) {
+    // oxlint-disable-next-line no-await-in-loop -- there is only one board
+    await app.run(app.store.changeBoard(id, { urlPattern }));
+  }
+  await app.open();
+  expect(hrefOf("Linked")).toBe("https://example.com/a");
+  expect(hrefOf("A & B")).toBe("obsidian://open?file=A%20%26%20B");
+});
+
+test("deleting a column asks where its tasks go", async () => {
+  const app = await openApp();
+  await app.addTask("Card", { columnId: app.columnId("Doing") });
+  await app.open();
+  hover(screen.getByRole("region", { name: "Doing" }));
+  await app.user.keyboard("{Shift>}d{/Shift}");
+  const dialog = await screen.findByRole("dialog");
+  expect(within(dialog).getByText("Move its task to")).toBeDefined();
+  await app.user.click(within(dialog).getByRole("button", { name: "Delete" }));
+  await waitFor(() => {
+    expect(screen.queryByRole("region", { name: "Doing" })).toBeNull();
+  });
+  await waitFor(() => {
+    expect(cardsIn("To do")).toStrictEqual(["Card"]);
+  });
+});
+
+test("a new board opens with its own columns, and is remembered", async () => {
+  const app = await openApp();
+  await app.addTask("Old");
+  await app.open();
+  await app.user.keyboard("{Shift>}b{/Shift}");
+  await app.user.type(await screen.findByLabelText("Title"), "Home{Enter}");
+  await screen.findByRole("button", { name: "Board: Home" });
+  expect(cardsIn("To do")).toStrictEqual([]);
+  expect(localStorage.getItem("modo:last-board")).not.toBeNull();
+});

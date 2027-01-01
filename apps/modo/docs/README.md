@@ -1,0 +1,87 @@
+# modo
+
+A keyboard-driven kanban board for one person. It will sync its tasks with Linear and Todoist; so far it is the board alone.
+
+- `src/`: the web app. Everything is in `pages/board`: `model/actions.ts` makes every change, `model/history.ts` undoes it.
+- `server/`: a Node server written with [Effect](https://effect.website) 4, without a build step. It serves the API and the
+  built app from `dist/`.
+- `deploy/`: how it gets to nero, explained in [deploy.md](deploy.md).
+- [`packages/modo-model`](../../../packages/modo-model/docs/README.md): the schemas and logic that both sides share.
+
+## Run it
+
+`moon run modo:build modo:serve` serves everything at http://127.0.0.1:3791. For development, `moon run modo:dev` starts
+Vite, which passes `/api` on to the server.
+
+| Variable        | Default            | Meaning           |
+| --------------- | ------------------ | ----------------- |
+| `MODO_PORT`     | `3791`             | Port on localhost |
+| `MODO_DATABASE` | `modo.sqlite` here | Database file     |
+
+The server has no login and only listens on localhost. Put it behind something that decides who gets in, such as
+`tailscale serve`, and never expose it to the internet. This repository is public: never commit the database.
+
+## The board
+
+There can be several boards, each with its own columns. `/` opens the one you used last. One column gets new tasks and one is
+the archive; the settings choose them, and neither can be deleted.
+
+- **Opening a task** opens its link, or else the board's URL pattern with `{title}` replaced, or else the edit dialog.
+  `javascript:`, `data:` and `vbscript:` links are refused.
+- **Snoozed** tasks are hidden until their time, and then come back by themselves. A date without a time means 08:00. Times that
+  have passed are kept, because a cleared time would look like a change once tasks sync.
+- **Focus** shows one task on a dark overlay. There is one focused task across all boards. Archiving or snoozing it leaves
+  focus.
+- **Deleting** a task only marks its row. Deleting a board marks the board, and its columns and tasks disappear with it; only the
+  database can bring it back. Deleting a column really deletes it, after its tasks have moved.
+
+### Hotkeys
+
+Task and column hotkeys act on what is under the mouse, found with the CSS `:hover` state when the key is pressed
+(`pages/board/lib/hovered.ts`). When a task is hovered, they win over the board's. In focus they act on the focused task.
+Right-click, or long-press, a card or column title for the same actions.
+
+| Where  | Key                     | Action                                   |
+| ------ | ----------------------- | ---------------------------------------- |
+| board  | C, Shift+C              | New task, new column                     |
+| board  | B, Shift+B              | Switch board, new board                  |
+| board  | S                       | Show or hide snoozed tasks               |
+| board  | /                       | Search all boards                        |
+| board  | ,                       | Board settings                           |
+| board  | Mod+Z, Mod+Shift+Z      | Undo, redo                               |
+| task   | E, S                    | Edit, starting in the title or snooze    |
+| task   | Space                   | Snooze until tomorrow 08:00, or unsnooze |
+| task   | W                       | Focus                                    |
+| task   | A                       | Archive                                  |
+| task   | Tab, Shift+Tab          | Move to the next or previous column      |
+| task   | Shift+D                 | Delete                                   |
+| column | Shift+E, Shift+D        | Edit, delete                             |
+| focus  | F, W, Escape            | Leave focus                              |
+| dialog | Enter, Escape           | Save, cancel                             |
+| dialog | Mod+Enter               | Save, also from the notes                |
+| search | Enter, Shift+W, Shift+D | Edit, focus, delete the selected task    |
+
+### Undo
+
+Undo covers every change to a task, and a column's title and place. It lasts until the page is reloaded.
+
+An undo only reverts the fields that the change set, and only where the value is still the one it set, so it never overwrites
+what changed elsewhere. Undoing a move is a new move to the old place, which gets a new rank. `replaceRank` then corrects the
+ranks that older entries remember; without it, the undo before that would find the card "changed".
+
+## Server
+
+- `database.ts`: `Database`, the only access to SQLite. Each `write` is one transaction, and then tells the open browsers.
+  A transaction runs plain synchronous code, because an Effect could let another request in halfway.
+- `migrations.ts`: append to the list, and never edit an entry that has been deployed.
+- `store.ts`: `BoardStore`, every read and change. `rows.ts` holds its SQL.
+- `api.ts`, `live-updates.ts` and `static-files.ts`: the routes. `errors.ts` lists every way a request can fail.
+- `backups.ts`: a copy every day in `backups/` next to the database, of which 14 are kept. There is also one before each
+  migration, kept until you delete it.
+
+Cards are ordered by [fractional index](https://github.com/rocicorp/fractional-indexing), so a move writes one row. The browser
+sends the card to put it after, and the server picks the rank. "After" counts hidden and deleted cards too, which is why ranks
+are unique over all rows, and why an undone delete returns to its place.
+
+`GET /api/events` is a stream that only says that something changed; the browser then fetches everything again. The browser sends
+its changes one at a time, so a later change can't overtake the one it builds on.
