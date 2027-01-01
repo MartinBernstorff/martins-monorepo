@@ -89,7 +89,11 @@ export const startServer = Effect.fnUntraced(function* () {
       ),
     );
 
+  const request: typeof fetch = async (input, init) =>
+    await handler(new Request(input, init), services);
+
   return {
+    request,
     database: Context.get(services, Database),
     logged,
     root,
