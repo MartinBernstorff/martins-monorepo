@@ -5,6 +5,7 @@ A keyboard-driven kanban board for one person. It will sync its tasks with Linea
 - `src/`: the web app. Everything is in `pages/board`: `model/actions.ts` makes every change, `model/history.ts` undoes it.
 - `server/`: a Node server written with [Effect](https://effect.website) 4, without a build step. It serves the API and the
   built app from `dist/`.
+- `service-worker/`: keeps a copy of the built app in the browser; see [Opening fast](#opening-fast).
 - `deploy/`: how it gets to nero, explained in [deploy.md](deploy.md).
 - [composer.md](composer.md): how creating and editing tasks and columns works.
 - [`packages/modo-model`](../../../packages/modo-model/docs/README.md): the schemas and logic that both sides share.
@@ -66,6 +67,7 @@ Right-click, or long-press, a card or column title for the same actions.
 | board  | /                       | Search all boards                        |
 | board  | ,                       | Board settings                           |
 | board  | Mod+Z, Mod+Shift+Z      | Undo, redo                               |
+| toast  | Shift+R                 | Reload into the new version              |
 | task   | E, S                    | Edit, starting in the title or snooze    |
 | task   | Space                   | Snooze until tomorrow 08:00, or unsnooze |
 | task   | W                       | Focus                                    |
@@ -85,6 +87,21 @@ Undo covers every change to a task, and a column's title and place. It lasts unt
 An undo only reverts the fields that the change set, and only where the value is still the one it set, so it never overwrites
 what changed elsewhere. Undoing a move is a new move to the old place, which gets a new rank. `replaceRank` then corrects the
 ranks that older entries remember; without it, the undo before that would find the card "changed".
+
+## Opening fast
+
+Opening Modo needs no network, so it does not wait for nero.
+
+- **The app** comes from a copy that the service worker keeps (`service-worker/saved-app.ts`). The worker looks
+  for a new version when Modo opens, when you return to its window and every minute. It saves it only when all of it has
+  arrived. It saves what `index.html` names, so `vite.config.ts` makes the page name every chunk.
+- **A new version** reloads the page by itself if you haven't touched it since it opened, or for a minute, and no dialog is
+  open (`src/app/new-versions.ts`). Otherwise a toast offers to reload (Shift+R). A reload clears the undo history.
+- **The board** starts from what the server last sent, kept in `localStorage` (`pages/board/api/saved-rows.ts`), and is
+  replaced when the server answers. The header says so if that takes more than two seconds or fails. Changes still need the
+  server. Saved rows that no longer fit the schema are ignored.
+
+`modo:dev` has no service worker. To get rid of a bad copy, clear the site data in the browser.
 
 ## Server
 
