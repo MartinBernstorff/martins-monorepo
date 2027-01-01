@@ -5,6 +5,7 @@ On `main`, after the checks pass, CI publishes these to GitHub's container regis
 | Image                                    | Built from                                                   |
 | ---------------------------------------- | ------------------------------------------------------------ |
 | `ghcr.io/martinbernstorff/modo`          | [`apps/modo`](../apps/modo/docs/deploy.md)                   |
+| `ghcr.io/martinbernstorff/courses`       | [`apps/courses`](../apps/courses/docs/deploy.md)             |
 | `ghcr.io/martinbernstorff/anki-server`   | [`apps/anki-server`](../apps/anki-server/docs/README.md)     |
 | `ghcr.io/martinbernstorff/obsidian`      | [`apps/obsidian-sync`](../apps/obsidian-sync/docs/README.md) |
 | `ghcr.io/martinbernstorff/documator-cli` | [`crates/documator`](../crates/documator/docs/README.md)     |
