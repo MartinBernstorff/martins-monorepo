@@ -157,6 +157,8 @@ function Search({
   );
 }
 
+const isComposerClosed = () => document.querySelector("[data-docked-bottom]") === null;
+
 export function SearchDialog(props: SearchProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   return (
@@ -168,7 +170,12 @@ export function SearchDialog(props: SearchProps) {
         }
       }}
     >
-      <DialogPopup initialFocus={inputRef} showCloseButton={false} className="sm:max-w-xl">
+      <DialogPopup
+        initialFocus={inputRef}
+        finalFocus={isComposerClosed}
+        showCloseButton={false}
+        className="sm:max-w-xl"
+      >
         <HotkeysProvider
           scope="search"
           exclusive

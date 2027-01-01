@@ -1,4 +1,4 @@
-import { createEvent, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, createEvent, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, test } from "vitest";
 
 import { TaskLinkSchema, UrlPatternSchema } from "@martins-monorepo/modo-model";
@@ -7,6 +7,8 @@ import { card, cardsIn, hover, inFuture, openApp } from "./testing.tsx";
 
 const selectedOption = () => screen.getByRole("option", { selected: true }).textContent;
 const hrefOf = (name: string) => screen.getByRole("link", { name }).getAttribute("href");
+
+const focusedName = () => document.activeElement?.getAttribute("aria-label");
 
 describe("with the keyboard", () => {
   test("C creates a task from typed text, at the bottom of the default column", async () => {
@@ -154,6 +156,154 @@ describe("with the keyboard", () => {
     await app.user.keyboard("{Shift>}w{/Shift}");
     const overlay = await screen.findByRole("region", { name: "Focused task" });
     expect(within(overlay).getByText("Broom")).toBeDefined();
+  });
+});
+
+describe("the composer", () => {
+  test("Tab goes title, snooze, link, column, notes, buttons, and wraps both ways", async () => {
+    const app = await openApp();
+    await app.addTask("Card");
+    await app.open();
+    hover(card("Card"));
+    await app.user.keyboard("e");
+    await screen.findByRole("dialog", { name: "Edit task" });
+    expect(focusedName()).toBe("Title");
+    for (const name of ["Snooze until", "Link", "Column", "Notes"]) {
+      // oxlint-disable-next-line no-await-in-loop -- one key press after the other
+      await app.user.keyboard("{Tab}");
+      expect(focusedName()).toBe(name);
+    }
+    await app.user.keyboard("{Tab}");
+    expect(document.activeElement?.textContent).toContain("Cancel");
+    await app.user.keyboard("{Tab}");
+    expect(document.activeElement?.textContent).toContain("Save");
+    await app.user.keyboard("{Tab}");
+    expect(focusedName()).toBe("Title");
+    await app.user.keyboard("{Shift>}{Tab}{/Shift}");
+    expect(document.activeElement?.textContent).toContain("Save");
+    expect(cardsIn("To do")).toStrictEqual(["Card"]);
+  });
+
+  test("Enter on Cancel cancels", async () => {
+    const app = await openApp();
+    await app.addTask("Card");
+    await app.open();
+    hover(card("Card"));
+    await app.user.keyboard("e");
+    await app.user.type(await screen.findByLabelText("Title"), " changed");
+    screen.getByRole("button", { name: "Cancel" }).focus();
+    await app.user.keyboard("{Enter}");
+    expect(screen.queryByRole("dialog", { name: "Edit task" })).toBeNull();
+    expect(cardsIn("To do")).toStrictEqual(["Card"]);
+  });
+
+  test("Enter picks the highlighted column, and a second Enter saves", async () => {
+    const app = await openApp();
+    await app.addTask("Card");
+    await app.open();
+    hover(card("Card"));
+    await app.user.keyboard("e{Tab}{Tab}{Tab}doi");
+    await screen.findByRole("option", { name: "Doing" });
+    await app.user.keyboard("{Enter}");
+    expect(screen.getByRole("dialog", { name: "Edit task" })).toBeDefined();
+    await app.user.keyboard("{Enter}");
+    await waitFor(() => {
+      expect(cardsIn("Doing")).toStrictEqual(["Card"]);
+    });
+    expect(screen.queryByRole("dialog", { name: "Edit task" })).toBeNull();
+  });
+
+  test("Escape closes the column list first, and then the composer", async () => {
+    const app = await openApp();
+    await app.open();
+    await app.user.keyboard("c{Tab}{Tab}{Tab}doi");
+    await screen.findByRole("option", { name: "Doing" });
+    await app.user.keyboard("{Escape}");
+    await waitFor(() => {
+      expect(screen.queryByRole("option")).toBeNull();
+    });
+    expect(screen.getByRole("dialog", { name: "New task" })).toBeDefined();
+    await app.user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog", { name: "New task" })).toBeNull();
+  });
+
+  test("E on another task saves the current one, unless it can't be saved", async () => {
+    const app = await openApp();
+    await app.addTask("One");
+    await app.addTask("Two");
+    await app.open();
+    hover(card("One"));
+    await app.user.keyboard("e");
+    await app.user.type(await screen.findByLabelText("Title"), "!");
+    act(() => {
+      screen.getByLabelText("Title").blur();
+    });
+    hover(card("Two"));
+    await app.user.keyboard("e");
+    await waitFor(() => {
+      expect(screen.getByLabelText("Title")).toHaveProperty("value", "Two");
+    });
+    expect(cardsIn("To do")).toStrictEqual(["One!", "Two"]);
+
+    await app.user.clear(screen.getByLabelText("Title"));
+    act(() => {
+      screen.getByLabelText("Title").blur();
+    });
+    hover(card("One!"));
+    await app.user.keyboard("e");
+    expect(screen.getByText("Give the task a title")).toBeDefined();
+    expect(screen.getByLabelText("Title")).toHaveProperty("value", "");
+    expect(focusedName()).toBe("Title");
+  });
+
+  test("saving keeps a move made on the board while it was open", async () => {
+    const app = await openApp();
+    await app.addTask("Card");
+    await app.open();
+    hover(card("Card"));
+    await app.user.keyboard("e");
+    await app.user.type(await screen.findByLabelText("Title"), "!");
+    act(() => {
+      screen.getByLabelText("Title").blur();
+    });
+    await app.user.keyboard("{Tab}");
+    await waitFor(() => {
+      expect(cardsIn("Doing")).toStrictEqual(["Card"]);
+    });
+    await app.user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(async () => {
+      expect(await app.stored("Card!")).toMatchObject({ columnId: app.columnId("Doing") });
+    });
+  });
+
+  test("an untouched new task is dropped, and Escape closes from the board too", async () => {
+    const app = await openApp();
+    await app.addTask("Card");
+    await app.open();
+    await app.user.keyboard("c");
+    await screen.findByRole("dialog", { name: "New task" });
+    act(() => {
+      screen.getByLabelText("Title").blur();
+    });
+    hover(card("Card"));
+    await app.user.keyboard("e");
+    await screen.findByRole("dialog", { name: "Edit task" });
+    act(() => {
+      screen.getByLabelText("Title").blur();
+    });
+    await app.user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog", { name: "Edit task" })).toBeNull();
+    expect(cardsIn("To do")).toStrictEqual(["Card"]);
+  });
+
+  test("Shift+C creates a column after the last one", async () => {
+    const app = await openApp();
+    await app.open();
+    await app.user.keyboard("{Shift>}c{/Shift}");
+    await app.user.type(await screen.findByLabelText("Title"), "Waiting{Enter}");
+    await screen.findByRole("region", { name: "Waiting" });
+    const columns = screen.getAllByRole("list").map((list) => list.getAttribute("aria-label"));
+    expect(columns.at(-1)).toBe("Tasks in Waiting");
   });
 });
 

@@ -83,8 +83,10 @@ export function SelectCombobox<Value extends string>({
           setQuery("");
         }
       }}
-      onValueChange={(option) => {
-        if (option !== null) {
+      onValueChange={(option, details) => {
+        if (option === null) {
+          details.allowPropagation();
+        } else {
           onValueChange(option.value);
         }
       }}
