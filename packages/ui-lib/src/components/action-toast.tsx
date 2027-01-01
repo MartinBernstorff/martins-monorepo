@@ -53,6 +53,7 @@ function ActionToasts(): ReactElement {
                       hotkey={action.hotkey}
                       size="xs"
                       variant="secondary"
+                      className="bg-primary-foreground/15 text-primary-foreground hover:bg-primary-foreground/25 data-pressed:bg-primary-foreground/25 **:data-[slot=hotkey-hint]:bg-primary-foreground/15 **:data-[slot=hotkey-hint]:text-primary-foreground"
                       disabled={toast.transitionStatus === "ending"}
                       onClick={() => {
                         close(toast.id);

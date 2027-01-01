@@ -99,6 +99,27 @@
       "devDepsUsageOnProdDetection": {}
     },
     {
+      "path": "apps/modo",
+      "followMonorepoPackages": false,
+      "moduleBoundaries": [
+        {
+          "name": "apps/modo imports only itself and the exports of its workspace dependencies",
+          "pattern": "**/*",
+          "allow": [
+            "**/*",
+            "../../packages/modo-model/src/index.ts",
+            "../../packages/ui-lib/src/index.ts",
+            "../../packages/ui-lib/src/styles.css",
+            "../../packages/ui-lib/src/themes/honey.css"
+          ]
+        }
+      ],
+      "circularImportsDetection": {},
+      "unresolvedImportsDetection": {},
+      "missingNodeModulesDetection": {},
+      "devDepsUsageOnProdDetection": {}
+    },
+    {
       "path": "apps/recipe-swiper",
       "followMonorepoPackages": false,
       "moduleBoundaries": [
@@ -154,6 +175,21 @@
       "moduleBoundaries": [
         {
           "name": "packages/lint-rules imports only itself and the exports of its workspace dependencies",
+          "pattern": "**/*",
+          "allow": ["**/*"]
+        }
+      ],
+      "circularImportsDetection": {},
+      "unresolvedImportsDetection": {},
+      "missingNodeModulesDetection": {},
+      "devDepsUsageOnProdDetection": {}
+    },
+    {
+      "path": "packages/modo-model",
+      "followMonorepoPackages": false,
+      "moduleBoundaries": [
+        {
+          "name": "packages/modo-model imports only itself and the exports of its workspace dependencies",
           "pattern": "**/*",
           "allow": ["**/*"]
         }

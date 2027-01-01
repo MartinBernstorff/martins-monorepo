@@ -1,6 +1,7 @@
 import { HotkeysProvider } from "@tanstack/react-hotkeys";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import type { ReactNode } from "react";
 import { afterEach, expect, test, vi } from "vitest";
 
@@ -12,6 +13,27 @@ function onMac(ui: ReactNode) {
 
 function renderOnMac(ui: ReactNode) {
   return render(onMac(ui));
+}
+
+function Opener() {
+  const [isOpen, setIsOpen] = useState(false);
+  return (
+    <>
+      <HotkeyButton
+        hotkey="Mod+S"
+        onClick={() => {
+          setIsOpen(true);
+        }}
+      >
+        Open
+      </HotkeyButton>
+      {isOpen ? (
+        <HotkeysProvider scope="opened" exclusive>
+          Opened
+        </HotkeysProvider>
+      ) : undefined}
+    </>
+  );
 }
 
 function isPressed(button: HTMLElement) {
@@ -97,6 +119,18 @@ test("losing window focus mid-press releases the pressed state", async () => {
 
   await user.keyboard("{/s}{/Meta}");
   expect(onClick).toHaveBeenCalledOnce();
+});
+
+test("releases the pressed state when the click opened something that takes over the hotkeys", async () => {
+  const user = userEvent.setup();
+  renderOnMac(<Opener />);
+  const button = screen.getByRole("button", { name: "Open" });
+
+  await user.keyboard("{Meta>}{s>}");
+  expect(screen.getByText("Opened")).toBeDefined();
+  expect(isPressed(button)).toBe(true);
+  await user.keyboard("{/s}{/Meta}");
+  expect(isPressed(button)).toBe(false);
 });
 
 test("disabling the button mid-press releases the pressed state, also after re-enabling", async () => {

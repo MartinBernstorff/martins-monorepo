@@ -25,8 +25,10 @@ export function useHotkeyPress(hotkey: HotkeyChord, enabled: boolean) {
       setIsPressed(false);
     };
     window.addEventListener("blur", releasePress);
+    window.addEventListener("keyup", releasePress, { capture: true });
     return () => {
       window.removeEventListener("blur", releasePress);
+      window.removeEventListener("keyup", releasePress, { capture: true });
     };
   }, []);
 
@@ -37,13 +39,6 @@ export function useHotkeyPress(hotkey: HotkeyChord, enabled: boolean) {
       ref.current?.click();
     },
     { enabled, requireReset: true },
-  );
-  useHotkey(
-    hotkey,
-    () => {
-      setIsPressed(false);
-    },
-    { enabled, eventType: "keyup" },
   );
 
   return {

@@ -5,6 +5,10 @@ import { useId, useState } from "react";
 const SUBMIT_HOTKEY = "Mod+Enter";
 const NO_SUGGESTIONS: readonly string[] = [];
 
+function focusOnMount(input: HTMLInputElement | null) {
+  input?.focus();
+}
+
 export function InlineTextForm({
   label,
   initialValue,
@@ -40,9 +44,7 @@ export function InlineTextForm({
           aria-label={label}
           autoComplete="off"
           list={suggestions.length === 0 ? undefined : listId}
-          ref={(input) => {
-            input?.focus();
-          }}
+          ref={focusOnMount}
           className="w-72"
           value={value}
           aria-invalid={currentProblem === undefined ? undefined : true}
