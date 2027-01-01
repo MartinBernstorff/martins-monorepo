@@ -1,0 +1,7 @@
+# Only what the image needs, so that nothing else can end up in it.
+*
+!Cargo.toml
+!Cargo.lock
+!rust-toolchain.toml
+!crates
+**/target

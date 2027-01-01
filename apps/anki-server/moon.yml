@@ -1,0 +1,25 @@
+# Desktop Anki with an add-on in Python, as a container image. See docs/README.md.
+layer: "application"
+tags: ["image"]
+
+tasks:
+  # Builds the image and checks that it works. The workflow publishes it.
+  image:
+    command: "bash scripts/check-image.sh"
+    toolchains: ["system"]
+    inputs:
+      - "Dockerfile"
+      - "addon/**/*"
+      - "image/**/*"
+      - "scripts/**/*"
+    options:
+      cache: false
+      mutex: "docker"
+      # After the other projects' tests, because a build slows them down.
+      priority: "low"
+
+  full:
+    deps:
+      - "~:image"
+    options:
+      runInCI: false

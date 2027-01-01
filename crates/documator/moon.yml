@@ -1,3 +1,17 @@
 language: "rust"
 layer: "application"
 tags: ["crate"]
+
+tasks:
+  # Builds the image and checks that it works. The workflow publishes it.
+  image:
+    command: "bash crates/documator/scripts/check-image.sh"
+    toolchains: ["system"]
+    inputs:
+      - "@group(crate)"
+    options:
+      runFromWorkspaceRoot: true
+      cache: false
+      mutex: "docker"
+      # After the other projects' tests, because a build slows them down.
+      priority: "low"

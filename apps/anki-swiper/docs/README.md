@@ -9,8 +9,7 @@ running inside desktop Anki on your Mac, reached from the phone over HTTPS throu
 the button intervals, and reports each answer back. It does not use AnkiWeb and does not
 work offline.
 
-Instead of the Mac, Anki can run headless on a server. Mine is the `anki` service in the private
-`infra` repository, which also holds the server add-on. The steps below are for a Mac.
+Instead of the Mac, Anki can run headless on a server, with [anki-server](../../anki-server/docs/README.md). The steps below are for a Mac.
 
 ## Requirements
 
