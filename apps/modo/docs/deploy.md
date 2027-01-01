@@ -17,7 +17,7 @@ The database and its copies are in a folder on nero, and only there. On nero:
 
 ```sh
 kubectl() { sudo k3s kubectl "$@"; }
-kubectl -n flux-system patch kustomization cluster --type merge -p '{"spec": {"suspend": true}}' # or Flux starts Modo again
+kubectl -n flux-system patch kustomization modo --type merge -p '{"spec": {"suspend": true}}' # or Flux starts Modo again
 kubectl -n modo scale deployment modo --replicas 0
 kubectl -n modo wait --for=delete pod -l app.kubernetes.io/name=modo
 sudo -i # the folder is only for root
@@ -26,7 +26,7 @@ mkdir replaced && mv modo.sqlite* replaced/
 cp --preserve=ownership backups/daily-<date>.sqlite modo.sqlite
 exit
 kubectl -n modo scale deployment modo --replicas 1
-kubectl -n flux-system patch kustomization cluster --type merge -p '{"spec": {"suspend": false}}'
+kubectl -n flux-system patch kustomization modo --type merge -p '{"spec": {"suspend": false}}'
 ```
 
 SQLite keeps the newest changes in `modo.sqlite-wal`, so always move or copy that file together with `modo.sqlite`.

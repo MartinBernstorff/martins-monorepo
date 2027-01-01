@@ -38,7 +38,7 @@ const app = Layer.unwrap(
 );
 
 const server = NodeHttpServer.layerConfig(createServer, {
-  host: Config.succeed("127.0.0.1"),
+  host: Config.String("COURSES_LISTEN").pipe(Config.withDefault("127.0.0.1")),
   port: Config.Port("COURSES_PORT").pipe(Config.withDefault(3790)),
   gracefulShutdownTimeout: Config.succeed("2 seconds"),
 });

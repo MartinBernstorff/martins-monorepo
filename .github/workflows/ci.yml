@@ -103,6 +103,10 @@ jobs:
             dockerfile: apps/modo/Dockerfile
             context: .
             files: package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json apps/modo packages
+          - name: courses
+            dockerfile: apps/courses/Dockerfile
+            context: .
+            files: package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json apps/courses packages
           - name: anki-server
             dockerfile: apps/anki-server/Dockerfile
             context: apps/anki-server

@@ -19,7 +19,8 @@ Clone the courses first: `git clone git@github.com:MartinBernstorff/courses-data
 
 | Variable         | Default           | Meaning                            |
 | ---------------- | ----------------- | ---------------------------------- |
-| `COURSES_PORT`   | `3790`            | Port on localhost                  |
+| `COURSES_PORT`   | `3790`            | Port to listen on                  |
+| `COURSES_LISTEN` | `127.0.0.1`       | Address to listen on               |
 | `COURSES_DIR`    | `courses/` here   | Folder with the courses            |
 | `COURSES_SYNC`   | `false`           | Commit and push every change       |
 | `COURSES_CLAUDE` | `claude`          | Path of the Claude Code executable |
@@ -38,7 +39,7 @@ Clone the courses first: `git clone git@github.com:MartinBernstorff/courses-data
 The schemas in `course-format` stay zod, because the web app uses them too. `decode.ts` turns their failures into
 Effect errors.
 
-The server has no login and only listens on localhost. Put it behind something that decides who gets in, such as
+The server has no login, and only listens on localhost unless you set `COURSES_LISTEN`. Put it behind something that decides who gets in, such as
 `tailscale serve`. Never expose it to the internet: anyone who can open it can use your Claude plan.
 
 ## Data

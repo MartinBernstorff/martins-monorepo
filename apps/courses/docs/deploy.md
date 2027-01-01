@@ -14,6 +14,13 @@ A deploy (`deploy/deploy.sh`, then `deploy/on-nero.sh` on nero):
 
 To roll back, revert the commit on `main`.
 
+## The image
+
+CI also publishes an [image](../../../docs/images.md) that will replace this. `courses:image` builds it and checks that it
+starts, and commits and pushes what changes. It does not contain Claude Code, which is not open source. Whatever runs the
+image must provide it, and set `COURSES_CLAUDE` to its path and `CLAUDE_CODE_OAUTH_TOKEN` to a token from
+`claude setup-token`.
+
 ## Courses on nero
 
 `~/.local/share/courses` on nero is a checkout of this repository, and each deploy resets it. The courses are separate: a
