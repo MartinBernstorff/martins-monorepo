@@ -1,0 +1,63 @@
+# The infra repository has the rest: the namespace, its network policy, the volume and the tailnet address.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: modo
+spec:
+  replicas: 1
+  # Two servers cannot share the database.
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app.kubernetes.io/name: modo }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: modo }
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: modo
+          image: ghcr.io/martinbernstorff/modo:IMAGE_TAG # replaced when CI publishes this
+          ports:
+            - { name: http, containerPort: 3791 }
+          startupProbe:
+            httpGet: { path: /api/boards, port: http }
+            periodSeconds: 2
+            failureThreshold: 30
+          readinessProbe:
+            httpGet: { path: /api/boards, port: http }
+          livenessProbe:
+            httpGet: { path: /api/boards, port: http }
+            periodSeconds: 30
+            timeoutSeconds: 10
+          resources:
+            requests: { cpu: 20m, memory: 100Mi }
+            limits: { memory: 400Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          volumeMounts:
+            - { name: data, mountPath: /data }
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: data
+          persistentVolumeClaim: { claimName: modo-data }
+        - name: tmp
+          emptyDir: { sizeLimit: 100Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: modo
+spec:
+  # Only listens on the server's localhost. `tailscale serve` opens it to the tailnet on port 3791.
+  type: NodePort
+  selector: { app.kubernetes.io/name: modo }
+  ports:
+    - { name: http, port: 3791, targetPort: http, nodePort: 30791 }

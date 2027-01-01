@@ -16,12 +16,14 @@ A keyboard-driven kanban board for one person. It will sync its tasks with Linea
 `moon run modo:build modo:serve` serves everything at http://127.0.0.1:3791. For development, `moon run modo:dev` starts
 Vite, which passes `/api` on to the server.
 
-| Variable        | Default            | Meaning           |
-| --------------- | ------------------ | ----------------- |
-| `MODO_PORT`     | `3791`             | Port on localhost |
-| `MODO_DATABASE` | `modo.sqlite` here | Database file     |
+| Variable        | Default            | Meaning              |
+| --------------- | ------------------ | -------------------- |
+| `MODO_PORT`     | `3791`             | Port                 |
+| `MODO_LISTEN`   | `127.0.0.1`        | Address to listen on |
+| `MODO_DATABASE` | `modo.sqlite` here | Database file        |
 
-The server has no login and only listens on localhost. Put it behind something that decides who gets in, such as
+The server has no login, so it only listens on localhost. Its container listens on every address, and relies on Kubernetes
+to keep others out. Put it behind something that decides who gets in, such as
 `tailscale serve`, and never expose it to the internet. This repository is public: never commit the database.
 
 ## The board

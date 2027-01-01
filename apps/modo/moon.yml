@@ -71,6 +71,25 @@ tasks:
     options:
       cache: false
 
+  # Builds the container image and checks that it works; see docs/image.md. The workflow publishes it.
+  image:
+    command: "bash deploy/check-image.sh"
+    # Not at the same time, because the build slows the tests down until they time out.
+    deps:
+      - "~:full"
+    inputs:
+      - "Dockerfile"
+      - "Dockerfile.dockerignore"
+      - "deploy/check-image.sh"
+      - "@group(sources)"
+      - "@group(configs)"
+      - "/package.json"
+      - "/pnpm-lock.yaml"
+      - "/pnpm-workspace.yaml"
+      - "/.prototools"
+    options:
+      cache: false
+
   # Serves the API and the built app. Settings are in docs/README.md.
   serve:
     command: "node server/main.ts"
