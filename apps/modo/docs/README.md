@@ -6,6 +6,7 @@ A keyboard-driven kanban board for one person. It will sync its tasks with Linea
 - `server/`: a Node server written with [Effect](https://effect.website) 4, without a build step. It serves the API and the
   built app from `dist/`.
 - `deploy/`: how it gets to nero, explained in [deploy.md](deploy.md).
+- [composer.md](composer.md): the planned replacement for the create and edit dialogs.
 - [`packages/modo-model`](../../../packages/modo-model/docs/README.md): the schemas and logic that both sides share.
 
 ## Run it
