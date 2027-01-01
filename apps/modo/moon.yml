@@ -15,6 +15,7 @@ fileGroups:
     - "server/**/*"
     - "service-worker/**/*"
     - "public/**/*"
+    - "cli/**/*"
     - "index.html"
     # Imported as TypeScript source, so their sources are inputs here.
     - "/packages/modo-model/src/**/*"
@@ -23,6 +24,7 @@ fileGroups:
     - "package.json"
     - "tsconfig.json"
     - "vite.config.ts"
+    - "vite.cli.config.ts"
     - "vitest.setup.ts"
     - "steiger.config.ts"
     - "/tsconfig.base.json"
@@ -74,6 +76,24 @@ tasks:
     command: "node server/main.ts"
     preset: "server"
 
+  # One file, so that the installed CLI works without this checkout.
+  build-cli:
+    command: "vite build --config vite.cli.config.ts"
+    inputs:
+      - "@group(sources)"
+      - "@group(configs)"
+    outputs:
+      - "dist-cli"
+
+  # Puts `modo` in ~/.local/bin and its skill where agents look. Run it again after a change.
+  install-cli:
+    command: "bash cli/install.sh"
+    deps:
+      - "~:build-cli"
+    options:
+      cache: false
+      runInCI: false
+
   # Vite proxies /api to `serve`.
   dev:
     command: "vite"
@@ -94,4 +114,5 @@ tasks:
       - "~:typecheck"
       - "~:test"
       - "~:build"
+      - "~:build-cli"
       - "~:fsd"

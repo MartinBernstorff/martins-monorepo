@@ -15,26 +15,34 @@ import { z } from "zod";
 
 const FailureSchema = z.object({ message: z.string() });
 
-async function send(method: "GET" | "POST" | "PATCH" | "DELETE", path: string, body: unknown = {}) {
-  const response = await fetch(`/api${path}`, {
-    method,
-    ...(method === "GET"
-      ? {}
-      : { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }),
-  });
-  if (!response.ok) {
-    const failure = FailureSchema.safeParse(await response.json().catch(() => null));
-    throw new Error(failure.data?.message ?? `The server answered ${response.status}`);
-  }
-  return response;
-}
+type Method = "GET" | "POST" | "PATCH" | "DELETE";
+
+const createSend =
+  (origin: string, request: typeof fetch) =>
+  async (method: Method, path: string, body: unknown = {}) => {
+    const response = await request(`${origin}/api${path}`, {
+      method,
+      ...(method === "GET"
+        ? {}
+        : { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }),
+    });
+    if (!response.ok) {
+      const failure = FailureSchema.safeParse(await response.json().catch(() => null));
+      throw new Error(failure.data?.message ?? `The server answered ${response.status}`);
+    }
+    return response;
+  };
 
 async function receive<S extends z.ZodType>(schema: S, request: Promise<Response>) {
   const response = await request;
   return schema.parse(await response.json());
 }
 
-export function createModoApi() {
+export function createModoApi(
+  origin = "",
+  request: typeof fetch = async (...args) => await fetch(...args),
+) {
+  const send = createSend(origin, request);
   return {
     boards: async () => await receive(z.array(BoardSchema), send("GET", "/boards")),
     columns: async () => await receive(z.array(ColumnSchema), send("GET", "/columns")),

@@ -54,7 +54,7 @@ export default defineConfig({
         test: {
           name: "server",
           environment: "node",
-          include: ["{server,service-worker}/**/*.test.ts"],
+          include: ["{server,service-worker,cli}/**/*.test.ts"],
         },
       },
     ],
