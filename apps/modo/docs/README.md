@@ -38,6 +38,8 @@ the archive; the settings choose them, and neither can be deleted.
 - **Search** is a bar at the bottom that filters the board: tasks that don't match are hidden, and matches are shown even when
   they are snoozed or in a collapsed column. The selected match is outlined. The bar only counts matches on other boards. The
   board stays usable: its hotkeys are off while you type in the bar, and work again once you click the board.
+- **Cards fade** in and out when they are added, moved, snoozed or deleted (`ui/task-row.tsx`). A card that is fading out takes no
+  space and ignores the mouse and hotkeys, so the next card is under the mouse at once. Filtering by search is instant.
 - **Deleting** a task only marks its row. Deleting a board marks the board, and its columns and tasks disappear with it; only the
   database can bring it back. Deleting a column really deletes it, after its tasks have moved.
 

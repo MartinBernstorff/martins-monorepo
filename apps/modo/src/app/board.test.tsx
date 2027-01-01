@@ -11,6 +11,7 @@ import {
 import { card, cardsIn, hover, inFuture, openApp } from "./testing.tsx";
 
 const selectedCard = () => screen.getByRole("listitem", { current: true }).textContent;
+const opacity = (element: Element) => Number(getComputedStyle(element).opacity);
 const withNotes = (notes: string) => TaskSchema.shape.notes.parse(notes);
 const hrefOf = (name: string) => screen.getByRole("link", { name }).getAttribute("href");
 
@@ -474,14 +475,36 @@ test("dragging puts a card below the one it is dropped on", async () => {
   await app.addTask("Three");
   await app.open();
   const dataTransfer = { setData: () => {}, effectAllowed: "" };
-  fireEvent.dragStart(card("One"), { dataTransfer });
-  const target = card("Two");
+  fireEvent.dragStart(screen.getByText("One"), { dataTransfer });
+  const target = screen.getByText("Two");
   const over = createEvent.dragOver(target, { dataTransfer });
   Object.defineProperty(over, "clientY", { value: 10 });
   fireEvent(target, over);
   fireEvent.drop(target, { dataTransfer });
   await waitFor(() => {
     expect(cardsIn("To do")).toStrictEqual(["Two", "One", "Three"]);
+  });
+});
+
+test("a card that leaves its column fades out, and can't be used meanwhile", async () => {
+  const app = await openApp();
+  await app.addTask("One");
+  await app.open();
+  const leaving = card("One");
+  expect(opacity(leaving)).toBe(1);
+
+  hover(leaving);
+  await app.user.keyboard("{Tab}");
+  await waitFor(() => {
+    expect(leaving.getAttribute("aria-hidden")).toBe("true");
+  });
+  expect(leaving.isConnected).toBe(true);
+  expect(leaving.matches("[data-task-id]")).toBe(false);
+  expect(opacity(card("One"))).toBeLessThan(1);
+
+  await waitFor(() => {
+    expect(leaving.isConnected).toBe(false);
+    expect(opacity(card("One"))).toBe(1);
   });
 });
 
