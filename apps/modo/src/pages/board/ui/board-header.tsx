@@ -12,6 +12,9 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 
+import type { BoardCollections } from "../api/collections.ts";
+import { FreshnessNotice } from "./freshness-notice.tsx";
+
 const NEW_BOARD = "new";
 
 export type HeaderDialog = "task" | "column" | "search" | "settings" | "board";
@@ -21,6 +24,7 @@ export function BoardHeader({
   boards,
   snoozedCount,
   showsSnoozed,
+  freshness,
   onToggleSnoozed,
   onOpen,
   onOpenBoard,
@@ -29,6 +33,7 @@ export function BoardHeader({
   boards: readonly Board[];
   snoozedCount: number;
   showsSnoozed: boolean;
+  freshness: BoardCollections["freshness"];
   onToggleSnoozed: () => void;
   onOpen: (dialog: HeaderDialog) => void;
   onOpenBoard: (id: BoardId) => void;
@@ -54,6 +59,7 @@ export function BoardHeader({
           <ChevronsUpDownIcon />
         </HotkeyButton>
       </h1>
+      <FreshnessNotice freshness={freshness} />
       <PickerPopover
         open={switcher !== null}
         onOpenChange={(isOpen) => {

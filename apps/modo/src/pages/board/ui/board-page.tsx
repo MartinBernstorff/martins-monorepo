@@ -53,8 +53,14 @@ function LoadedBoard({
   columns,
   tasks,
   actions,
+  freshness,
   onOpenBoard,
-}: Contents & { board: Board; actions: BoardActions; onOpenBoard: (id: BoardId) => void }) {
+}: Contents & {
+  board: Board;
+  actions: BoardActions;
+  freshness: BoardCollections["freshness"];
+  onOpenBoard: (id: BoardId) => void;
+}) {
   const [dialog, setDialog] = useState<OpenDialog | null>(null);
   const [composer, setComposer] = useState<OpenComposer | null>(null);
   const [composerKey, setComposerKey] = useState(0);
@@ -182,6 +188,7 @@ function LoadedBoard({
         boards={boards}
         snoozedCount={ownTasks.filter((task) => isSnoozed(task, now)).length}
         showsSnoozed={showsSnoozed}
+        freshness={freshness}
         onToggleSnoozed={() => {
           setShowsSnoozed(!showsSnoozed);
         }}
@@ -400,6 +407,7 @@ export function BoardPage({
       columns={columns.data}
       tasks={tasks.data}
       actions={actions}
+      freshness={collections.freshness}
       onOpenBoard={(id) => {
         rememberBoard(id);
         onOpenBoard(id);

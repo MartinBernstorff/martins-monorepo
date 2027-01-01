@@ -14,6 +14,7 @@ it.layer(NodeHttpServer.layerTest)("the built app", (test) => {
       yield* fs.makeDirectory(paths.join(root, "assets"));
       yield* fs.writeFileString(paths.join(root, "index.html"), "the page");
       yield* fs.writeFileString(paths.join(root, "assets", "app.js"), "the script");
+      yield* fs.writeFileString(paths.join(root, "service-worker.js"), "the worker");
       yield* Layer.build(HttpRouter.serve(staticFiles(root), { disableLogger: true }));
 
       const get = Effect.fnUntraced(function* (url: string) {
@@ -26,6 +27,10 @@ it.layer(NodeHttpServer.layerTest)("the built app", (test) => {
       expect(yield* get("/")).toMatchObject(page);
       expect(yield* get("/flow/kinds")).toMatchObject(page);
       expect((yield* get("/")).type).toContain("text/html");
+
+      const worker = yield* get("/service-worker.js");
+      expect(worker).toMatchObject({ status: 200, cache: "no-cache", text: "the worker" });
+      expect(worker.type).toContain("javascript");
 
       const script = yield* get("/assets/app.js");
       expect(script).toMatchObject({ status: 200, text: "the script" });

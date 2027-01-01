@@ -13,6 +13,8 @@ fileGroups:
   sources:
     - "src/**/*"
     - "server/**/*"
+    - "service-worker/**/*"
+    - "public/**/*"
     - "index.html"
     # Imported as TypeScript source, so their sources are inputs here.
     - "/packages/modo-model/src/**/*"
@@ -27,7 +29,7 @@ fileGroups:
 
 tasks:
   typecheck:
-    command: "tsgo -p tsconfig.json"
+    script: "tsgo -p tsconfig.json && tsgo -p service-worker/tsconfig.json"
     inputs:
       - "@group(sources)"
       - "@group(configs)"
