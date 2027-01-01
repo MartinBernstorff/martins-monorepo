@@ -36,7 +36,7 @@ function ActionToasts(): ReactElement {
   return (
     <HotkeysProvider scope={ACTION_TOAST_HOTKEY_SCOPE}>
       <Toast.Portal>
-        <Toast.Viewport className="fixed bottom-5 left-1/2 z-60 flex -translate-x-1/2 flex-col items-center gap-2 [:root:has([data-docked-bottom])_&]:top-5 [:root:has([data-docked-bottom])_&]:bottom-auto">
+        <Toast.Viewport className="fixed bottom-5 left-1/2 z-60 grid -translate-x-1/2 items-end justify-items-center [:root:has([data-docked-bottom])_&]:top-5 [:root:has([data-docked-bottom])_&]:bottom-auto [:root:has([data-docked-bottom])_&]:items-start">
           {toasts.map((toast) => {
             const action = toast.data?.action ?? null;
             return (
@@ -44,7 +44,7 @@ function ActionToasts(): ReactElement {
                 key={toast.id}
                 toast={toast}
                 swipeDirection="down"
-                className="flex items-center gap-3 rounded-lg bg-primary px-3.5 py-2 text-sm text-primary-foreground shadow-lg/10 transition-opacity data-ending-style:opacity-0 data-starting-style:opacity-0"
+                className="col-start-1 row-start-1 flex items-center gap-3 rounded-lg bg-primary px-3.5 py-2 text-sm text-primary-foreground shadow-lg/10 transition-opacity data-ending-style:pointer-events-none data-ending-style:opacity-0 data-starting-style:opacity-0"
               >
                 <Toast.Content className="flex items-center gap-3">
                   <Toast.Title data-slot="toast-title" />
