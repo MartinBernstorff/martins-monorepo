@@ -10,6 +10,7 @@ export const VIEWS = [
   { to: "/review", label: "Review", hotkey: "4" },
   { to: "/compare", label: "Compare", hotkey: "5" },
   { to: "/inputs", label: "Inputs", hotkey: "6" },
+  { to: "/savings", label: "Savings", hotkey: "7" },
 ] as const satisfies readonly {
   to: string;
   label: string;

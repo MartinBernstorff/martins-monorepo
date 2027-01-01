@@ -3,6 +3,7 @@ import { useState } from "react";
 import type { PointerEvent } from "react";
 
 import type { IsoDate } from "../../../entities/budget/index.ts";
+import { formatShort, niceStep } from "../../../shared/lib/chart-scale.ts";
 import { isInRange, monthRangeBetween } from "../model/history.ts";
 import type { MonthRange, monthlyHistory } from "../model/history.ts";
 import type { AccountSeries } from "./account-series.ts";
@@ -21,22 +22,6 @@ const monthFormat = new Intl.DateTimeFormat("en-GB", { month: "short", timeZone:
 
 export function monthLabel(start: IsoDate) {
   return `${monthFormat.format(new Date(start))} ’${start.slice(2, 4)}`;
-}
-
-function niceStep(raw: number) {
-  const power = 10 ** Math.floor(Math.log10(raw || 1));
-  return [1, 2, 2.5, 5, 10].map((multiple) => multiple * power).find((step) => step >= raw) ?? raw;
-}
-
-function formatShort(value: number) {
-  const magnitude = Math.abs(value);
-  const text =
-    magnitude >= 1e6
-      ? `${(magnitude / 1e6).toLocaleString("da-DK", { maximumFractionDigits: 2 })} mio.`
-      : magnitude >= 1e3
-        ? `${Math.round(magnitude / 1e3)}k`
-        : `${Math.round(magnitude)}`;
-  return `${value < 0 ? "−" : ""}${text}`;
 }
 
 type History = ReturnType<typeof monthlyHistory>;
