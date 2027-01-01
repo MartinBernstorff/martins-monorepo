@@ -19,14 +19,14 @@ import {
   useIsMobile,
 } from "@martins-monorepo/ui-lib";
 import { ChevronsLeftRightIcon, ChevronsRightLeftIcon, PencilIcon } from "lucide-react";
+import { AnimatePresence } from "motion/react";
 import type { DragEvent } from "react";
 
+import { scrollIntoView } from "../lib/scroll-into-view.ts";
 import { cardsIn } from "../model/history.ts";
-import { TaskCard } from "./task-card.tsx";
 import type { TaskActionId } from "./task-actions.ts";
 import type { TaskDraft } from "./task-composer.tsx";
-
-const OUTLINED_CARD = "outline-2 outline-primary outline-offset-1";
+import { TaskRow } from "./task-row.tsx";
 
 export type Composing = {
   isOpen: boolean;
@@ -36,10 +36,6 @@ export type Composing = {
 };
 export type Drag = { task: Task; over: Place | null };
 export type ColumnActionId = "edit" | "delete" | "toggle";
-
-const scrollIntoView = (element: HTMLElement | null) => {
-  element?.scrollIntoView({ block: "nearest", inline: "nearest" });
-};
 
 export function ColumnPlaceholder({ title }: { title: string }) {
   return (
@@ -215,49 +211,43 @@ export function BoardColumn({
         <ul
           aria-label={`Tasks in ${column.title}`}
           className={cn(
-            "flex flex-col px-2 pb-3 md:min-h-0 md:flex-1 md:overflow-y-auto",
+            "relative flex flex-col px-2 pb-3 md:min-h-0 md:flex-1 md:overflow-y-auto",
             (composing.isOpen || isSearching) && "md:pb-80",
           )}
         >
-          {visibleTasks.map((task) => (
-            <li
-              key={task.id}
-              ref={isOutlined(task) ? scrollIntoView : undefined}
-              aria-current={task.id === selectedId ? "true" : undefined}
-              data-task-id={task.id}
-              draggable={!isMobile}
-              className={cn(
-                "relative scroll-mb-80 py-1",
-                drag?.task.id === task.id && "opacity-40",
-                before?.id === task.id &&
-                  "before:absolute before:inset-x-0 before:-top-px before:h-0.5 before:rounded-full before:bg-ring",
-              )}
-              onDragStart={(event) => {
-                event.dataTransfer.effectAllowed = "move";
-                event.dataTransfer.setData("text/plain", task.title);
-                onDrag({ task, over: null });
-              }}
-              onDragEnd={() => {
-                onDrag(null);
-              }}
-              onDragOver={(event) => {
-                if (drag?.task.id === task.id) {
-                  return;
-                }
-                const { top, height } = event.currentTarget.getBoundingClientRect();
-                const isUpperHalf = event.clientY < top + height / 2;
-                dragOver(event, isUpperHalf ? idBefore(others, task.rank) : task.id);
-              }}
-            >
-              <TaskCard
+          <AnimatePresence initial={false} mode="popLayout">
+            {visibleTasks.map((task) => (
+              <TaskRow
+                key={task.id}
                 task={task}
                 urlPattern={urlPattern}
                 now={now}
-                className={isOutlined(task) ? OUTLINED_CARD : undefined}
+                isDraggable={!isMobile}
+                isDragged={drag?.task.id === task.id}
+                isDropTarget={before?.id === task.id}
+                isOutlined={isOutlined(task)}
+                isSelected={task.id === selectedId}
+                isInstant={isSearching}
+                onDragStart={(event) => {
+                  event.dataTransfer.effectAllowed = "move";
+                  event.dataTransfer.setData("text/plain", task.title);
+                  onDrag({ task, over: null });
+                }}
+                onDragEnd={() => {
+                  onDrag(null);
+                }}
+                onDragOver={(event) => {
+                  if (drag?.task.id === task.id) {
+                    return;
+                  }
+                  const { top, height } = event.currentTarget.getBoundingClientRect();
+                  const isUpperHalf = event.clientY < top + height / 2;
+                  dragOver(event, isUpperHalf ? idBefore(others, task.rank) : task.id);
+                }}
                 onAction={onTaskAction}
               />
-            </li>
-          ))}
+            ))}
+          </AnimatePresence>
           {composing.draft?.columnId === column.id ? (
             <li
               key={`draft-${column.id}`}
