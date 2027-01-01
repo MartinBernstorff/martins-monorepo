@@ -1,5 +1,8 @@
 import { derivedBudgetChanges, inputsById } from "../model/derivation.ts";
 import {
+  AssetSchema,
+  AssetDepositSchema,
+  AssetValueSchema,
   AccountSchema,
   BudgetLineSchema,
   CategorySchema,
@@ -474,6 +477,80 @@ function isoDate(date: Date) {
   return `${date.getFullYear()}-${month}-${day}`;
 }
 
+const SAMPLE_ASSETS = [
+  {
+    id: "aktier",
+    name: "Aktier",
+    owner: "martin",
+    expectedReturn: 0.07,
+    taxRate: 0.27,
+    values: [310_000, 322_000, 318_000, 341_000, 356_000, 349_000, 381_000, 398_000, 412_000],
+  },
+  {
+    id: "opsparingskonto",
+    name: "Opsparingskonto",
+    owner: "vibeke",
+    expectedReturn: 0.02,
+    values: [120_000, 128_000, 137_000, 145_000, 152_000, 161_000, 170_000, 178_000, 186_000],
+  },
+  {
+    id: "friværdi",
+    name: "Friværdi i boligen",
+    owner: "joint",
+    expectedReturn: 0.03,
+    values: [940_000, 960_000, 975_000, 1_000_000, 1_020_000, 1_045_000, 1_070_000, 1_090_000],
+  },
+  {
+    id: "bil",
+    name: "Bil",
+    owner: "joint",
+    expectedReturn: -0.12,
+    values: [235_000, 228_000, 221_000, 214_000, 208_000, 201_000, 195_000, 189_000, 183_000],
+  },
+];
+const MONTHS_BETWEEN_ASSET_VALUES = 3;
+const SAMPLE_DEPOSIT_CATEGORY = "Månedsopsparing";
+const SAMPLE_ASSET_QUARTERS = 8;
+
+function sampleAssets(today: Date, categories: readonly Category[]) {
+  const savings = categories.find(({ name }) => name === SAMPLE_DEPOSIT_CATEGORY);
+  return {
+    assets: SAMPLE_ASSETS.map((asset) =>
+      AssetSchema.parse({
+        ...asset,
+        deposit:
+          asset.owner === "joint" || savings === undefined
+            ? undefined
+            : { kind: "category", categoryId: savings.id },
+      }),
+    ),
+    assetDeposits: [
+      AssetDepositSchema.parse({
+        id: "aktier-bonus",
+        assetId: "aktier",
+        date: isoDate(new Date(today.getFullYear(), today.getMonth() - 8, 15)),
+        amount: 15_000,
+      }),
+    ],
+    assetValues: SAMPLE_ASSETS.flatMap(({ id, values }) =>
+      values.map((value, index) =>
+        AssetValueSchema.parse({
+          id: `${id}-${index}`,
+          assetId: id,
+          date: isoDate(
+            new Date(
+              today.getFullYear(),
+              today.getMonth() - (SAMPLE_ASSET_QUARTERS - index) * MONTHS_BETWEEN_ASSET_VALUES,
+              1,
+            ),
+          ),
+          value,
+        }),
+      ),
+    ),
+  };
+}
+
 export function createSampleData(today: Date = SAMPLE_TODAY) {
   const random = seededRandom(42);
   const pick = <T>(items: readonly T[]) => items[Math.floor(random() * items.length)];
@@ -627,6 +704,7 @@ export function createSampleData(today: Date = SAMPLE_TODAY) {
   );
 
   return {
+    ...sampleAssets(today, categories),
     categories,
     inputs,
     budgetLines,

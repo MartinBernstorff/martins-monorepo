@@ -84,7 +84,7 @@ export function AppShell({ sync, children }: { sync: SheetSync | undefined; chil
             {sync === undefined ? (
               <p className="mb-4 rounded-lg border border-warning/30 bg-warning/8 px-2.5 py-1.5 text-xs text-warning-foreground">
                 Sample data: categories and budgets are shaped on the “Monthly” tab. Accounts,
-                balances and transactions are invented. Nothing is written to the sheet.
+                balances, assets and transactions are invented. Nothing is written to the sheet.
               </p>
             ) : undefined}
             <ScopeContext value={scope}>{children}</ScopeContext>

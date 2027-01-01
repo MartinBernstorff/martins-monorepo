@@ -9,6 +9,10 @@ import { z } from "zod";
 
 import {
   AccountSchema,
+  AssumptionSchema,
+  AssetSchema,
+  AssetDepositSchema,
+  AssetValueSchema,
   BudgetLineSchema,
   CategorySchema,
   InputSchema,
@@ -17,12 +21,16 @@ import {
 } from "../model/schemas.ts";
 import type {
   Account,
+  Asset,
+  AssetDeposit,
+  AssetValue,
   BudgetLine,
   Category,
   Input,
   JointTransfer,
   Transaction,
 } from "../model/schemas.ts";
+import { PriceIndexSchema } from "../../../shared/api/index.ts";
 import { createSampleData } from "./sample-data.ts";
 import {
   ledgerWriteHandlers,
@@ -33,10 +41,15 @@ import type { SheetConnection } from "./sheet-writes.ts";
 import { ScenarioSchema } from "../model/scenario.ts";
 import {
   accountsTable,
+  assetDepositsTable,
+  assetValuesTable,
+  assetsTable,
+  assumptionsTable,
   budgetLinesTable,
   categoriesTable,
   inputsTable,
   jointTransfersTable,
+  priceIndexTable,
   scenariosTable,
 } from "./sheet-tables.ts";
 
@@ -51,9 +64,14 @@ const STORES = {
   inputs: "inputs",
   budgetLines: "budgetLines",
   scenarios: "scenarios",
+  assets: "assets",
+  assetValues: "assetValues",
+  assetDeposits: "assetDeposits",
+  assumptions: "assumptions",
+  priceIndex: "priceIndex",
 } as const;
 
-const DATABASE_VERSION = 1;
+const DATABASE_VERSION = 5;
 
 export function openBudgetDatabase(name: BudgetDatabaseName, idbFactory?: IDBFactory) {
   return createIndexedDB({
@@ -145,6 +163,51 @@ export function createBudgetCollections({
         ...sheetWriteHandlers(sheet, scenariosTable),
       }),
     ),
+    assets: createCollection(
+      indexedDBCollectionOptions({
+        db,
+        name: STORES.assets,
+        schema: AssetSchema,
+        getKey: (asset) => asset.id,
+        ...sheetWriteHandlers(sheet, assetsTable),
+      }),
+    ),
+    assetValues: createCollection(
+      indexedDBCollectionOptions({
+        db,
+        name: STORES.assetValues,
+        schema: AssetValueSchema,
+        getKey: (assetValue) => assetValue.id,
+        ...sheetWriteHandlers(sheet, assetValuesTable),
+      }),
+    ),
+    assetDeposits: createCollection(
+      indexedDBCollectionOptions({
+        db,
+        name: STORES.assetDeposits,
+        schema: AssetDepositSchema,
+        getKey: (assetDeposit) => assetDeposit.id,
+        ...sheetWriteHandlers(sheet, assetDepositsTable),
+      }),
+    ),
+    assumptions: createCollection(
+      indexedDBCollectionOptions({
+        db,
+        name: STORES.assumptions,
+        schema: AssumptionSchema,
+        getKey: (assumption) => assumption.id,
+        ...sheetWriteHandlers(sheet, assumptionsTable),
+      }),
+    ),
+    priceIndex: createCollection(
+      indexedDBCollectionOptions({
+        db,
+        name: STORES.priceIndex,
+        schema: PriceIndexSchema,
+        getKey: (row) => row.month,
+        ...sheetWriteHandlers(sheet, priceIndexTable),
+      }),
+    ),
   };
 }
 
@@ -157,6 +220,9 @@ type SeedData = {
   jointTransfers?: JointTransfer[];
   inputs?: Input[];
   budgetLines?: BudgetLine[];
+  assets?: Asset[];
+  assetValues?: AssetValue[];
+  assetDeposits?: AssetDeposit[];
 };
 
 export async function seedSampleDataIfEmpty(
@@ -170,6 +236,9 @@ export async function seedSampleDataIfEmpty(
     collections.jointTransfers.preload(),
     collections.inputs.preload(),
     collections.budgetLines.preload(),
+    collections.assets.preload(),
+    collections.assetValues.preload(),
+    collections.assetDeposits.preload(),
   ]);
   if (collections.categories.size === 0) {
     collections.categories.insert(sample.categories);
@@ -188,6 +257,15 @@ export async function seedSampleDataIfEmpty(
   }
   if (collections.budgetLines.size === 0 && sample.budgetLines !== undefined) {
     collections.budgetLines.insert(sample.budgetLines);
+  }
+  if (collections.assets.size === 0 && sample.assets !== undefined) {
+    collections.assets.insert(sample.assets);
+    if (collections.assetValues.size === 0 && sample.assetValues !== undefined) {
+      collections.assetValues.insert(sample.assetValues);
+    }
+    if (collections.assetDeposits.size === 0 && sample.assetDeposits !== undefined) {
+      collections.assetDeposits.insert(sample.assetDeposits);
+    }
   }
 }
 
@@ -249,5 +327,27 @@ export function useScenarios() {
   const { scenarios } = useBudgetCollections();
   return useLiveQuery({
     query: (q) => q.from({ scenario: scenarios }).orderBy(({ scenario }) => scenario.name),
+  }).data;
+}
+
+export function useAssets() {
+  const { assets } = useBudgetCollections();
+  return useLiveQuery({
+    query: (q) => q.from({ asset: assets }).orderBy(({ asset }) => asset.name),
+  }).data;
+}
+
+export function useAssetValues() {
+  const { assetValues } = useBudgetCollections();
+  return useLiveQuery({
+    query: (q) => q.from({ assetValue: assetValues }).orderBy(({ assetValue }) => assetValue.date),
+  }).data;
+}
+
+export function useAssetDeposits() {
+  const { assetDeposits } = useBudgetCollections();
+  return useLiveQuery({
+    query: (q) =>
+      q.from({ assetDeposit: assetDeposits }).orderBy(({ assetDeposit }) => assetDeposit.date),
   }).data;
 }

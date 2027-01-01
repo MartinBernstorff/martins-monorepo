@@ -24,6 +24,7 @@ import {
   renameGroup,
   resolveGroup,
   useAccounts,
+  useAssets,
   useBudgetCollections,
   useCategories,
   useTransactions,
@@ -68,6 +69,7 @@ function EditGroups({ onClose }: { onClose: () => void }) {
     new Set(members.map((category) => category.id)),
     transactions,
     accounts,
+    useAssets(),
   );
 
   return (

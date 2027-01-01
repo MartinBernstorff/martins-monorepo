@@ -195,3 +195,73 @@ export const BudgetLineSchema = z.object({
   formula: FormulaSchema,
 });
 export type BudgetLine = z.infer<typeof BudgetLineSchema>;
+
+export const AssetIdSchema = z.string().min(1).brand<"AssetId">();
+export type AssetId = z.infer<typeof AssetIdSchema>;
+
+export const AssetNameSchema = z.string().trim().min(1).brand<"AssetName">();
+export type AssetName = z.infer<typeof AssetNameSchema>;
+
+const TOTAL_LOSS = -1;
+const HIGHEST_ANNUAL_RETURN = 10;
+export const AnnualReturnSchema = z
+  .number()
+  .gt(TOTAL_LOSS)
+  .max(HIGHEST_ANNUAL_RETURN)
+  .brand<"AnnualReturn">();
+export type AnnualReturn = z.infer<typeof AnnualReturnSchema>;
+
+export const DepositSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("fixed"), monthlyAmount: DkkSchema }),
+  z.object({ kind: z.literal("category"), categoryId: CategoryIdSchema }),
+]);
+export type Deposit = z.infer<typeof DepositSchema>;
+
+export const TaxRateSchema = z.number().min(0).max(1).brand<"TaxRate">();
+export type TaxRate = z.infer<typeof TaxRateSchema>;
+
+export const AssetSchema = z.object({
+  id: AssetIdSchema,
+  name: AssetNameSchema,
+  owner: OwnerSchema,
+  expectedReturn: AnnualReturnSchema,
+  deposit: DepositSchema.optional(),
+  taxRate: TaxRateSchema.optional(),
+});
+export type Asset = z.infer<typeof AssetSchema>;
+
+export const AssetValueIdSchema = z.string().min(1).brand<"AssetValueId">();
+export type AssetValueId = z.infer<typeof AssetValueIdSchema>;
+
+export const AssetValueSchema = z.object({
+  id: AssetValueIdSchema,
+  assetId: AssetIdSchema,
+  date: IsoDateSchema,
+  value: DkkSchema,
+});
+export type AssetValue = z.infer<typeof AssetValueSchema>;
+
+export const AssetDepositIdSchema = z.string().min(1).brand<"AssetDepositId">();
+export type AssetDepositId = z.infer<typeof AssetDepositIdSchema>;
+
+export const AssetDepositSchema = z.object({
+  id: AssetDepositIdSchema,
+  assetId: AssetIdSchema,
+  date: IsoDateSchema,
+  amount: DkkSchema,
+});
+export type AssetDeposit = z.infer<typeof AssetDepositSchema>;
+
+const HIGHEST_INFLATION = 1;
+export const InflationRateSchema = z
+  .number()
+  .gt(TOTAL_LOSS)
+  .max(HIGHEST_INFLATION)
+  .brand<"InflationRate">();
+export type InflationRate = z.infer<typeof InflationRateSchema>;
+
+export const AssumptionSchema = z.object({
+  id: z.literal("inflation"),
+  rate: InflationRateSchema,
+});
+export type Assumption = z.infer<typeof AssumptionSchema>;

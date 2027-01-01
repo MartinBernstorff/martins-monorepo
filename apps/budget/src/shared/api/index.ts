@@ -28,3 +28,5 @@ export {
 export type { AccountChoice, GoogleClientId, GoogleTokenSource } from "./google/token-source.ts";
 export { SignedOutError } from "./google/signed-out-error.ts";
 export { createFakeSheetsClient } from "./google/fake-sheets-client.ts";
+export { PriceIndexSchema, PriceMonthSchema, fetchConsumerPriceIndex } from "./statbank.ts";
+export type { PriceIndex, PriceMonth } from "./statbank.ts";

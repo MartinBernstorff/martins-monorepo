@@ -36,7 +36,11 @@ test("usage counts the transactions and accounts that point at any of the catego
   const transactions = [{ categoryId: groceries }, { categoryId: takeaway }, { categoryId: null }];
   const accounts = [{ paydownCategoryId: takeaway }, { paydownCategoryId: null }];
 
-  expect(categoryUsage(new Set([takeaway]), transactions, accounts)).toBe(2);
-  expect(categoryUsage(new Set([groceries, takeaway]), transactions, accounts)).toBe(3);
-  expect(categoryUsage(new Set(), transactions, accounts)).toBe(0);
+  const assets = [
+    { deposit: { kind: "category", categoryId: takeaway } as const },
+    { deposit: undefined },
+  ];
+  expect(categoryUsage(new Set([takeaway]), transactions, accounts, assets)).toBe(3);
+  expect(categoryUsage(new Set([groceries, takeaway]), transactions, accounts, assets)).toBe(4);
+  expect(categoryUsage(new Set(), transactions, accounts, assets)).toBe(0);
 });
