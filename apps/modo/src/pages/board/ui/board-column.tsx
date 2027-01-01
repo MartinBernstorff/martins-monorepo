@@ -1,6 +1,13 @@
 // oxlint-disable jsx-a11y/no-noninteractive-element-interactions -- native drag and drop; Tab moves cards by keyboard
 import { idBefore } from "@martins-monorepo/modo-model";
-import type { Column, Place, Task, TaskId, UrlPattern } from "@martins-monorepo/modo-model";
+import type {
+  Column,
+  ColumnId,
+  Place,
+  Task,
+  TaskId,
+  UrlPattern,
+} from "@martins-monorepo/modo-model";
 import {
   Badge,
   Button,
@@ -17,9 +24,34 @@ import type { DragEvent } from "react";
 import { cardsIn } from "../model/history.ts";
 import { TaskCard } from "./task-card.tsx";
 import type { TaskActionId } from "./task-actions.ts";
+import type { TaskDraft } from "./task-composer.tsx";
 
+const EDITED_CARD = "outline-2 outline-primary outline-offset-1";
+
+export type Composing = {
+  isOpen: boolean;
+  taskId: TaskId | null;
+  columnId: ColumnId | null;
+  draft: TaskDraft | null;
+};
 export type Drag = { task: Task; over: Place | null };
 export type ColumnActionId = "edit" | "delete" | "toggle";
+
+const scrollIntoView = (element: HTMLElement | null) => {
+  element?.scrollIntoView({ block: "nearest", inline: "nearest" });
+};
+
+export function ColumnPlaceholder({ title }: { title: string }) {
+  return (
+    <div
+      ref={scrollIntoView}
+      aria-hidden="true"
+      className="shrink-0 border-2 border-ring border-dashed p-3 font-semibold text-muted-foreground text-sm max-md:scroll-mb-64 md:w-48"
+    >
+      {title.trim() === "" ? "New column" : title}
+    </div>
+  );
+}
 
 function ColumnHeader({
   column,
@@ -107,6 +139,7 @@ export function BoardColumn({
   urlPattern,
   now,
   drag,
+  composing,
   canDelete,
   onDrag,
   onDrop,
@@ -119,6 +152,7 @@ export function BoardColumn({
   urlPattern: UrlPattern;
   now: Date;
   drag: Drag | null;
+  composing: Composing;
   canDelete: boolean;
   onDrag: (drag: Drag | null) => void;
   onDrop: (task: Task, place: Place) => void;
@@ -153,6 +187,7 @@ export function BoardColumn({
         "flex shrink-0 flex-col border-b md:min-h-0 md:border-r md:border-b-0",
         column.collapsed ? "md:w-12" : "md:min-w-64 md:flex-1",
         isOver && "bg-accent",
+        composing.columnId === column.id && "outline-2 outline-primary -outline-offset-2",
       )}
       onDragOver={(event) => {
         dragOver(event, bottomId);
@@ -174,15 +209,19 @@ export function BoardColumn({
       {column.collapsed ? undefined : (
         <ul
           aria-label={`Tasks in ${column.title}`}
-          className="flex flex-col px-2 pb-3 md:min-h-0 md:flex-1 md:overflow-y-auto"
+          className={cn(
+            "flex flex-col px-2 pb-3 md:min-h-0 md:flex-1 md:overflow-y-auto",
+            composing.isOpen && "md:pb-80",
+          )}
         >
           {visibleTasks.map((task) => (
             <li
               key={task.id}
+              ref={composing.taskId === task.id ? scrollIntoView : undefined}
               data-task-id={task.id}
               draggable={!isMobile}
               className={cn(
-                "relative py-1",
+                "relative scroll-mb-80 py-1",
                 drag?.task.id === task.id && "opacity-40",
                 before?.id === task.id &&
                   "before:absolute before:inset-x-0 before:-top-px before:h-0.5 before:rounded-full before:bg-ring",
@@ -204,9 +243,25 @@ export function BoardColumn({
                 dragOver(event, isUpperHalf ? idBefore(others, task.rank) : task.id);
               }}
             >
-              <TaskCard task={task} urlPattern={urlPattern} now={now} onAction={onTaskAction} />
+              <TaskCard
+                task={task}
+                urlPattern={urlPattern}
+                now={now}
+                className={composing.taskId === task.id ? EDITED_CARD : undefined}
+                onAction={onTaskAction}
+              />
             </li>
           ))}
+          {composing.draft?.columnId === column.id ? (
+            <li
+              key={`draft-${column.id}`}
+              ref={scrollIntoView}
+              aria-hidden="true"
+              className="wrap-anywhere my-1 scroll-mb-80 rounded-lg border border-ring border-dashed p-3 text-muted-foreground text-sm"
+            >
+              {composing.draft.title.trim() === "" ? "New task" : composing.draft.title}
+            </li>
+          ) : undefined}
           <li
             aria-hidden="true"
             className={cn("h-0.5 shrink-0 rounded-full", isAtEnd && "bg-ring")}

@@ -1,32 +1,45 @@
-import { byRank, isSnoozed } from "@martins-monorepo/modo-model";
-import type { Board, BoardId, Column, Task } from "@martins-monorepo/modo-model";
-import { DestructiveActionDialog, HotkeyButton, showActionToast } from "@martins-monorepo/ui-lib";
+import { byRank, isSnoozed, lastId } from "@martins-monorepo/modo-model";
+import type { Board, BoardId, Column, ColumnId, Task, TaskId } from "@martins-monorepo/modo-model";
+import {
+  DestructiveActionDialog,
+  HotkeyButton,
+  cn,
+  showActionToast,
+} from "@martins-monorepo/ui-lib";
 import { useLiveQuery } from "@tanstack/react-db";
 import { useHotkey } from "@tanstack/react-hotkeys";
-import { useState } from "react";
+import { Fragment, useRef, useState } from "react";
 
 import type { BoardCollections } from "../api/collections.ts";
 import { readLastBoard, rememberBoard } from "../lib/last-board.ts";
 import { useNow } from "../lib/use-now.ts";
 import type { BoardActions } from "../model/actions.ts";
 import { NewBoardDialog, SettingsDialog } from "./board-dialogs.tsx";
-import { BoardColumn } from "./board-column.tsx";
+import { BoardColumn, ColumnPlaceholder } from "./board-column.tsx";
 import type { ColumnActionId, Drag } from "./board-column.tsx";
 import { BoardHeader } from "./board-header.tsx";
 import type { HeaderDialog } from "./board-header.tsx";
-import { ColumnDialog, DeleteColumnDialog } from "./column-dialogs.tsx";
+import { ColumnComposer } from "./column-composer.tsx";
+import type { ColumnDraft } from "./column-composer.tsx";
+import { DeleteColumnDialog } from "./column-dialogs.tsx";
+import type { ComposerHandle, ComposerStart } from "./composer.tsx";
 import { FocusOverlay } from "./focus-overlay.tsx";
 import { HoverHotkeys } from "./hover-hotkeys.tsx";
 import { SearchDialog } from "./search-dialog.tsx";
-import { TaskDialog } from "./task-dialog.tsx";
 import type { TaskActionId } from "./task-actions.ts";
+import { TaskComposer } from "./task-composer.tsx";
+import type { TaskDraft } from "./task-composer.tsx";
 
 type OpenDialog =
   | { kind: "search" | "settings" | "board" }
-  | { kind: "task"; task: Task | null; startAt: "title" | "snooze" }
   | { kind: "deleteTask"; task: Task }
-  | { kind: "column"; column: Column | null }
   | { kind: "deleteColumn"; column: Column };
+
+type OpenComposer =
+  | { kind: "newTask"; draft: TaskDraft }
+  | { kind: "editTask"; id: TaskId; startAt: ComposerStart }
+  | { kind: "newColumn"; draft: ColumnDraft }
+  | { kind: "editColumn"; id: ColumnId };
 
 type Contents = {
   boards: readonly Board[];
@@ -43,6 +56,9 @@ function LoadedBoard({
   onOpenBoard,
 }: Contents & { board: Board; actions: BoardActions; onOpenBoard: (id: BoardId) => void }) {
   const [dialog, setDialog] = useState<OpenDialog | null>(null);
+  const [composer, setComposer] = useState<OpenComposer | null>(null);
+  const [composerKey, setComposerKey] = useState(0);
+  const composerRef = useRef<ComposerHandle>(null);
   const [showsSnoozed, setShowsSnoozed] = useState(false);
   const [drag, setDrag] = useState<Drag | null>(null);
   const now = useNow(tasks);
@@ -52,14 +68,49 @@ function LoadedBoard({
   const ownTasks = tasks.filter(({ columnId }) => ownIds.has(columnId));
   const focusedTask = tasks.find((task) => task.focused);
 
+  const editedTask =
+    composer?.kind === "editTask" ? tasks.find(({ id }) => id === composer.id) : undefined;
+  const editedColumn =
+    composer?.kind === "editColumn" ? ownColumns.find(({ id }) => id === composer.id) : undefined;
+  const taskDraft = composer?.kind === "newTask" ? composer.draft : null;
+  const columnDraft = composer?.kind === "newColumn" ? composer.draft : null;
+  const composing = {
+    isOpen: editedTask !== undefined || taskDraft !== null,
+    taskId: editedTask?.id ?? null,
+    columnId: editedColumn?.id ?? null,
+    draft: taskDraft,
+  };
+
   const close = () => {
     setDialog(null);
   };
+  const settle = () => composerRef.current?.settle() ?? true;
+  const closeComposer = () => {
+    setComposer(null);
+  };
+  const compose = (next: OpenComposer) => {
+    if (settle()) {
+      setComposer(next);
+      setComposerKey(composerKey + 1);
+    }
+  };
+  const composeTask = ({ id }: Task, startAt: ComposerStart) => {
+    if (editedTask?.id === id) {
+      composerRef.current?.refocus(startAt);
+    } else {
+      compose({ kind: "editTask", id, startAt });
+    }
+  };
+  const openBoard = (id: BoardId) => {
+    if (settle()) {
+      onOpenBoard(id);
+    }
+  };
   const open = (kind: HeaderDialog) => {
     if (kind === "task") {
-      setDialog({ kind, task: null, startAt: "title" });
+      compose({ kind: "newTask", draft: { title: "", columnId: board.defaultColumnId } });
     } else if (kind === "column") {
-      setDialog({ kind, column: null });
+      compose({ kind: "newColumn", draft: { title: "", afterColumnId: lastId(ownColumns) } });
     } else {
       setDialog({ kind });
     }
@@ -67,10 +118,10 @@ function LoadedBoard({
   const onTaskAction = (action: TaskActionId, task: Task) => {
     const run: Record<TaskActionId, () => void> = {
       edit: () => {
-        setDialog({ kind: "task", task, startAt: "title" });
+        composeTask(task, "title");
       },
       snooze: () => {
-        setDialog({ kind: "task", task, startAt: "snooze" });
+        composeTask(task, "snooze");
       },
       toggleSnooze: () => {
         actions.toggleSnooze(task);
@@ -99,7 +150,11 @@ function LoadedBoard({
     if (action === "toggle") {
       void actions.toggleCollapsed(column);
     } else if (action === "edit") {
-      setDialog({ kind: "column", column });
+      if (editedColumn?.id === column.id) {
+        composerRef.current?.refocus("title");
+      } else {
+        compose({ kind: "editColumn", id: column.id });
+      }
     } else if (canDelete(column)) {
       setDialog({ kind: "deleteColumn", column });
     } else {
@@ -131,30 +186,43 @@ function LoadedBoard({
           setShowsSnoozed(!showsSnoozed);
         }}
         onOpen={open}
-        onOpenBoard={onOpenBoard}
+        onOpenBoard={openBoard}
       />
-      <main className="flex flex-1 flex-col md:min-h-0 md:flex-row md:overflow-x-auto">
+      <main
+        className={cn(
+          "flex flex-1 flex-col md:min-h-0 md:flex-row md:overflow-x-auto",
+          composer !== null && "max-md:pb-80",
+        )}
+      >
+        {columnDraft?.afterColumnId === null ? (
+          <ColumnPlaceholder title={columnDraft.title} />
+        ) : undefined}
         {ownColumns.map((column) => (
-          <BoardColumn
-            key={column.id}
-            column={column}
-            tasks={ownTasks}
-            visibleTasks={byRank(
-              ownTasks.filter(
-                (task) => task.columnId === column.id && (showsSnoozed || !isSnoozed(task, now)),
-              ),
-            )}
-            urlPattern={board.urlPattern}
-            now={now}
-            drag={drag}
-            canDelete={canDelete(column)}
-            onDrag={setDrag}
-            onDrop={(task, { columnId, afterTaskId }) => {
-              actions.moveTask(task, columnId, afterTaskId);
-            }}
-            onTaskAction={onTaskAction}
-            onColumnAction={onColumnAction}
-          />
+          <Fragment key={column.id}>
+            <BoardColumn
+              column={column}
+              tasks={ownTasks}
+              visibleTasks={byRank(
+                ownTasks.filter(
+                  (task) => task.columnId === column.id && (showsSnoozed || !isSnoozed(task, now)),
+                ),
+              )}
+              urlPattern={board.urlPattern}
+              now={now}
+              drag={drag}
+              composing={composing}
+              canDelete={canDelete(column)}
+              onDrag={setDrag}
+              onDrop={(task, { columnId, afterTaskId }) => {
+                actions.moveTask(task, columnId, afterTaskId);
+              }}
+              onTaskAction={onTaskAction}
+              onColumnAction={onColumnAction}
+            />
+            {columnDraft?.afterColumnId === column.id ? (
+              <ColumnPlaceholder title={columnDraft.title} />
+            ) : undefined}
+          </Fragment>
         ))}
       </main>
 
@@ -167,20 +235,46 @@ function LoadedBoard({
         />
       )}
 
-      {dialog?.kind === "task" ? (
-        <TaskDialog
-          key={dialog.task?.id ?? "new"}
-          task={dialog.task}
-          startAt={dialog.startAt}
+      {taskDraft !== null || editedTask !== undefined ? (
+        <TaskComposer
+          key={composerKey}
+          ref={composerRef}
+          task={editedTask ?? null}
+          startAt={composer?.kind === "editTask" ? composer.startAt : "title"}
           boards={boards}
           columns={byRank(columns)}
           defaultColumnId={board.defaultColumnId}
-          onClose={close}
-          onSave={(fields) => {
-            if (dialog.task === null) {
-              actions.addTask(fields);
+          onClose={closeComposer}
+          onDraft={(draft) => {
+            if (taskDraft !== null) {
+              setComposer({ kind: "newTask", draft });
+            }
+          }}
+          onCreate={actions.addTask}
+          onEdit={(fields) => {
+            if (editedTask !== undefined) {
+              actions.editTask(editedTask, fields);
+            }
+          }}
+        />
+      ) : undefined}
+      {columnDraft !== null || editedColumn !== undefined ? (
+        <ColumnComposer
+          key={composerKey}
+          ref={composerRef}
+          column={editedColumn ?? null}
+          columns={ownColumns}
+          onClose={closeComposer}
+          onDraft={(draft) => {
+            if (columnDraft !== null) {
+              setComposer({ kind: "newColumn", draft });
+            }
+          }}
+          onSave={(title, afterColumnId) => {
+            if (editedColumn === undefined) {
+              void actions.addColumn(board.id, title, afterColumnId);
             } else {
-              actions.editTask(dialog.task, fields);
+              actions.editColumn(editedColumn, title, afterColumnId);
             }
           }}
         />
@@ -194,20 +288,6 @@ function LoadedBoard({
           confirmLabel="Delete"
           onConfirm={() => {
             actions.deleteTask(dialog.task);
-          }}
-        />
-      ) : undefined}
-      {dialog?.kind === "column" ? (
-        <ColumnDialog
-          column={dialog.column}
-          columns={ownColumns}
-          onClose={close}
-          onSave={(title, afterColumnId) => {
-            if (dialog.column === null) {
-              void actions.addColumn(board.id, title, afterColumnId);
-            } else {
-              actions.editColumn(dialog.column, title, afterColumnId);
-            }
           }}
         />
       ) : undefined}
@@ -244,7 +324,7 @@ function LoadedBoard({
             void (async () => {
               const id = await actions.addBoard(title);
               if (id !== null) {
-                onOpenBoard(id);
+                openBoard(id);
               }
             })();
           }}
@@ -259,7 +339,8 @@ function LoadedBoard({
           now={now}
           onClose={close}
           onEdit={(task) => {
-            setDialog({ kind: "task", task, startAt: "title" });
+            close();
+            composeTask(task, "title");
           }}
           onFocus={(task) => {
             close();
@@ -287,7 +368,7 @@ export function BoardPage({
   boardId: BoardId | undefined;
   onOpenBoard: (id: BoardId) => void;
 }) {
-  const [lastId] = useState(readLastBoard);
+  const [lastBoardId] = useState(readLastBoard);
   const boards = useLiveQuery({
     query: (q) => q.from({ board: collections.boards }).orderBy(({ board }) => board.title),
   });
@@ -306,7 +387,7 @@ export function BoardPage({
     );
   }
 
-  const wantedId = boardId ?? lastId;
+  const wantedId = boardId ?? lastBoardId;
   const board = boards.data.find(({ id }) => id === wantedId) ?? boards.data[0];
   if (board === undefined || queries.some(({ isLoading }) => isLoading)) {
     return <p className="p-6 text-muted-foreground">Loading…</p>;

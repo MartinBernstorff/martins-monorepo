@@ -60,7 +60,7 @@ export function TaskCard({
   task: Task;
   urlPattern: UrlPattern;
   now: Date;
-  className?: string;
+  className?: string | undefined;
   onAction: (action: TaskActionId, task: Task) => void;
 }) {
   const snoozed = isSnoozed(task, now);

@@ -6,6 +6,7 @@ A keyboard-driven kanban board for one person. It will sync its tasks with Linea
 - `server/`: a Node server written with [Effect](https://effect.website) 4, without a build step. It serves the API and the
   built app from `dist/`.
 - `deploy/`: how it gets to nero, explained in [deploy.md](deploy.md).
+- [composer.md](composer.md): how creating and editing tasks and columns works.
 - [`packages/modo-model`](../../../packages/modo-model/docs/README.md): the schemas and logic that both sides share.
 
 ## Run it
@@ -26,7 +27,7 @@ The server has no login and only listens on localhost. Put it behind something t
 There can be several boards, each with its own columns. `/` opens the one you used last. One column gets new tasks and one is
 the archive; the settings choose them, and neither can be deleted.
 
-- **Opening a task** opens its link, or else the board's URL pattern, or else the edit dialog. See [Obsidian notes](#obsidian-notes).
+- **Opening a task** opens its link, or else the board's URL pattern, or else the composer. See [Obsidian notes](#obsidian-notes).
   `javascript:`, `data:` and `vbscript:` links are refused.
 - **Snoozed** tasks are hidden until their time, and then come back by themselves. A date without a time means 08:00. Times that
   have passed are kept, because a cleared time would look like a change once tasks sync.
