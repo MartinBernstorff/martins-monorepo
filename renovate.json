@@ -42,7 +42,7 @@
       "managerFilePatterns": ["/^\\.prototools$/"],
       "matchStrings": ["(?m)^moon = \"(?<currentValue>\\d[^\"]*)\""],
       "datasourceTemplate": "github-releases",
-      "depNameTemplate": "moonrepo/moon",
+      "depNameTemplate": "titon/moon",
       "extractVersionTemplate": "^v(?<version>.+)$"
     },
     {
