@@ -13,6 +13,7 @@ import {
   type CardId,
   type CardsPerTurn,
   type DeckId,
+  type DeckName,
   type Mix,
   type MixId,
   type Settings as AppSettings,
@@ -21,6 +22,7 @@ import {
 import type { EpochMs } from "@/shared/lib/time";
 import { cn } from "@/shared/lib/utils";
 import { HotkeyButton } from "@/shared/ui/hotkey-button";
+import { shortName } from "../lib/short-name";
 import { mixInputs, useDeckNames, useDecksStats, useWaitTrend } from "../model/deck-stats";
 import { targetRatio } from "../model/review-mix";
 import {
@@ -79,6 +81,20 @@ function planFor(request: ReviewRequest, settings: AppSettings): PagePlan | null
     if (plan !== null) return plan;
   }
   return settings.defaultDeckId === null ? null : singleDeck(settings.defaultDeckId);
+}
+
+function activeLabel(
+  { source, turns }: PagePlan,
+  names: ReadonlyMap<DeckId, DeckName> | undefined,
+) {
+  if (source.kind === "mix") return source.mix.name;
+  if (names === undefined) return null;
+  return turns
+    .map(({ deckId }) => {
+      const name = names.get(deckId);
+      return name === undefined ? "Missing deck" : shortName(name);
+    })
+    .join(" + ");
 }
 
 export function ReviewPage({ request }: { request: ReviewRequest }) {
@@ -149,6 +165,7 @@ function Review({ connection, plan }: { connection: AnkiConnection; plan: PagePl
   if (!startupDone && (card !== null || session.step !== null)) setStartupDone(true);
 
   const { source } = plan;
+  const label = activeLabel(plan, names.data);
   const changeTurn = (deckId: DeckId, cardsPerTurn: CardsPerTurn): void => {
     const turns: Turn[] = plan.turns.map((turn) =>
       turn.deckId === deckId ? { ...turn, cardsPerTurn } : turn,
@@ -179,7 +196,13 @@ function Review({ connection, plan }: { connection: AnkiConnection; plan: PagePl
   return (
     <div className="fixed inset-0 overflow-hidden overscroll-none">
       <main className="mx-auto flex h-full max-w-2xl flex-col gap-4 px-4 pt-3 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
-        <header className="flex h-12 shrink-0 touch-none items-center justify-end gap-2">
+        <header className="flex h-12 shrink-0 touch-none items-center gap-2">
+          <h1
+            className="line-clamp-2 min-w-0 flex-1 text-sm leading-tight font-medium wrap-anywhere"
+            title={label ?? undefined}
+          >
+            {label}
+          </h1>
           <HotkeyButton
             hotkey="T"
             variant="ghost"

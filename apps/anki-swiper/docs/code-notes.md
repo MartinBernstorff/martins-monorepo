@@ -129,6 +129,10 @@ Why the code is the way it is, per file. Each note is anchored to the line of co
 - `export function obsidianUrlIn(html: CardHtml): ObsidianUrl | null {`: The first Obsidian link in the card's HTML: a link's `href`, else a URI written out in the text. `null` if there is none.
 - `const template = document.createElement("template");`: A `<template>` keeps the markup inert while it is searched.
 
+## `src/pages/review/lib/short-name.ts`
+
+- `export function shortName(name: DeckName): string {`: The last part of a deck's name, e.g. "Danish" for "Languages::Danish".
+
 ## `src/pages/review/model/deck-stats.ts`
 
 - `import { useQueries, useQuery, type QueryClient } from "@tanstack/react-query";`: A deck's numbers for the new:review mix, including its subdecks: the new-card backlog, the cards introduced and added in the last 14 days, and the recent answers on review cards. Read again every minute while the review page is open.
@@ -308,7 +312,6 @@ Why the code is the way it is, per file. Each note is anchored to the line of co
 
 - `import { useHotkeys, type Hotkey } from "@tanstack/react-hotkeys";`: The stats sheet's overview of a session over several decks: each deck's share of the cards (planned, and so far in this session), and its again rate and new-card wait against its targets as small gauges with their numbers. A deck's share can be changed here; picking a deck shows its stats in detail.
 - `export type SheetDeck = {`: A deck in the session, as the stats sheet shows it. `null`s while reading.
-- `export function shortName(name: DeckName): string {`: The last part of a deck's name, e.g. "Danish" for "Languages::Danish".
 - `const DECK_HOTKEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9"] as const satisfies Hotkey[];`: The first nine decks open in detail with a digit.
 - `const AGAIN_SCALE_MAX = 0.4;`: The again-rate gauge runs from 0 to this share.
 - `const WAIT_SCALE_GOALS = 2;`: The wait gauge runs from 0 to this many times the goal: where the target ratio reaches its maximum.
@@ -327,6 +330,7 @@ Why the code is the way it is, per file. Each note is anchored to the line of co
 - `type PagePlan = SessionPlan & {`: The session's plan, and where it came from: where a change to the decks' turns is kept.
 - `return { turns: [{ deckId, cardsPerTurn: DEFAULT_CARDS_PER_TURN }], source: { kind: "deck" } };`: A single deck has no turns to take.
 - `function planFor(request: ReviewRequest, settings: AppSettings): PagePlan | null {`: The request, else the default mix or deck; `null` when there is nothing to review (e.g. the mix was deleted).
+- `function activeLabel(`: What the user chose to study, not the deck of the card on screen (which may be a subdeck, or one of several decks). `null` until the deck names have loaded, which is after the first card.
 - `export function ReviewPage({ request }: { request: ReviewRequest }) {`: Reviews what the request names, else the default mix or deck. Without either (e.g. the default deck was deleted in Anki), sends the user to pick one.
 - `<Review`: Not keyed by the turns' lengths: changing one goes on with the session under way.
 - `const [statsDeckId, setStatsDeckId] = useState<DeckId | null>(null);`: The deck the stats sheet shows in detail; `null` for the overview of a session over several decks.

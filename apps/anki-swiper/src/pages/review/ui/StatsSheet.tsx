@@ -16,6 +16,7 @@ import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
 import { HotkeyButton } from "@/shared/ui/hotkey-button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/shared/ui/sheet";
+import { shortName } from "../lib/short-name";
 import {
   againRate,
   againRateSample,
@@ -31,7 +32,7 @@ import {
   type MixRatio,
   type WaitDays,
 } from "../model/review-mix";
-import { MixOverview, shortName, type SheetDeck } from "./MixOverview";
+import { MixOverview, type SheetDeck } from "./MixOverview";
 
 const AGAIN_SCALE_MAX = 50;
 const MAX_GOAL_DAYS = 365;

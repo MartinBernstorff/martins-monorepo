@@ -16,6 +16,7 @@ import { Button } from "@/shared/ui/button";
 import { HotkeyButton } from "@/shared/ui/hotkey-button";
 import { Kbd } from "@/shared/ui/kbd";
 import { ShareBar, shareColor } from "@/shared/ui/share-bar";
+import { shortName } from "../lib/short-name";
 import { againRate, mixInputs, type DeckStats } from "../model/deck-stats";
 import {
   againBand,
@@ -35,10 +36,6 @@ export type SheetDeck = {
   tally: SessionTally | null;
   ratio: MixRatio | null;
 };
-
-export function shortName(name: DeckName): string {
-  return name.split("::").at(-1) ?? name;
-}
 
 const DECK_HOTKEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9"] as const satisfies Hotkey[];
 
