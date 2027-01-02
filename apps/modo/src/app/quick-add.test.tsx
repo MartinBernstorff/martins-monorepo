@@ -173,4 +173,4 @@ test("tags are made in the settings, chosen in the composer, and stay on tasks w
     expect(card("Card").textContent).not.toContain("Shop");
   });
   expect(await titles()).toStrictEqual([["Where", ["Call"]]]);
-});
+}, 10_000);

@@ -1,5 +1,5 @@
 import { HotkeyButton, SearchDialog } from "@martins-monorepo/ui-lib";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 
 import { useReadableLessons } from "../../../entities/course/index.ts";
 import { keyed } from "../../../shared/lib/index.ts";
@@ -15,7 +15,7 @@ function Highlighted({ text, query }: { text: string; query: string }) {
         {item.text}
       </mark>
     ) : (
-      <span key={key}>{item.text}</span>
+      <Fragment key={key}>{item.text}</Fragment>
     ),
   );
 }
