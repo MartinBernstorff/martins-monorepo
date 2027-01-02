@@ -421,6 +421,23 @@ it.layer(NodeServices.layer)("the courses server", (test) => {
     );
   });
 
+  test.effect("lists the lessons that are written, for the search", () =>
+    Effect.gen(function* () {
+      const { write, read } = yield* setUp();
+      expect(yield* read("GET", "/../../lessons")).toStrictEqual([]);
+      yield* write();
+      expect(yield* read("GET", "/../../lessons")).toStrictEqual([
+        {
+          courseId: "flow",
+          courseTitle: "Flow",
+          topicId: "kinds",
+          title: "Kinds",
+          source: `${LESSON}\n`,
+        },
+      ]);
+    }),
+  );
+
   describe("requests the server refuses", () => {
     test.effect.each([
       ["another site", { "sec-fetch-site": "cross-site" }],

@@ -1,5 +1,5 @@
 import { parseLesson } from "@martins-monorepo/course-format";
-import type { CourseId, TopicId } from "@martins-monorepo/course-format";
+import type { ChapterIndex, CourseId, TopicId } from "@martins-monorepo/course-format";
 import { HotkeyButton } from "@martins-monorepo/ui-lib";
 
 import { LoadProblem, useCourse, useLesson } from "../../../entities/course/index.ts";
@@ -11,6 +11,8 @@ import { LessonIllustration } from "./lesson-illustration.tsx";
 export function LessonPage({
   courseId,
   topicId,
+  chapter,
+  onChapterChange,
   isFinished,
   onFinishedChange,
   onDeleted,
@@ -18,6 +20,8 @@ export function LessonPage({
 }: {
   courseId: CourseId;
   topicId: TopicId;
+  chapter: ChapterIndex | undefined;
+  onChapterChange: () => void;
   isFinished: boolean;
   onFinishedChange: (isFinished: boolean) => void;
   onDeleted: () => void;
@@ -75,8 +79,10 @@ export function LessonPage({
         }
         chapters={lesson.chapters}
         startAt={topic.chapter}
-        onChapterChange={(chapter) => {
-          course.saveChapter(topicId, chapter);
+        requested={chapter}
+        onChapterChange={(next) => {
+          course.saveChapter(topicId, next);
+          onChapterChange();
         }}
         onFinish={() => {
           course.finishLesson(topicId);

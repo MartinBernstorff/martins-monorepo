@@ -13,6 +13,7 @@ export function Chapters({
   illustration,
   chapters,
   startAt,
+  requested,
   onChapterChange,
   onFinish,
 }: {
@@ -20,11 +21,19 @@ export function Chapters({
   illustration: ReactNode;
   chapters: readonly Chapter[];
   startAt: ChapterIndex;
+  requested: ChapterIndex | undefined;
   onChapterChange: (chapter: ChapterIndex) => void;
   onFinish: () => void;
 }) {
   const last = chapters.length - 1;
-  const [current, setCurrent] = useState(Math.min(startAt, last));
+  const [current, setCurrent] = useState(Math.min(requested ?? startAt, last));
+  const [lastRequested, setLastRequested] = useState(requested);
+  if (requested !== lastRequested) {
+    setLastRequested(requested);
+    if (requested !== undefined) {
+      setCurrent(Math.min(requested, last));
+    }
+  }
   const next = chapters[current + 1];
   const goTo = (index: number) => {
     setCurrent(index);

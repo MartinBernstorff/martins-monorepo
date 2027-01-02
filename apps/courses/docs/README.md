@@ -121,6 +121,16 @@ The map fills the window except for the space the selected topic's buttons need,
 mission and "What next?" follow below. Right-click a topic, or long-press it, for the same actions; both come from
 `pages/map/model/actions.ts`. The map moves to the chosen topic only once the menu closes, so the topic stays under the menu.
 
+## Search
+
+"Search lessons" (`/`) is on every page, as a search bar on the overview, and searches the text of every lesson in every course, exercises and their
+answers included. A lesson whose title matches comes first and opens where you left off. Other results open the chapter they
+were found in, which does not move your place in the lesson until you go to another chapter.
+
+Every word must occur in the chapter, its title or the lesson's title. Parts of words count, upper and lower case do not
+matter. `features/search-lessons/model/search.ts` decides what matches and in which order. It runs in the browser on
+`GET /api/lessons`, which is loaded again each time the search opens.
+
 ## Shaping the map
 
 The mission under the course title tells Claude what you want to be able to do. Your edits go to `progress.json` and
@@ -149,7 +159,7 @@ what happened after a decision.
 
 ## Shortcuts
 
-Number keys answer the first unanswered exercise in the chapter, or pick from "What next?". `Ctrl/Cmd+Enter` commits or
+`/` searches the lessons, and `N` on the map moves to the field for your own topic. Number keys answer the first unanswered exercise in the chapter, or pick from "What next?". `Ctrl/Cmd+Enter` commits or
 checks, `B` moves to "Because…", and the arrow keys change chapter or move around the map. `Shift+D` deletes
 a lesson after you confirm, and `I` draws a missing illustration.
 

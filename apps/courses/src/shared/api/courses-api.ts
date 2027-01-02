@@ -1,6 +1,7 @@
 import {
   CourseSummarySchema,
   LessonSourceSchema,
+  SavedLessonSchema,
   TopicIdSchema,
   TopicSchema,
 } from "@martins-monorepo/course-format";
@@ -16,7 +17,7 @@ import { z } from "zod";
 const FailureSchema = z.object({ message: z.string() });
 
 async function send(method: "GET" | "POST" | "PATCH" | "DELETE", path: string, body: unknown = {}) {
-  const response = await fetch(`/api/courses${path}`, {
+  const response = await fetch(`/api${path}`, {
     method,
     ...(method === "GET"
       ? {}
@@ -30,7 +31,7 @@ async function send(method: "GET" | "POST" | "PATCH" | "DELETE", path: string, b
 }
 
 function topicPath(courseId: CourseId, topicId: TopicId) {
-  return `/${courseId}/topics/${topicId}`;
+  return `/courses/${courseId}/topics/${topicId}`;
 }
 
 export function coverUrl(courseId: CourseId) {
@@ -38,24 +39,28 @@ export function coverUrl(courseId: CourseId) {
 }
 
 export function illustrationUrl(courseId: CourseId, topicId: TopicId) {
-  return `/api/courses${topicPath(courseId, topicId)}/illustration`;
+  return `/api${topicPath(courseId, topicId)}/illustration`;
 }
 
 export function createCoursesApi() {
   return {
     async courses() {
-      const response = await send("GET", "");
+      const response = await send("GET", "/courses");
       return z.array(CourseSummarySchema).parse(await response.json());
     },
+    async lessons() {
+      const response = await send("GET", "/lessons");
+      return z.array(SavedLessonSchema).parse(await response.json());
+    },
     async changeCourse(courseId: CourseId, change: CourseChange) {
-      await send("PATCH", `/${courseId}`, change);
+      await send("PATCH", `/courses/${courseId}`, change);
     },
     async topics(courseId: CourseId) {
-      const response = await send("GET", `/${courseId}/topics`);
+      const response = await send("GET", `/courses/${courseId}/topics`);
       return z.array(TopicSchema).parse(await response.json());
     },
     async addTopic(courseId: CourseId, title: TopicTitle) {
-      const response = await send("POST", `/${courseId}/topics`, { title });
+      const response = await send("POST", `/courses/${courseId}/topics`, { title });
       return z.object({ id: TopicIdSchema }).parse(await response.json()).id;
     },
     async changeTopic(courseId: CourseId, topicId: TopicId, change: TopicChange) {

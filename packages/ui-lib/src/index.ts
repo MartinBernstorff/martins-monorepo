@@ -20,6 +20,8 @@ export {
 export type { ToastAction } from "./components/action-toast.tsx";
 export { SelectCombobox } from "./components/select-combobox.tsx";
 export type { SelectComboboxOption, SelectComboboxProps } from "./components/select-combobox.tsx";
+export { SearchDialog } from "./components/search-dialog.tsx";
+export type { SearchDialogProps } from "./components/search-dialog.tsx";
 export { PickerPopover } from "./components/picker-popover.tsx";
 export type { PickerOption, PickerPopoverProps } from "./components/picker-popover.tsx";
 export { MoneyField } from "./components/money-field.tsx";

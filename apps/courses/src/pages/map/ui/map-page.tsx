@@ -5,6 +5,8 @@ import { useState } from "react";
 
 import { LoadProblem, useCourse, useCourses } from "../../../entities/course/index.ts";
 import { DeleteLessonDialog } from "../../../features/delete-lesson/index.ts";
+import { SearchLessons } from "../../../features/search-lessons/index.ts";
+import type { LessonPlace } from "../../../features/search-lessons/index.ts";
 import { WhatNext, nextSteps } from "../../../widgets/what-next/index.ts";
 import type { TopicAction } from "../model/actions.ts";
 import { countOf, progressText } from "../model/progress.ts";
@@ -22,12 +24,14 @@ export function MapPage({
   selectedId,
   onSelect,
   onOpen,
+  onOpenLesson,
   onBack,
 }: {
   courseId: CourseId;
   selectedId: TopicId | undefined;
   onSelect: (topicId: TopicId) => void;
   onOpen: (topicId: TopicId) => void;
+  onOpenLesson: (place: LessonPlace) => void;
   onBack: () => void;
 }) {
   const {
@@ -53,7 +57,8 @@ export function MapPage({
       <HotkeyButton className="-ml-2" variant="ghost" size="sm" hotkey="Escape" onClick={onBack}>
         All courses
       </HotkeyButton>
-      <p className="truncate font-semibold">{course?.title}</p>
+      <p className="min-w-0 flex-1 truncate font-semibold">{course?.title}</p>
+      <SearchLessons onOpen={onOpenLesson} />
     </div>
   );
   if (failed) {

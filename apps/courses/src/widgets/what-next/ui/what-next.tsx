@@ -134,7 +134,7 @@ function OwnTopicForm({ onSubmit }: { onSubmit: (title: TopicTitle) => Promise<v
   const [isAdding, setIsAdding] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const title = TopicTitleSchema.safeParse(text);
-  useHotkey("/", () => {
+  useHotkey("N", () => {
     input.current?.focus();
   });
 
@@ -159,7 +159,7 @@ function OwnTopicForm({ onSubmit }: { onSubmit: (title: TopicTitle) => Promise<v
       <Input
         ref={input}
         aria-label="Another topic"
-        aria-keyshortcuts="/"
+        aria-keyshortcuts="N"
         placeholder="Something else, e.g. checklists"
         value={text}
         onChange={(event) => {

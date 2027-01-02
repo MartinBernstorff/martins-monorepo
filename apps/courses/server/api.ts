@@ -99,6 +99,8 @@ export const apiRoutes = HttpRouter.addAll(
 
     const courses = store.courses.pipe(Effect.map((all) => HttpServerResponse.jsonUnsafe(all)));
 
+    const lessons = store.lessons.pipe(Effect.map((all) => HttpServerResponse.jsonUnsafe(all)));
+
     const changeCourse = Effect.gen(function* () {
       yield* store.changeCourse(yield* courseParam, yield* body(CourseChangeSchema));
       return noContent;
@@ -156,6 +158,7 @@ export const apiRoutes = HttpRouter.addAll(
 
     return [
       HttpRouter.route("GET", "/api/courses", respond(courses)),
+      HttpRouter.route("GET", "/api/lessons", respond(lessons)),
       HttpRouter.route("GET", "/api/courses/:course/cover", respond(cover)),
       HttpRouter.route(
         "GET",
