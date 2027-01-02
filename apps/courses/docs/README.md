@@ -7,7 +7,7 @@ suggests topics further out.
   `pages/lesson` the exercises.
 - `server/`: a Node server written with [Effect](https://effect.website) 4, without a build step. It serves the API and
   the built app from `dist/`.
-- `deploy/`: how it gets to nero, explained in [deploy.md](deploy.md).
+- `Dockerfile` and `deploy/`: the image that runs it, explained in [deploy.md](deploy.md).
 - The lesson markup is described in [`packages/course-format`](../../../packages/course-format/docs/README.md).
 
 ## Run it
