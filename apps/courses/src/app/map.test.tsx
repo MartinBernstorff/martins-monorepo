@@ -136,7 +136,7 @@ describe("the map", () => {
     const { promise, resolve } = Promise.withResolvers<string>();
     const { user } = openApp("/flow", () => Effect.promise(async () => await promise));
     await map();
-    await user.keyboard("/");
+    await user.keyboard("n");
     await user.keyboard("Checklists{Enter}");
     expect(await screen.findByRole("button", { name: "Checklists Writing…" })).toBeDefined();
     resolve(LESSON);

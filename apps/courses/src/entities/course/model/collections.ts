@@ -1,7 +1,14 @@
 import { QueryClient } from "@tanstack/query-core";
 import { queryCollectionOptions } from "@tanstack/query-db-collection";
 import { createCollection } from "@tanstack/react-db";
-import type { CourseId, Topic, TopicChange, TopicId } from "@martins-monorepo/course-format";
+import { chapterText, parseLesson, plainText } from "@martins-monorepo/course-format";
+import type {
+  CourseId,
+  SavedLesson,
+  Topic,
+  TopicChange,
+  TopicId,
+} from "@martins-monorepo/course-format";
 
 import type { CoursesApi } from "../../../shared/api/index.ts";
 
@@ -78,6 +85,30 @@ function createLesson(
   );
 }
 
+function readable({ source, ...lesson }: SavedLesson) {
+  return {
+    ...lesson,
+    chapters: parseLesson(source).chapters.map((chapter) => ({
+      title: plainText(chapter.title),
+      passages: chapterText(chapter),
+    })),
+  };
+}
+
+export type ReadableLesson = ReturnType<typeof readable>;
+
+function createReadableLessons(api: CoursesApi, queryClient: QueryClient) {
+  return createCollection(
+    queryCollectionOptions({
+      id: "readable-lessons",
+      queryKey: ["readable-lessons"],
+      queryFn: async () => (await api.lessons()).map((lesson) => readable(lesson)),
+      queryClient,
+      getKey: ({ courseId, topicId }) => `${courseId}/${topicId}`,
+    }),
+  );
+}
+
 function remember<K, V>(cache: Map<K, V>, key: K, create: () => V): V {
   const existing = cache.get(key);
   if (existing !== undefined) {
@@ -111,6 +142,7 @@ export function createCourseCollections(api: CoursesApi) {
         },
       }),
     ),
+    readableLessons: createReadableLessons(api, queryClient),
     topics: (courseId: CourseId) =>
       remember(topics, courseId, () => createTopics(api, queryClient, courseId)),
     lesson: (courseId: CourseId, topicId: TopicId) =>

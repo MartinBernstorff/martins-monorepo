@@ -48,6 +48,15 @@ export const CourseSummarySchema = z.object({
 });
 export type CourseSummary = z.infer<typeof CourseSummarySchema>;
 
+export const SavedLessonSchema = z.object({
+  courseId: CourseIdSchema,
+  courseTitle: z.string(),
+  topicId: TopicIdSchema,
+  title: TopicTitleSchema,
+  source: LessonSourceSchema,
+});
+export type SavedLesson = z.infer<typeof SavedLessonSchema>;
+
 export const CourseChangeSchema = z.object({ mission: MissionSchema });
 export type CourseChange = z.infer<typeof CourseChangeSchema>;
 

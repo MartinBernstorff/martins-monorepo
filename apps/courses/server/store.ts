@@ -6,6 +6,7 @@ import type {
   LessonSource,
   LessonState,
   Mission,
+  SavedLesson,
   Topic,
   TopicChange,
   TopicId,
@@ -69,6 +70,7 @@ export class CourseStore extends Context.Service<
   CourseStore,
   {
     readonly courses: Effect.Effect<readonly CourseSummary[], StorageError>;
+    readonly lessons: Effect.Effect<readonly SavedLesson[], StorageError>;
     readonly topics: (
       courseId: CourseId,
       activity: ReadonlyMap<TopicId, LessonState>,
@@ -239,6 +241,33 @@ export class CourseStore extends Context.Service<
           );
         });
 
+        const savedLessons = Effect.fnUntraced(function* (name: string) {
+          const id = CourseIdSchema.safeParse(name);
+          if (!id.success) {
+            return [];
+          }
+          const courseId = id.data;
+          const course = yield* read(courseId).pipe(
+            Effect.catchTag("NotFoundError", () => Effect.succeed(null)),
+          );
+          if (course === null) {
+            return [];
+          }
+          const written = yield* writtenLessons(courseId);
+          const found = yield* Effect.forEach(
+            course.topics.filter((topic) => written.has(topic.id)),
+            ({ id: topicId, title }) =>
+              lesson(courseId, topicId).pipe(
+                Effect.map((source) => [
+                  { courseId, courseTitle: course.title, topicId, title, source },
+                ]),
+                Effect.catchTag("NotFoundError", () => Effect.succeed([])),
+              ),
+            { concurrency: 8 },
+          );
+          return found.flat();
+        });
+
         return CourseStore.of({
           courses: Effect.gen(function* () {
             const names = yield* fs.readDirectory(root);
@@ -246,6 +275,12 @@ export class CourseStore extends Context.Service<
               concurrency: 8,
             });
             return summaries.flat();
+          }),
+
+          lessons: Effect.gen(function* () {
+            const names = yield* fs.readDirectory(root);
+            const found = yield* Effect.forEach(names.toSorted(), savedLessons);
+            return found.flat();
           }),
 
           topics: Effect.fn("CourseStore.topics")(function* (courseId, activity, drawing) {

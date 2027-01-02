@@ -9,7 +9,7 @@ import type {
 } from "@martins-monorepo/course-format";
 import { ChapterIndexSchema, offMap, onMap } from "@martins-monorepo/course-format";
 import { showActionToast } from "@martins-monorepo/ui-lib";
-import { createContext, useContext } from "react";
+import { createContext, useContext, useEffect } from "react";
 
 import type { CourseCollections } from "./collections.ts";
 
@@ -139,5 +139,25 @@ export function useLesson(courseId: CourseId, topicId: TopicId) {
     source: data[0]?.source,
     failed: isLoadingError,
     retry: () => void reportFailure("Couldn’t load the lesson", lesson.utils.refetch()),
+  };
+}
+
+export function useReadableLessons() {
+  const { readableLessons } = useCourseCollections();
+  const { data, isLoading, isLoadingError } = useLiveQuery({
+    query: (q) =>
+      q
+        .from({ lesson: readableLessons })
+        .orderBy(({ lesson }) => lesson.courseTitle)
+        .orderBy(({ lesson }) => lesson.title),
+  });
+  useEffect(() => {
+    void reportFailure("Couldn’t load the lessons", readableLessons.utils.refetch());
+  }, [readableLessons]);
+  return {
+    lessons: data,
+    isLoading,
+    failed: isLoadingError,
+    retry: () => void reportFailure("Couldn’t load the lessons", readableLessons.utils.refetch()),
   };
 }

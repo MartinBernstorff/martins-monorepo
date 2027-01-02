@@ -2,19 +2,28 @@ import type { CourseId } from "@martins-monorepo/course-format";
 import { Button, HotkeyButton } from "@martins-monorepo/ui-lib";
 
 import { LoadProblem, useCourses } from "../../../entities/course/index.ts";
+import { SearchLessons } from "../../../features/search-lessons/index.ts";
+import type { LessonPlace } from "../../../features/search-lessons/index.ts";
 import { coverUrl } from "../../../shared/api/index.ts";
 import { digitHotkey } from "../../../shared/lib/index.ts";
 
-export function CoursesPage({ onOpen }: { onOpen: (courseId: CourseId) => void }) {
+export function CoursesPage({
+  onOpen,
+  onOpenLesson,
+}: {
+  onOpen: (courseId: CourseId) => void;
+  onOpenLesson: (place: LessonPlace) => void;
+}) {
   const { courses, isLoading, failed, retry } = useCourses();
   if (failed) {
     return <LoadProblem what="your courses" onRetry={retry} />;
   }
   return (
     <>
-      <h1 className="mb-6 text-balance font-heading font-semibold text-3xl leading-tight">
-        Courses
-      </h1>
+      <header className="mb-6 flex flex-col gap-4">
+        <h1 className="text-balance font-heading font-semibold text-3xl leading-tight">Courses</h1>
+        <SearchLessons look="bar" onOpen={onOpenLesson} />
+      </header>
       {courses.length === 0 && !isLoading ? (
         <p>There are no courses yet. Add a folder with a course.json to the data folder.</p>
       ) : undefined}
